@@ -1,3 +1,4 @@
+import { EmptyArt } from './EmptyArt';
 import { useId } from 'react';
 import { Card } from '../../../components/ui/Surfaces';
 import { identityFieldsOf, partRowsOf } from '../partsView';
@@ -58,7 +59,7 @@ export default function PartsPanel({ device }) {
           ))}
         </div>
       ) : (
-        <p className="mh-none">No memory, drive or screen was listed by this scan.</p>
+        <EmptyArt kind="parts">No memory, drive or screen was listed by this scan.</EmptyArt>
       )}
 
       <p className="mh-section-note">

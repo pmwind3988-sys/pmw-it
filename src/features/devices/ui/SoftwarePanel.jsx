@@ -1,3 +1,4 @@
+import { EmptyArt } from './EmptyArt';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Card } from '../../../components/ui/Surfaces';
 import Pager from '../../../components/ui/Pager';
@@ -63,7 +64,9 @@ export default function SoftwarePanel({ device }) {
 
   const showRuntimes = () => setHideRuntimes(false);
 
-  if (list.length === 0) return null;
+  if (list.length === 0) {
+    return <EmptyArt kind="software">This scan listed no installed programs. A version 2 scan reads them.</EmptyArt>;
+  }
 
   return (
     <Card className="mh-section sw" aria-labelledby={headingId} role="region">

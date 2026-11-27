@@ -25,6 +25,7 @@ import { mapHref } from '../features/devices/map/mapLinks';
 import SpecList from '../features/devices/ui/SpecList';
 import UsersDialog from '../features/devices/ui/UsersDialog';
 import BrandLogo from '../features/devices/ui/BrandLogo';
+import { EmptyArt, BlankValue } from '../features/devices/ui/EmptyArt';
 import { brandOf, partBrandOf } from '../features/devices/brandLogo';
 import { usersOf } from '../features/devices/lifecycle/usersOf';
 import { GRADE_SLUG } from '../features/devices/standards/gradeColors';
@@ -432,7 +433,7 @@ export default function DeviceDetailPage() {
                           {brand ? <BrandLogo brand={brand} fallback={label} size={22} /> : <Icon size={20} />}
                         </span>
                         <span className="mh-ks-k">{label}</span>
-                        <span className="mh-ks-v">{part.value || '—'}</span>
+                        <span className="mh-ks-v">{part.value || <BlankValue label="Not scanned" />}</span>
                         <span className="mh-ks-grade">{grade}</span>
                       </li>
                     );
@@ -474,9 +475,9 @@ export default function DeviceDetailPage() {
                   </div>
 
                   {shownGroups.length === 0 && (
-                    <p className="mh-none">
+                    <EmptyArt kind="search">
                       {query.trim() ? `No field matches “${query.trim()}”.` : 'No fields to show.'}
-                    </p>
+                    </EmptyArt>
                   )}
 
                   <div className="dd-groups">
@@ -498,6 +499,7 @@ export default function DeviceDetailPage() {
                                 )}
                               </dt>
                               <dd>
+                                {searchText(device, field) === '—' ? <BlankValue /> : (
                                 <ValueCell
                                   value={device[field.key]}
                                   fieldKey={field.key}
@@ -506,7 +508,7 @@ export default function DeviceDetailPage() {
                                   entryTone={showTones && hasEntryTones(field.key)
                                     ? (text) => toneForEntry(field.key, text)
                                     : undefined}
-                                />
+                                />)}
                               </dd>
                             </div>
                           ))}
@@ -546,7 +548,7 @@ export default function DeviceDetailPage() {
                     <pre className="dd-raw-text mh-raw">{rawReport}</pre>
                   </Card>
                 ) : (
-                  <p className="mh-none">No scan report was stored for this machine.</p>
+                  <EmptyArt kind="report">No scan report was stored for this machine.</EmptyArt>
                 )
               )}
             </div>

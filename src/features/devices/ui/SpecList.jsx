@@ -4,6 +4,7 @@ import { securityRiskOf, worstGradeOf } from '../health';
 import { formatScalar } from '../formatValue';
 import { partBrandOf } from '../brandLogo';
 import BrandLogo from './BrandLogo';
+import { BlankValue } from './EmptyArt';
 
 const GLYPH = { Critical: '!', 'Needs attention': '!', Moderate: '–', Optimal: '✓', Unknown: '?' };
 const gradeOf = (part) => (GLYPH[part?.grade] ? part.grade : 'Unknown');
@@ -76,7 +77,7 @@ export default function SpecList({ device, showTones, onShowAll }) {
                   {label}
                 </dt>
                 <dd className="sl-value">
-                  {part.value || '—'}
+                  {part.value || <BlankValue />}
                   {part.reason && <span className="sl-reason">{part.reason}</span>}
                 </dd>
                 <dd className="sl-grade">

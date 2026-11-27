@@ -1,3 +1,4 @@
+import { EmptyArt } from './EmptyArt';
 import { timelineOf } from '../lifecycle/stints';
 import { formatMYT } from '../../../utils/malaysiaTime';
 
@@ -9,7 +10,7 @@ export default function OwnerHistory({ device, stints, loading }) {
     <section className="oh card">
       <h2 className="dd-group-title">Owner history</h2>
       {loading && <p className="dm-empty">Reading the history…</p>}
-      {!loading && entries.length === 0 && <p className="dm-empty">Nobody is recorded against this machine.</p>}
+      {!loading && entries.length === 0 && <EmptyArt kind="owners">Nobody is recorded against this machine.</EmptyArt>}
       <ol className="oh-list">
         {entries.map((entry) => (entry.kind === 'gap' ? (
           <li key={`gap-${entry.from}`} className="oh-item oh-gap">

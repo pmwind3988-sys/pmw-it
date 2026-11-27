@@ -396,3 +396,21 @@
   .sl-grade { grid-column: 2; grid-row: 1; }
   .sl-value { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* ---- Empty states: flat illustrations (EmptyArt.jsx) ---- */
+.mh-page, .ea { --ea-blob: #e6e3f7; --ea-body: #2b2870; --ea-skin: #f2b48c; --ea-hair: #1f1b4d; --ea-thing: #ffc857; --ea-accent: #007db0; --ea-ink: #343b4b; }
+:root[data-theme="dark"] .mh-page, :root[data-theme="dark"] .ea { --ea-blob: #232a46; --ea-body: #8c88e0; --ea-hair: #e6e3f7; --ea-thing: #d9a63a; --ea-accent: #4fb2da; --ea-ink: #cbd5e1; }
+.ea { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 12px; text-align: center; }
+.ea-text { margin: 0; max-width: 360px; font-size: 15px; color: var(--it-ink-soft); }
+.ea-blob { fill: var(--ea-blob); }
+.ea-body { fill: var(--ea-body); }
+.ea-skin { fill: var(--ea-skin); }
+.ea-hair { fill: var(--ea-hair); }
+.ea-limb { fill: none; stroke: var(--ea-body); stroke-width: 7; stroke-linecap: round; }
+.ea-thing { fill: var(--ea-thing); }
+.ea-thing-top { fill: var(--ea-accent); }
+.ea-dot { fill: var(--ea-ink); }
+.ea-ring { fill: none; stroke: var(--ea-accent); stroke-width: 6; }
+.ea-hand, .ea-line, .ea-chair { fill: none; stroke: var(--ea-ink); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.ea-chair { stroke: var(--ea-accent); stroke-width: 5; }
+.ea-blank { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-style: italic; color: var(--it-ink-soft); }

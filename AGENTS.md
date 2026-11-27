@@ -138,6 +138,7 @@ pmw-it/
 | Every email sent for a link | `src/features/forms/links/emailLog.js` (`EmailLog` column) |
 | Resend / test, and who may ask | `server/mailHandler.js`, `api/checklist-email.js` |
 | Adding options to an existing choice column | `mergeChoices` in `src/features/sharepoint/provision.js` |
+| The machine page as a spec sheet (hero, key-specs strip, grouped spec list) and its (i) "who uses this machine" dialog | `src/pages/DeviceDetailPage.jsx`, `devices/ui/SpecList.jsx`, `ui/UsersDialog.jsx`, `lifecycle/usersOf.js` (current user is None in the stash, retired or unowned; previous = latest ended stint of someone else) |
 | Which values on a device page read red or green | `src/features/devices/fieldTone.js` |
 | What counts as Critical … Optimal, per part and profile | `src/features/devices/standards/defaultStandard.js`, the Standards tab, the `IT Device Standards` list |
 | How one part of a machine is graded | `src/features/devices/derive/partGrades.js` |

@@ -1,10 +1,10 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import { gradeCssVars } from '../features/devices/standards/gradeColors';
 import { Card, EmptyState, ErrorBanner } from '../components/ui/Surfaces';
 import Button from '../components/ui/Button';
-import { Pencil, RefreshCw, Trash2 } from '../components/ui/Icons';
+import { Cpu, HardDrive, Info, Laptop, MemoryStick, Monitor, Pencil, RefreshCw, Trash2 } from '../components/ui/Icons';
 import { useConfirm } from '../components/ui/useConfirm';
 import { useDevices } from '../features/devices/useDevices';
 import { groupsFor, RAW_REPORT_KEY } from '../features/devices/fieldGroups';
@@ -22,7 +22,12 @@ import { performLifecycle, retryStints, correctOpenStint } from '../features/dev
 import { statusOf } from '../features/devices/lifecycle/status';
 import { locationsIn } from '../features/devices/map/locations';
 import { mapHref } from '../features/devices/map/mapLinks';
-import PartTable from '../features/devices/ui/PartTable';
+import SpecList from '../features/devices/ui/SpecList';
+import UsersDialog from '../features/devices/ui/UsersDialog';
+import BrandLogo from '../features/devices/ui/BrandLogo';
+import { brandOf, partBrandOf } from '../features/devices/brandLogo';
+import { usersOf } from '../features/devices/lifecycle/usersOf';
+import { GRADE_SLUG } from '../features/devices/standards/gradeColors';
 import LicencePanel from '../features/devices/ui/LicencePanel';
 import PartsPanel from '../features/devices/ui/PartsPanel';
 import SoftwarePanel from '../features/devices/ui/SoftwarePanel';
@@ -40,9 +45,20 @@ import RegisterNote from '../features/devices/ui/RegisterNote';
 const TONE_KEY = 'deviceValueTones';
 
 const TABS = [
-  ['details', 'Details'],
+  ['specs', 'Specifications'],
+  ['software', 'Software'],
   ['history', 'History'],
+  ['details', 'All fields'],
   ['report', 'Scan report'],
+];
+
+/** The five graded parts, short, for the key-specs strip under the title. */
+const KEY_SPECS = [
+  ['cpu', 'Processor', Cpu],
+  ['ram', 'Memory', MemoryStick],
+  ['storage', 'Storage', HardDrive],
+  ['graphics', 'Graphics', Monitor],
+  ['windows', 'OS', Laptop],
 ];
 
 const SHAREPOINT_SITE_URL =
@@ -129,12 +145,13 @@ export default function DeviceDetailPage() {
   const [renameOpen, setRenameOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [renameError, setRenameError] = useState('');
+  const [usersOpen, setUsersOpen] = useState(false);
   const isAdmin = useDeviceAdmin();
   const { ask, dialog } = useConfirm();
   const navigate = useNavigate();
 
   const requestedTab = params.get('tab');
-  const tab = TABS.some(([key]) => key === requestedTab) ? requestedTab : 'details';
+  const tab = TABS.some(([key]) => key === requestedTab) ? requestedTab : 'specs';
 
   useEffect(() => {
     try {
@@ -304,13 +321,14 @@ export default function DeviceDetailPage() {
     }
   };
 
-  const toggleTones =() => setShowTones((on) => !on);
+  const toggleTones = () => setShowTones((on) => !on);
+  const closeUsers = useCallback(() => setUsersOpen(false), []);
 
   const status = device ? statusOf(device) : '';
-  const kind = device ? [device.deviceType, device.computerModel].filter(Boolean).join(' · ') : '';
   const scanned = device ? instantOf(device.scannedOn) : NaN;
   const scan = device ? scanBadgeOf(device) : null;
   const rawReport = device?.[RAW_REPORT_KEY];
+  const machineBrand = device ? brandOf(device.manufacturer, device.computerModel, device.motherboardVendor) : null;
 
   return (
     <AppShell
@@ -367,31 +385,59 @@ export default function DeviceDetailPage() {
               <span aria-hidden="true">›</span><span aria-current="page">{device.computerName}</span>
             </nav>
 
-            <Card className="mh-head">
-              <div className="mh-head-top">
-                <div className="mh-head-id">
-                  <div className="mh-head-line">
-                    <span className={`dd-status dd-status-${status.replace(' ', '-').toLowerCase()}`}>{status}</span>
-                    <span className={`mh-scan mh-scan-${scan.kind}`}>{scan.text}</span>
-                    {kind && <span className="mh-kind">{kind}</span>}
-                  </div>
-                  <div className="mh-defs">
-                    <PlaceFill
-                      key={`${device.id}|${device.owner ?? ''}|${device.location ?? ''}|${device.department ?? ''}`}
-                      device={device} owners={owners} locations={locations} departments={departments}
-                      onSave={fillPlace} busy={placing} />
-                    {device.serialNumber && <SerialValue serial={device.serialNumber} />}
-                    {Number.isFinite(scanned) && (
-                      <div className="mh-def">
-                        <span className="mh-def-k">Scanned</span>
-                        <span className="mh-def-v">
-                          {relativeDays(scanned)}
-                          <span className="mh-muted"> · {formatMYT(scanned, 'datetime12')}</span>
-                        </span>
-                      </div>
-                    )}
-                  </div>
+            <Card className="mh-head mh-hero">
+              <div className="mh-hero-logo" aria-hidden="true">
+                <BrandLogo brand={machineBrand} fallback={device.computerName} size={88} />
+              </div>
+              <div className="mh-hero-id">
+                <div className="mh-head-line">
+                  <span className={`dd-status dd-status-${status.replace(' ', '-').toLowerCase()}`}>{status}</span>
+                  <span className={`mh-scan mh-scan-${scan.kind}`}>{scan.text}</span>
+                  {device.deviceType && <span className="mh-kind">{device.deviceType}</span>}
+                  <button type="button" className="mh-users-btn" onClick={() => setUsersOpen(true)}
+                    aria-label="Who uses this machine" title="Who uses this machine">
+                    <Info size={18} />
+                  </button>
                 </div>
+                <h2 className="mh-hero-title">{device.computerModel || device.computerName}</h2>
+                <p className="mh-hero-sub">
+                  {[device.computerModel ? device.computerName : null, device.owner || 'No owner',
+                    [device.location, device.department].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}
+                </p>
+                <div className="mh-defs">
+                  <PlaceFill
+                    key={`${device.id}|${device.owner ?? ''}|${device.location ?? ''}|${device.department ?? ''}`}
+                    device={device} owners={owners} locations={locations} departments={departments}
+                    onSave={fillPlace} busy={placing} />
+                  {device.serialNumber && <SerialValue serial={device.serialNumber} />}
+                  {Number.isFinite(scanned) && (
+                    <div className="mh-def">
+                      <span className="mh-def-k">Scanned</span>
+                      <span className="mh-def-v">
+                        {relativeDays(scanned)}
+                        <span className="mh-muted"> · {formatMYT(scanned, 'datetime12')}</span>
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <ul className="mh-keyspecs" aria-label="Key specifications">
+                  {KEY_SPECS.map(([key, label, Icon]) => {
+                    const part = device.parts?.[key] ?? {};
+                    const grade = part.grade ?? 'Unknown';
+                    const slug = GRADE_SLUG[grade] ?? 'unknown';
+                    const brand = partBrandOf(key, device, part.value);
+                    return (
+                      <li key={key} className={`mh-ks${showTones ? ` mh-ks-${slug}` : ''}`}>
+                        <span className="mh-ks-icon" aria-hidden="true">
+                          {brand ? <BrandLogo brand={brand} fallback={label} size={22} /> : <Icon size={20} />}
+                        </span>
+                        <span className="mh-ks-k">{label}</span>
+                        <span className="mh-ks-v">{part.value || '—'}</span>
+                        <span className="mh-ks-grade">{grade}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
                 <LifecycleActions device={device} owners={owners} locations={locations} departments={departments}
                   onAction={act} busy={acting} showTones={showTones} onToggleTones={toggleTones} />
               </div>
@@ -399,12 +445,7 @@ export default function DeviceDetailPage() {
               {actionNote && !actionError && <p className="dd-note" role="status">{actionNote}</p>}
               {actionError && <ErrorBanner message={actionError} busy={acting} onRetry={pending.length ? retry : undefined} />}
             </Card>
-
-            <PartTable device={device} />
-
-            <LicencePanel device={device} />
-            <PartsPanel device={device} />
-            <SoftwarePanel device={device} />
+            {usersOpen && <UsersDialog users={usersOf(device, history.stints ?? [])} onClose={closeUsers} />}
 
             <div role="tablist" aria-label="More about this machine" className="mh-tabs">
               {TABS.map(([key, label]) => (
@@ -475,6 +516,16 @@ export default function DeviceDetailPage() {
                   </div>
                 </>
               )}
+
+              {tab === 'specs' && (
+                <>
+                  <SpecList device={device} showTones={showTones} onShowAll={() => chooseTab('details')} />
+                  <LicencePanel device={device} />
+                  <PartsPanel device={device} />
+                </>
+              )}
+
+              {tab === 'software' && <SoftwarePanel device={device} />}
 
               {tab === 'history' && (
                 <>

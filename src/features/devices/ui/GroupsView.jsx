@@ -2,12 +2,15 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import PlaceBars from './PlaceBars';
 import Button from '../../../components/ui/Button';
+import GroupExportMenu from './GroupExportMenu';
 import { PLACES } from '../map/zones';
 import { groupView, isLabelMember } from '../map/groups';
 import { shareOf, typeLine } from '../map/regions';
-import { estimatedAt, estimateTag, layerLabel } from '../map/estimates';
+import { estimatedAt, layerLabel } from '../map/estimates';
 import { mapHref } from '../map/mapLinks';
 import { plural } from '../../../utils/plural';
+
+const GROUPS_HREF = '/devices?view=map&by=groups';
 
 /** Where a piece opens: a department's machines, a site, or a region. */
 const hrefOf = (member) => {
@@ -30,49 +33,62 @@ export default function GroupsView({
   devices, groups, estimates = [], onManage, switcher,
 }) {
   const view = useMemo(() => groupView(devices, groups, estimates), [devices, groups, estimates]);
-  const allEst = estimatedAt(estimates, {});
-  const whole = view.total + allEst.count;
+  // Everything, estimates included: the one total this view shows.
+  const whole = view.total + estimatedAt(estimates, {}).count;
+
+  // In the Groups view an estimate is simply part of the count: no "+N est.", no dashed
+  // piece, no label of its own. It joins the piece it was claimed by, and its laptops and
+  // PCs join the group's split. (Regions still shows estimates apart, labelled.)
+  const withEstimates = (row) => {
+    const est = estimatedAt(row.estimates ?? [], {});
+    return {
+      count: (row.count ?? 0) + est.count,
+      laptops: (row.laptops ?? 0) + est.laptops,
+      desktops: (row.desktops ?? 0) + est.desktops,
+      other: row.other ?? 0,
+    };
+  };
+  const add = (list) => list.reduce((t, r) => ({
+    count: t.count + r.count, laptops: t.laptops + r.laptops, desktops: t.desktops + r.desktops, other: t.other + r.other,
+  }), { count: 0, laptops: 0, desktops: 0, other: 0 });
 
   const groupRows = view.groups.map((g) => {
-    const estimate = estimatedAt(g.estimates, {});
-    const placePieces = g.rows.filter((r) => !isLabelMember(r.member));
+    const pieces = g.rows.map((r) => ({ row: r, ...withEstimates(r) }));
+    const totals = add(pieces);
     return {
       key: g.id,
       name: g.name,
-      sub: g.count ? typeLine(g) : (estimate.count ? 'estimated only' : 'nothing here yet'),
-      count: g.count,
-      estimate,
-      share: shareOf(g.count + estimate.count, whole),
-      segments: placePieces.filter((r) => r.count).map((r) => ({
-        key: r.key,
-        name: pieceName(r.member),
-        count: r.count,
-        to: hrefOf(r.member),
+      sub: totals.count ? typeLine(totals) : 'nothing here yet',
+      count: totals.count,
+      share: shareOf(totals.count, whole),
+      segments: pieces.filter((p) => p.count).map((p) => ({
+        key: p.row.key,
+        name: isLabelMember(p.row.member) ? p.row.member.label : pieceName(p.row.member),
+        count: p.count,
+        to: isLabelMember(p.row.member) ? GROUPS_HREF : hrefOf(p.row.member),
       })),
     };
-  }).sort((a, b) => (b.count + b.estimate.count) - (a.count + a.estimate.count));
+  }).sort((a, b) => b.count - a.count);
 
-  const restEstimates = view.rest.rows.flatMap((r) => r.estimates);
-  const restEst = estimatedAt(restEstimates, {});
-  const restTypes = {
-    laptops: view.rest.rows.reduce((s, r) => s + r.laptops, 0) + view.rest.stash.reduce((s, r) => s + r.laptops, 0) + view.rest.noLocation.laptops,
-    desktops: view.rest.rows.reduce((s, r) => s + r.desktops, 0) + view.rest.stash.reduce((s, r) => s + r.desktops, 0) + view.rest.noLocation.desktops,
-    other: view.rest.rows.reduce((s, r) => s + r.other, 0) + view.rest.stash.reduce((s, r) => s + r.other, 0) + view.rest.noLocation.other,
-  };
+  const restPieces = view.rest.rows.map((r) => ({ row: r, ...withEstimates(r) }));
+  const restTotals = add([
+    ...restPieces,
+    ...view.rest.stash.map((st) => withEstimates(st)),
+    withEstimates(view.rest.noLocation),
+  ]);
   const restRow = {
     key: 'rest',
     kind: 'rest',
     name: view.groups.length ? 'Everything else' : 'Everything',
-    sub: `${typeLine(restTypes)} · IT Stashes and no location included`,
-    count: view.rest.count,
-    estimate: restEst,
-    share: shareOf(view.rest.count + restEst.count, whole),
+    sub: `${typeLine(restTotals)} · IT Stashes and no location included`,
+    count: restTotals.count,
+    share: shareOf(restTotals.count, whole),
     segments: [
-      ...view.rest.rows.filter((r) => r.count).sort((a, b) => b.count - a.count).map((r) => ({
-        key: r.key, name: pieceName(r.member), count: r.count, to: hrefOf(r.member),
+      ...restPieces.filter((p) => p.count).sort((a, b) => b.count - a.count).map((p) => ({
+        key: p.row.key, name: pieceName(p.row.member), count: p.count, to: hrefOf(p.row.member),
       })),
-      ...view.rest.stash.map((s) => ({
-        key: `stash-${s.region}`, name: `IT Stash ${s.region}`, count: s.count, to: mapHref({ place: PLACES.STASH, region: s.region }),
+      ...view.rest.stash.map((st) => ({
+        key: `stash-${st.region}`, name: `IT Stash ${st.region}`, count: st.count, to: mapHref({ place: PLACES.STASH, region: st.region }),
       })),
       ...(view.rest.noLocation.count ? [{
         key: 'nolocation', name: 'No location', count: view.rest.noLocation.count, to: mapHref({ place: PLACES.NO_LOCATION }),
@@ -80,8 +96,8 @@ export default function GroupsView({
     ],
   };
 
-  const rows = [...groupRows, ...(restRow.count || restRow.estimate.count ? [restRow] : [])];
-  const max = Math.max(1, ...rows.map((r) => r.count + (r.estimate?.count ?? 0)));
+  const rows = [...groupRows, ...(restRow.count ? [restRow] : [])];
+  const max = Math.max(1, ...rows.map((r) => r.count));
   const warnings = view.overlaps.filter((o) => o.kind !== 'part');
   const minus = view.overlaps.filter((o) => o.kind === 'part');
 
@@ -91,11 +107,12 @@ export default function GroupsView({
         <div className="dm-head">
           <h2 className="dm-title">Where the machines are</h2>
           <p className="dm-sub">
-            {plural(view.total, 'machine')}{allEst.count ? ` ${estimateTag(allEst)}` : ''} · {plural(view.groups.length, 'group')} · the same total as by region
+            {plural(whole, 'machine')} · {plural(view.groups.length, 'group')} · the same total as by region
           </p>
         </div>
         <div className="pl-head-tools">
           {switcher}
+          <GroupExportMenu devices={devices} groups={groups} estimates={estimates} />
           <Button variant="secondary" size="sm" onClick={onManage}>Manage groups</Button>
         </div>
       </header>
@@ -121,7 +138,7 @@ export default function GroupsView({
       )}
 
       <PlaceBars
-        groups={[{ key: 'groups', title: 'Groups', figure: `${plural(view.total, 'machine')}${allEst.count ? ` ${estimateTag(allEst)}` : ''}`, rows }]}
+        groups={[{ key: 'groups', title: 'Groups', figure: plural(whole, 'machine'), rows }]}
         max={max}
         label="Places by group, largest first"
       />

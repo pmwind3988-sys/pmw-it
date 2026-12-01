@@ -188,6 +188,8 @@ export function groupView(devices, rawGroups, estimates = [], regions = REGIONS)
         .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
         .map(([name, count]) => ({ name, count })),
       estimates: tally.estimates,
+      // The machines themselves, for the export's Machines sheet.
+      machines: tally.devices,
     };
   };
 
@@ -220,7 +222,9 @@ export function groupView(devices, rawGroups, estimates = [], regions = REGIONS)
 
   const stashRows = [...stash.entries()]
     .filter(([, list]) => list.length)
-    .map(([region, list]) => ({ key: `stash|${region}`, region, count: list.length, ...typesOf(list) }));
+    .map(([region, list]) => ({
+      key: `stash|${region}`, region, count: list.length, ...typesOf(list), machines: list,
+    }));
 
   const realTotal = devices.filter((d) => inFleet(d) || statusOf(d) === SPARE).length;
   return {
@@ -228,7 +232,7 @@ export function groupView(devices, rawGroups, estimates = [], regions = REGIONS)
     rest: {
       rows: restRows,
       stash: stashRows,
-      noLocation: { count: noLocation.length, ...typesOf(noLocation) },
+      noLocation: { count: noLocation.length, ...typesOf(noLocation), machines: noLocation },
       count: restRows.reduce((s, r) => s + r.count, 0) + stashRows.reduce((s, r) => s + r.count, 0) + noLocation.length,
     },
     total: realTotal,

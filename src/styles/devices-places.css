@@ -163,3 +163,35 @@ a.pl-seg:hover { filter: brightness(1.1); }
 .pl-name-text:hover strong { color: var(--it-ink); text-decoration: none; }
 .pl-note-warn { background: var(--it-accent-wash); color: var(--it-ink); }
 .pl-row-rest .pl-name strong { color: var(--it-ink-soft); }
+
+/* ---- Export (Groups view): the menu, and the report printed for "Save as PDF" ---- */
+.pl-export { position: relative; }
+.pl-export-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 280px; padding: 6px;
+  display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--it-line); border-radius: 12px;
+  background: var(--it-panel); box-shadow: 0 10px 30px rgba(15, 23, 42, .14);
+}
+.pl-export-menu .la-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+.pl-export-menu .la-item span { font-size: 12px; font-weight: 400; color: var(--it-ink-soft); }
+.pl-print { display: none; }
+@media print {
+  body.pl-printing * { visibility: hidden; }
+  body.pl-printing .pl-print, body.pl-printing .pl-print * { visibility: visible; }
+  body.pl-printing .pl-print {
+    display: block; position: absolute; left: 0; top: 0; width: 100%;
+    font-family: var(--font-family); color: #101828; background: #fff; font-size: 10pt;
+  }
+  .pl-print h1 { margin: 0 0 2pt; font-size: 18pt; }
+  .pl-print-sub { margin: 0 0 12pt; color: #566479; }
+  .pl-print h2 { margin: 14pt 0 4pt; font-size: 12pt; break-after: avoid; }
+  .pl-print h2 span { font-weight: 400; color: #566479; }
+  .pl-print table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .pl-print th, .pl-print td { padding: 3pt 6pt; border-bottom: 0.5pt solid #c9d3df; text-align: left; vertical-align: top; }
+  .pl-print td:nth-child(n+3) { text-align: right; }
+  .pl-print thead th { background: #eaf4fd; font-size: 9pt; }
+  .pl-print tfoot th, .pl-print tfoot td { font-weight: 700; border-top: 1pt solid #101828; }
+  .pl-print tr { break-inside: avoid; }
+  .pl-print-group { break-inside: avoid-page; }
+  .pl-print small { color: #566479; }
+  @page { size: A4 landscape; margin: 12mm; }
+}

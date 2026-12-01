@@ -192,6 +192,7 @@ pmw-it/
 | Transferring a machine to another site or region (machine page "Transfer"): what it writes, and what the dialog offers | `ACTIONS.TRANSFER` in `lifecycle/planLifecycle.js` (location + department set by hand; an owned machine's stint ends "Transferred" and the same owner's starts; a spare just changes stash), `transferChoices` in `map/regions.js`, `ui/TransferDialog.jsx` |
 | "+ Estimate" on Places: how estimates add up, where they are stored, the dialog | `map/estimates.js` (`estimatedAt`, labels), `sharepoint/estimatesStore.js` (`IT Device Estimates`, `planEstimateSave`), `useEstimates.js`, `ui/EstimateDialog.jsx`, dashed pieces in `ui/PlaceBars.jsx` |
 | Places by IT's own groups (`?by=groups`): what a group holds, first-claim counting, Everything else, the editor | `map/groups.js` (`groupView`, `holds`, `overlapsOf`), `sharepoint/placeGroupsStore.js` (`placesGroups` in `IT Portal Settings`), `usePlaceGroups.js`, `ui/GroupsView.jsx`, `ui/GroupEditor.jsx` |
+| Exporting the Groups view (Excel tables, CSV, print-to-PDF) | `export/groupExport.js` (every row, pure), `export/groupWorkbook.js` (`exceljs`, loaded on demand), `ui/GroupExportMenu.jsx`, `ui/GroupsPrint.jsx` + `body.pl-printing` print CSS |
 | Owner history (stints) and its list | `lifecycle/stints.js`, `sharepoint/assignmentSchema.js` |
 | How an import recognises a machine (serial, then name), and the review's "Saves as" choice (new machine / update another; one report per machine, later claims skipped) | `src/features/devices/lifecycle/matchIncoming.js` (`targets`, `NEW_MACHINE`, `DUPLICATE_TARGET`), `ui/ImportTarget.jsx` |
 | "Is this a replacement?" during import | `lifecycle/replacements.js`, `ui/ReplacementPrompt.jsx` |
@@ -345,10 +346,25 @@ then "Winabumi" is Winabumi minus KL). A piece can also be an ESTIMATE LABEL
 (`{ label }`): it holds every "+ Estimate" with that label, wherever added, and
 no machine. The view is ONE row per group, its bar split into its pieces, then
 one "Everything else" row; piece rows are deliberately not shown (the user's
-call, 2026-12-01). Whatever no group holds -- every IT Stash and No location
+call, 2026-12-01). In the Groups view estimates are NOT shown apart: they are folded
+into each piece's count, the laptop/PC split and the header total, with no
+"+N est." and no dashed piece (also the user's call). The Regions view still
+shows them apart, labelled. Whatever no group holds -- every IT Stash and No location
 included -- is "Everything else", so the Groups view reaches the same total as
 Regions. All groups are ONE JSON value, `placesGroups` in `IT Portal
 Settings`, saved whole from "Manage groups".
+
+**The Groups view exports three ways from ONE set of rows** (`buildGroupExport`), so
+Excel, CSV and PDF cannot disagree: Summary (groups largest first, Everything
+else last), Pieces (under their group), Machines (by group, piece, department,
+computer) and Estimates. The workbook uses `exceljs` -- real Excel tables with
+filters and a totals row, column widths from the content (`columnWidth`), row
+heights grown for wrapped text (`rowHeight`; Excel does not do it on opening),
+the header frozen, landscape one page wide -- imported only when Export is
+pressed. A table's FIRST column carries Excel's own "Total" label, so each
+sheet starts with the naming column (Group), never a number. The CSV quotes
+anything starting = + - @ and starts with a byte-order mark for Excel. PDF is the
+browser's print dialog over `GroupsPrint`.
 
 **"+ Estimate" adds machines nobody has listed, without inventing rows.** On any
 layer of Places (a region heading, a site, a department, a department's own

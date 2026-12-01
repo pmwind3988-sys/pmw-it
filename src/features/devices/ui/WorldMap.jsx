@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import PlaceBars from './PlaceBars';
-import { PLACES } from '../map/zones';
-import { regionSummary, shareOf, pickRegion, ALL_REGIONS } from '../map/regions';
+import { PLACES, locationTiles } from '../map/zones';
+import {
+  regionSummary, shareOf, pickRegion, regionNamedAfter, ALL_REGIONS,
+} from '../map/regions';
 import { mapHref } from '../map/mapLinks';
 import { plural } from '../../../utils/plural';
 
@@ -12,9 +14,9 @@ import { plural } from '../../../utils/plural';
  * total counts the stashes and the machines with no location; retired
  * machines are listed, never counted.
  */
-export default function WorldMap({ devices, params }) {
+export default function WorldMap({ devices, params, regionName }) {
   const summary = useMemo(() => regionSummary(devices), [devices]);
-  const picked = pickRegion(params?.get('region'));
+  const picked = regionName ?? pickRegion(params?.get('region'));
   const region = summary.regions.find((r) => r.name === picked);
   const whole = region ? region.count : summary.total;
 
@@ -41,11 +43,34 @@ export default function WorldMap({ devices, params }) {
     share: shareOf(r.stash, whole),
     to: mapHref({ place: PLACES.STASH, region: r.name }),
   });
+  // A site named like its region (WINABUMI in Winabumi) folds away: its
+  // departments become the region's own rows, so there is no Winabumi › WINABUMI step.
+  const departmentRows = (tile) => {
+    const { departments, unassigned } = locationTiles(devices, tile.code);
+    return [...departments, ...(unassigned ? [unassigned] : [])].map((dept) => {
+      const to = mapHref({ location: tile.code, department: dept.name });
+      return {
+        key: `${tile.code}|${dept.name}`,
+        kind: dept === unassigned ? 'none' : undefined,
+        name: dept.name,
+        sub: `${plural(dept.laptops, 'laptop')} · ${plural(dept.desktops, 'desktop')}`,
+        count: dept.count,
+        share: shareOf(dept.count, whole),
+        to,
+        segments: [{ key: dept.name, name: dept.name, count: dept.count, to }],
+      };
+    });
+  };
   const regionGroup = (r) => ({
     key: r.name,
     title: r.name,
     figure: region ? plural(r.count, 'machine') : `${plural(r.count, 'machine')} · ${shareOf(r.count, whole)}%`,
-    rows: [...r.sites.map(siteRow), stashRow(r)],
+    rows: [
+      ...r.sites
+        .flatMap((tile) => (regionNamedAfter(tile.code) === r.name ? departmentRows(tile) : [siteRow(tile)]))
+        .sort((a, b) => b.count - a.count),
+      stashRow(r),
+    ],
   });
 
   const groups = region
@@ -76,7 +101,7 @@ export default function WorldMap({ devices, params }) {
           <h2 className="dm-title">Where the machines are</h2>
           <p className="dm-sub">
             {region
-              ? `${plural(region.count, 'machine')} in ${region.name} · ${plural(region.sites.length, 'site')} · ${plural(region.stash, 'spare')} in its IT Stash`
+              ? `${plural(region.count, 'machine')} in ${region.name} · ${plural(region.stash, 'spare')} in its IT Stash`
               : `${plural(summary.total, 'machine')} across all regions, their IT Stashes and no location`}
           </p>
         </div>

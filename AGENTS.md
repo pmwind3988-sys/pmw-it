@@ -318,7 +318,10 @@ replaced the mind map). One block per region, sites largest first, each bar
 split into its departments; every row and every piece links one level down
 (`ui/PlaceBars.jsx`, used by `WorldMap` and `LocationView`). Regions are DATA in
 `map/regions.js`: every site is Perak unless a region names it (Winabumi names
-`WINABUMI`), so a new site needs no change. `?region=` shows one region. Each
+`WINABUMI`), so a new site needs no change. `?region=` shows one region. A site
+named like its region (`regionNamedAfter`: WINABUMI in Winabumi) is not a level
+of its own: its departments are the region's rows, `?location=WINABUMI` shows
+the region, and a department's breadcrumb is Map › Winabumi › department. Each
 region has its OWN IT Stash: a spare machine belongs to the region of the
 location it carries (none = Perak), and `?place=stash&region=` lists one. The
 company total counts every region's sites and stash PLUS No location, which

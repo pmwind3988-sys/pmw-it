@@ -4,7 +4,9 @@ import MachineCard from './MachineCard';
 import { Search } from '../../../components/ui/Icons';
 import { machinesIn, searchMachines, summarise, PLACES } from '../map/zones';
 import { mapHref, parentHref } from '../map/mapLinks';
-import { regionOf, pickRegion, ALL_REGIONS } from '../map/regions';
+import {
+  regionOf, pickRegion, regionNamedAfter, ALL_REGIONS,
+} from '../map/regions';
 import { statusOf, IN_REPAIR } from '../lifecycle/status';
 
 const PLACE_TITLE = {
@@ -25,6 +27,9 @@ export default function DepartmentView({ devices, location, department, place, r
   const title = place
     ? `${PLACE_TITLE[place]}${stashRegion === ALL_REGIONS ? '' : ` · ${stashRegion}`}`
     : department;
+  // A department of a site named like its region (WINABUMI) sits straight under the region.
+  const folded = regionNamedAfter(location);
+  const upHref = folded ? mapHref({ region: folded }) : parentHref({ location, department, place });
 
   const groups = place
     ? [{ key: 'all', title: null, rows: shown }]
@@ -35,15 +40,15 @@ export default function DepartmentView({ devices, location, department, place, r
 
   return (
     <section className="dm" onKeyDown={(event) => {
-      if (event.key === 'Escape' && event.target.tagName !== 'INPUT') navigate(parentHref({ location, department, place }));
+      if (event.key === 'Escape' && event.target.tagName !== 'INPUT') navigate(upHref);
     }}>
       <nav className="dm-crumbs" aria-label="Breadcrumb">
         <Link to={mapHref()}>Map</Link>
-        {location && !place && (<><span aria-hidden="true">›</span><Link to={mapHref({ location })}>{location}</Link></>)}
+        {location && !place && (<><span aria-hidden="true">›</span><Link to={upHref}>{folded ?? location}</Link></>)}
         <span aria-hidden="true">›</span><span aria-current="page">{title}</span>
       </nav>
       <header className="dv-level">
-        <span className="dm-eyebrow">{place ? 'Place' : `${location} · department`}</span>
+        <span className="dm-eyebrow">{place ? 'Place' : `${folded ?? location} · department`}</span>
         <h2 className="dv-level-title">{title}</h2>
         <div className="dv-level-stats">
           <span><strong>{summary.count}</strong> {summary.count === 1 ? 'machine' : 'machines'}</span>

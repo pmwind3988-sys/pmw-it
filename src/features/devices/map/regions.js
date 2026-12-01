@@ -59,6 +59,18 @@ export function regionSummary(devices, regions = REGIONS) {
   };
 }
 
+/**
+ * A site with the same name as its region (WINABUMI in Winabumi) is not a level
+ * of its own: the region IS that site, so Places goes Winabumi › department,
+ * never Winabumi › WINABUMI › department. Returns the region's name, or null
+ * for an ordinary site.
+ */
+export function regionNamedAfter(code, regions = REGIONS) {
+  const wanted = cleanLocation(code ?? '');
+  if (!wanted) return null;
+  return regions.find((r) => cleanLocation(r.name) === wanted)?.name ?? null;
+}
+
 /** A whole-number share, and 0 rather than NaN when there is nothing to share. */
 export function shareOf(part, whole) {
   return whole ? Math.round((part / whole) * 100) : 0;

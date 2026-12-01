@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { regionOf, regionSummary, shareOf, pickRegion, ALL_REGIONS } from './regions.js';
+import {
+  regionOf, regionSummary, shareOf, pickRegion, regionNamedAfter, ALL_REGIONS,
+} from './regions.js';
 
 const pc = (over) => ({ id: Math.random(), location: 'F1', department: 'QC', deviceType: 'Laptop', status: null, ...over });
 
@@ -51,6 +53,15 @@ describe('regionSummary', () => {
   it('keeps a region with no machines, at zero', () => {
     const only = regionSummary([pc({ location: 'F1' })]);
     expect(only.regions.find((r) => r.name === 'Winabumi').count).toBe(0);
+  });
+});
+
+describe('regionNamedAfter', () => {
+  it('folds a site named like its region into the region', () => {
+    expect(regionNamedAfter('WINABUMI')).toBe('Winabumi');
+    expect(regionNamedAfter('winabumi')).toBe('Winabumi');
+    expect(regionNamedAfter('F1')).toBeNull();
+    expect(regionNamedAfter('')).toBeNull();
   });
 });
 

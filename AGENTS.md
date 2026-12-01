@@ -421,13 +421,15 @@ and a free memory slot stay the colour of the rest of the page on purpose:
 colour that appears everywhere says nothing. The toggle sits in the page header
 and is remembered per browser under `deviceValueTones`.
 
-**The List's five grade columns are hidden until asked.** "Grades: hidden /
-shown" in the List toolbar adds them back, whatever the column set, each cell a
-four-step ladder in the grade's own colour (Critical one step, Optimal four,
-Unknown none; `GradeLadder` in `DeviceTable.jsx`, `.gl` in `devices-list.css`).
-Hidden by default, remembered per browser under `deviceGradeColumns`. Sorting
-("Needs work first") and the CSV still use the grades while they are hidden. The solid `.pc-chip` pills elsewhere
-(machine page, cards, Standards) are unchanged.
+**Grades are hidden until asked, in the List and on a department's cards.**
+"Grades: hidden / shown" in the List toolbar adds the five grade columns back,
+whatever the column set; the same switch on a Places department (or stash)
+list shows each card's not-fine parts and its "need work" figure. Both draw
+`ui/GradeLadder.jsx`: a four-step bar in the grade's own colour (Critical one
+step, Optimal four, Unknown none; `.gl` in `devices-list.css`). ONE choice for
+both, remembered per browser under `deviceGradeColumns` (`gradeToggle.js`).
+Sorting ("Needs work first") and the CSV still use the grades while hidden. The
+solid `.pc-chip` pills on the machine page and the Standards tab are unchanged.
 
 **A machine is known by its serial, and it has a life.** The scan script writes
 `Serial Number: $((Get-CimInstance Win32_BIOS).SerialNumber)`; `matchIncoming`

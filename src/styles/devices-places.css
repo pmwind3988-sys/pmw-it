@@ -78,3 +78,9 @@ a.pl-seg:hover { filter: brightness(1.1); }
 .mc-status-retired { background: var(--it-thead); color: var(--it-ink-soft); }
 .mc-status-repair { background: var(--it-accent-wash); color: var(--it-ink); }
 .mc-fine { font-size: 13px; font-weight: 600; color: var(--it-good); }
+
+/* ---- a department's machine list: search beside the Grades switch; grade bars on a card ---- */
+.dv-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.dv-tools .dv-search { flex: 1 1 260px; }
+.mc-grades { display: flex; flex-direction: column; gap: 6px; }
+.gl-label { min-width: 64px; font-size: 12px; font-weight: 700; color: var(--it-ink-soft); }

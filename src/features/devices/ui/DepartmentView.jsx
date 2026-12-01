@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import MachineCard from './MachineCard';
-import { Search } from '../../../components/ui/Icons';
+import { Search, BarChart3 } from '../../../components/ui/Icons';
+import Button from '../../../components/ui/Button';
+import { readShowGrades, writeShowGrades } from '../gradeToggle';
 import { machinesIn, searchMachines, summarise, PLACES } from '../map/zones';
 import { mapHref, parentHref } from '../map/mapLinks';
 import {
@@ -16,6 +18,9 @@ const PLACE_TITLE = {
 export default function DepartmentView({ devices, location, department, place, region }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
+  // Grades are hidden until switched on; the same choice as the List's grade columns.
+  const [showGrades, setShowGrades] = useState(readShowGrades);
+  const toggleGrades = () => setShowGrades((on) => { writeShowGrades(!on); return !on; });
   // Each region has its own stash: `?place=stash&region=Winabumi` is Winabumi's spares only.
   const stashRegion = place === PLACES.STASH && region ? pickRegion(region) : ALL_REGIONS;
   const rows = useMemo(() => {
@@ -52,22 +57,35 @@ export default function DepartmentView({ devices, location, department, place, r
         <h2 className="dv-level-title">{title}</h2>
         <div className="dv-level-stats">
           <span><strong>{summary.count}</strong> {summary.count === 1 ? 'machine' : 'machines'}</span>
-          <span><strong>{summary.workMachines}</strong> need work</span>
+          {showGrades && <span><strong>{summary.workMachines}</strong> need work</span>}
           <span><strong>{summary.laptops}</strong> {summary.laptops === 1 ? 'laptop' : 'laptops'}</span>
-          <span><strong>{summary.desktops}</strong> {summary.desktops === 1 ? 'desktop' : 'desktops'}</span>
+          <span><strong>{summary.desktops}</strong> {summary.desktops === 1 ? 'PC' : 'PCs'}</span>
+          {summary.other > 0 && <span><strong>{summary.other}</strong> not known</span>}
         </div>
       </header>
+      <div className="dv-tools">
       <label className="dv-search">
         <Search size={18} />
         <span className="sr-only">Search {title}</span>
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Owner, computer name or serial" />
       </label>
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={BarChart3}
+          className={showGrades ? 'dl-toggle-on' : undefined}
+          aria-pressed={showGrades}
+          onClick={toggleGrades}
+        >
+          Grades: {showGrades ? 'shown' : 'hidden'}
+        </Button>
+      </div>
       {groups.map((group) => (group.rows.length > 0 || group.key === 'use') && (
         <div key={group.key} className="dv-group">
           {group.title && <h3 className="dv-group-title">{group.title} · {group.rows.length}</h3>}
           {group.rows.length === 0
             ? <p className="dm-empty">{query ? 'Nothing matches that search.' : 'Nothing here.'}</p>
-            : <div className="dv-cards">{group.rows.map((device) => <MachineCard key={device.id} device={device} />)}</div>}
+            : <div className="dv-cards">{group.rows.map((device) => <MachineCard key={device.id} device={device} showGrades={showGrades} />)}</div>}
         </div>
       ))}
     </section>

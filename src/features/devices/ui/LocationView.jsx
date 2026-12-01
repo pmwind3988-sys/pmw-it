@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PlaceBars from './PlaceBars';
 import { locationTiles } from '../map/zones';
-import { regionOf, shareOf } from '../map/regions';
+import { regionOf, shareOf, typeLine } from '../map/regions';
 import { mapHref } from '../map/mapLinks';
 import { profileKeyFor } from '../standards/defaultStandard.js';
 import { plural } from '../../../utils/plural';
@@ -21,7 +21,7 @@ export default function LocationView({ devices, location, standard }) {
       key: tile.name,
       kind: unassigned ? 'none' : undefined,
       name: tile.name,
-      sub: `${profile} · ${plural(tile.laptops, 'laptop')} · ${plural(tile.desktops, 'desktop')}`,
+      sub: `${profile} · ${typeLine(tile)}`,
       count: tile.count,
       share: shareOf(tile.count, whole),
       to: mapHref({ location, department: tile.name }),
@@ -41,12 +41,12 @@ export default function LocationView({ devices, location, standard }) {
         <span className="dm-eyebrow">{region} · {tiles.centre.name}</span>
         <h2 className="dm-title">Choose a department</h2>
         <p className="dm-sub">
-          {plural(tiles.departments.length, 'department')} · {plural(whole, 'machine')} · {plural(tiles.centre.laptops, 'laptop')} · {plural(tiles.centre.desktops, 'desktop')}
+          {plural(tiles.departments.length, 'department')} · {plural(whole, 'machine')} · {typeLine(tiles.centre)}
         </p>
       </header>
       {whole === 0
         ? <p className="dm-empty">Nothing is recorded at {tiles.centre.name} yet.</p>
-        : <PlaceBars groups={[{ key: 'depts', title: tiles.centre.name, figure: plural(whole, 'machine'), rows }]} max={max} label={`${tiles.centre.name} departments, largest first`} />}
+        : <PlaceBars groups={[{ key: 'depts', title: tiles.centre.name, figure: `${plural(whole, 'machine')} · ${typeLine(tiles.centre)}`, rows }]} max={max} label={`${tiles.centre.name} departments, largest first`} />}
     </section>
   );
 }

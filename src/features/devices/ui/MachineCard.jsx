@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Laptop, Monitor } from '../../../components/ui/Icons';
 import { statusOf, SPARE, RETIRED, IN_REPAIR } from '../lifecycle/status';
 import { PARTS } from '../standards/defaultStandard.js';
-import { GRADE_SLUG } from '../standards/gradeColors';
+import GradeLadder from './GradeLadder';
 
 const STATUS_PILL = {
   [SPARE]: { text: 'In IT Stash', tone: 'stash' },
@@ -15,7 +15,12 @@ const notFine = (device) => PARTS
   .map(({ key, label }) => ({ label, grade: device.parts?.[key]?.grade }))
   .filter(({ grade }) => grade === 'Critical' || grade === 'Needs attention');
 
-export default function MachineCard({ device }) {
+/**
+ * One machine in a department's list. Its grades are shown only when the
+ * "Grades" switch is on (`showGrades`, the same choice as the List's grade
+ * columns): then the parts that are not fine, each as a grade bar.
+ */
+export default function MachineCard({ device, showGrades = false }) {
   const status = statusOf(device);
   const owner = device.owner || 'No owner recorded';
   const pill = STATUS_PILL[status];
@@ -24,12 +29,13 @@ export default function MachineCard({ device }) {
   const partsText = parts.length
     ? parts.map(({ label, grade }) => `${label} ${grade}`).join(', ')
     : 'all parts fine';
+  const deviceType = device.deviceType === 'Desktop' ? 'PC' : (device.deviceType ?? 'Unknown');
 
   return (
     <Link
       to={`/devices/${device.id}`}
       className="mc"
-      aria-label={`${owner}, ${device.computerName ?? 'no computer name'}${pill ? `, ${pill.text}` : ''}, ${partsText}`}
+      aria-label={`${owner}, ${device.computerName ?? 'no computer name'}${pill ? `, ${pill.text}` : ''}${showGrades ? `, ${partsText}` : ''}`}
     >
       <span className="mc-head">
         <span className="mc-who">
@@ -38,16 +44,14 @@ export default function MachineCard({ device }) {
         </span>
         {pill && <span className={`mc-status mc-status-${pill.tone}`}>{pill.text}</span>}
       </span>
-      <span className="mc-type"><Glyph size={18} /> {device.deviceType ?? 'Unknown'}</span>
-      {parts.length > 0
+      <span className="mc-type"><Glyph size={18} /> {deviceType}</span>
+      {showGrades && (parts.length > 0
         ? (
-          <span className="pc">
-            {parts.map(({ label, grade }) => (
-              <span key={label} className={`pc-chip g-${GRADE_SLUG[grade]}`}>{label} · {grade}</span>
-            ))}
+          <span className="mc-grades">
+            {parts.map(({ label, grade }) => <GradeLadder key={label} grade={grade} label={label} />)}
           </span>
         )
-        : <span className="mc-fine">All parts fine</span>}
+        : <span className="mc-fine">All parts fine</span>)}
     </Link>
   );
 }

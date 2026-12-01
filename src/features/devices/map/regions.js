@@ -32,30 +32,65 @@ const sum = (rows, key) => rows.reduce((total, row) => total + row[key], 0);
  * is in the default region's stash. A machine in use with no location belongs
  * to no region and is counted once, company-wide.
  */
+/** How many laptops, PCs and anything else in a set of machines. */
+export function typesOf(devices) {
+  const types = { laptops: 0, desktops: 0, other: 0 };
+  for (const d of devices) {
+    if (d.deviceType === 'Laptop') types.laptops += 1;
+    else if (d.deviceType === 'Desktop') types.desktops += 1;
+    else types.other += 1;
+  }
+  return types;
+}
+
+const addTypes = (...sets) => ({
+  laptops: sum(sets, 'laptops'), desktops: sum(sets, 'desktops'), other: sum(sets, 'other'),
+});
+
+/**
+ * "33 laptops · 8 PCs", with "· 2 not known" only when some machines have no
+ * type. The words every level of Places uses, so they cannot drift apart.
+ */
+export function typeLine({ laptops = 0, desktops = 0, other = 0 } = {}) {
+  const parts = [
+    `${laptops} ${laptops === 1 ? 'laptop' : 'laptops'}`,
+    `${desktops} ${desktops === 1 ? 'PC' : 'PCs'}`,
+  ];
+  if (other) parts.push(`${other} not known`);
+  return parts.join(' · ');
+}
+
 export function regionSummary(devices, regions = REGIONS) {
   const world = worldTiles(devices);
   const spares = devices.filter((d) => statusOf(d) === SPARE);
   const byRegion = regions.map((r) => {
     const sites = world.locations.filter((tile) => regionOf(tile.code, regions) === r.name);
-    const stash = spares.filter((d) => regionOf(d.location, regions) === r.name).length;
+    const stashed = spares.filter((d) => regionOf(d.location, regions) === r.name);
+    const stashTypes = typesOf(stashed);
     const machines = sum(sites, 'count');
     return {
       name: r.name,
       sites,
-      stash,
+      stash: stashed.length,
+      stashTypes,
       machines,
-      count: machines + stash,
-      laptops: sum(sites, 'laptops'),
-      desktops: sum(sites, 'desktops'),
+      count: machines + stashed.length,
+      // Everything the region holds, its stash included.
+      ...addTypes(...sites, stashTypes),
     };
   });
   const noLocation = world.noLocation?.count ?? 0;
+  const noLocationTypes = world.noLocation
+    ? { laptops: world.noLocation.laptops, desktops: world.noLocation.desktops, other: world.noLocation.other }
+    : { laptops: 0, desktops: 0, other: 0 };
   return {
     regions: byRegion,
     stash: sum(byRegion, 'stash'),
     noLocation,
+    noLocationTypes,
     retired: world.graveyard?.count ?? 0,
     total: sum(byRegion, 'count') + noLocation,
+    totalTypes: addTypes(...byRegion, noLocationTypes),
   };
 }
 

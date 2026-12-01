@@ -12,6 +12,8 @@ import { formatMYT } from '../../../utils/malaysiaTime';
 import { formatScalar } from '../formatValue';
 import ValueCell from './ValueCell';
 import RoughMark from './RoughMark';
+import GradeLadder from './GradeLadder';
+import { readShowGrades, writeShowGrades } from '../gradeToggle';
 import FilterMenu from './FilterMenu';
 import ColumnMenu from './ColumnMenu';
 import { applyFilters, IN_FLEET, toCsv } from '../deviceFilters';
@@ -21,7 +23,6 @@ import {
 } from '../columnSets';
 import { gradeRank, securityRiskOf, worstGradeOf } from '../health';
 import { EDITABLE_FIELDS } from '../sharepoint/updateDevice';
-import { GRADE_SLUG } from '../standards/gradeColors';
 import { GRADES, UNKNOWN } from '../standards/defaultStandard';
 import {
   describeSelection, headerState, isSelectable, selectedDevices,
@@ -84,45 +85,6 @@ function writeColumnSet(id) {
   } catch {
     // A private window cannot remember it; the table still works.
   }
-}
-
-/**
- * The five grade columns are HIDDEN until somebody turns them on, and the
- * choice is remembered per browser. On, each cell is a grade ladder.
- */
-const GRADES_STORAGE_KEY = 'deviceGradeColumns';
-
-function readShowGrades() {
-  try {
-    return window.localStorage.getItem(GRADES_STORAGE_KEY) === 'on';
-  } catch {
-    return false;
-  }
-}
-
-function writeShowGrades(on) {
-  try {
-    window.localStorage.setItem(GRADES_STORAGE_KEY, on ? 'on' : 'off');
-  } catch {
-    // Not remembered; the toggle still works for this visit.
-  }
-}
-
-/** Critical fills one step of four, Optimal all four, Unknown none. */
-const rungOf = (grade) => GRADES.indexOf(grade) + 1;
-
-function GradeLadder({ grade }) {
-  const known = GRADES.includes(grade);
-  const rung = known ? rungOf(grade) : 0;
-  const slug = known ? GRADE_SLUG[grade] : 'unknown';
-  return (
-    <span className={`gl gl-${slug}`}>
-      <span className="gl-rungs" aria-hidden="true">
-        {GRADES.map((g, i) => <i key={g} className={i < rung ? 'on' : undefined} />)}
-      </span>
-      {known ? grade : UNKNOWN}
-    </span>
-  );
 }
 
 /** Epoch milliseconds of a scan, or null when it has none. */

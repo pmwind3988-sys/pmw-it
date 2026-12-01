@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import PlaceBars from './PlaceBars';
 import { PLACES, locationTiles } from '../map/zones';
 import {
-  regionSummary, shareOf, pickRegion, regionNamedAfter, ALL_REGIONS,
+  regionSummary, shareOf, pickRegion, regionNamedAfter, typeLine, ALL_REGIONS,
 } from '../map/regions';
 import { mapHref } from '../map/mapLinks';
 import { plural } from '../../../utils/plural';
@@ -23,7 +23,7 @@ export default function WorldMap({ devices, params, regionName }) {
   const siteRow = (tile) => ({
     key: tile.code,
     name: tile.code,
-    sub: `${plural(tile.laptops, 'laptop')} · ${plural(tile.desktops, 'desktop')}`,
+    sub: typeLine(tile),
     count: tile.count,
     share: shareOf(tile.count, whole),
     to: mapHref({ location: tile.code }),
@@ -38,7 +38,7 @@ export default function WorldMap({ devices, params, regionName }) {
     key: `stash-${r.name}`,
     kind: 'stash',
     name: 'IT Stash',
-    sub: r.stash ? 'ready to hand out' : 'empty',
+    sub: r.stash ? `ready to hand out · ${typeLine(r.stashTypes)}` : 'empty',
     count: r.stash,
     share: shareOf(r.stash, whole),
     to: mapHref({ place: PLACES.STASH, region: r.name }),
@@ -53,7 +53,7 @@ export default function WorldMap({ devices, params, regionName }) {
         key: `${tile.code}|${dept.name}`,
         kind: dept === unassigned ? 'none' : undefined,
         name: dept.name,
-        sub: `${plural(dept.laptops, 'laptop')} · ${plural(dept.desktops, 'desktop')}`,
+        sub: typeLine(dept),
         count: dept.count,
         share: shareOf(dept.count, whole),
         to,
@@ -64,7 +64,7 @@ export default function WorldMap({ devices, params, regionName }) {
   const regionGroup = (r) => ({
     key: r.name,
     title: r.name,
-    figure: region ? plural(r.count, 'machine') : `${plural(r.count, 'machine')} · ${shareOf(r.count, whole)}%`,
+    figure: `${plural(r.count, 'machine')}${region ? '' : ` · ${shareOf(r.count, whole)}%`} · ${typeLine(r)}`,
     rows: [
       ...r.sites
         .flatMap((tile) => (regionNamedAfter(tile.code) === r.name ? departmentRows(tile) : [siteRow(tile)]))
@@ -84,7 +84,7 @@ export default function WorldMap({ devices, params, regionName }) {
           key: 'nolocation',
           kind: 'none',
           name: 'No location',
-          sub: summary.noLocation ? 'give these a place' : 'none right now',
+          sub: summary.noLocation ? `give these a place · ${typeLine(summary.noLocationTypes)}` : 'none right now',
           count: summary.noLocation,
           share: shareOf(summary.noLocation, whole),
           to: mapHref({ place: PLACES.NO_LOCATION }),
@@ -101,8 +101,8 @@ export default function WorldMap({ devices, params, regionName }) {
           <h2 className="dm-title">Where the machines are</h2>
           <p className="dm-sub">
             {region
-              ? `${plural(region.count, 'machine')} in ${region.name} · ${plural(region.stash, 'spare')} in its IT Stash`
-              : `${plural(summary.total, 'machine')} across all regions, their IT Stashes and no location`}
+              ? `${plural(region.count, 'machine')} in ${region.name} · ${typeLine(region)} · ${plural(region.stash, 'spare')} in its IT Stash`
+              : `${plural(summary.total, 'machine')} across all regions, their IT Stashes and no location · ${typeLine(summary.totalTypes)}`}
           </p>
         </div>
         <nav className="pl-regions" aria-label="Region">

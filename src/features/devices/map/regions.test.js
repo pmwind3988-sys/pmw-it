@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  regionOf, regionSummary, shareOf, pickRegion, regionNamedAfter, ALL_REGIONS,
+  regionOf, regionSummary, shareOf, pickRegion, regionNamedAfter, typeLine, ALL_REGIONS,
 } from './regions.js';
 
 const pc = (over) => ({ id: Math.random(), location: 'F1', department: 'QC', deviceType: 'Laptop', status: null, ...over });
@@ -45,14 +45,31 @@ describe('regionSummary', () => {
   it('splits the sites by region, with each region\'s own figures', () => {
     expect(perak.machines).toBe(3);
     expect(perak.sites.map((t) => t.code)).toEqual(['F1', 'HQ OFFICE']);
-    expect(perak.laptops).toBe(2);
+    expect(perak.laptops).toBe(4); // 2 at the sites + 2 in its stash
     expect(perak.desktops).toBe(1);
     expect(winabumi.machines).toBe(1);
+  });
+
+  it('counts laptops and PCs at every level, the stash included', () => {
+    // Perak: F1 laptop + desktop, HQ laptop, 2 spare laptops. Winabumi: 1 + 1 spare.
+    expect(perak.laptops).toBe(4);
+    expect(perak.desktops).toBe(1);
+    expect(perak.stashTypes).toEqual({ laptops: 2, desktops: 0, other: 0 });
+    expect(winabumi.laptops).toBe(2);
+    expect(s.totalTypes).toEqual({ laptops: 7, desktops: 1, other: 0 });
   });
 
   it('keeps a region with no machines, at zero', () => {
     const only = regionSummary([pc({ location: 'F1' })]);
     expect(only.regions.find((r) => r.name === 'Winabumi').count).toBe(0);
+  });
+});
+
+describe('typeLine', () => {
+  it('says laptops and PCs, and anything unknown only when there is some', () => {
+    expect(typeLine({ laptops: 33, desktops: 8 })).toBe('33 laptops · 8 PCs');
+    expect(typeLine({ laptops: 1, desktops: 1, other: 2 })).toBe('1 laptop · 1 PC · 2 not known');
+    expect(typeLine()).toBe('0 laptops · 0 PCs');
   });
 });
 

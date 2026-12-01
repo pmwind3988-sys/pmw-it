@@ -51,11 +51,19 @@ export default function PlaceBars({ groups, max, label, onEstimate }) {
               const piece = (n) => `${total ? (n / total) * 100 : 0}%`;
               return (
                 <li key={row.key} className={`pl-row${row.kind ? ` pl-row-${row.kind}` : ''}`}>
-                  <Link className="pl-name" to={row.to}
-                    aria-label={`${row.name}, ${plural(row.count, 'machine')}${est ? `, plus ${est} estimated` : ''}, ${row.share}%`}>
-                    <strong>{row.name}</strong>
-                    <span>{row.sub}</span>
-                  </Link>
+                  {/* A group in the Groups view has no page of its own: its name is text, its pieces are the links. */}
+                  {row.to ? (
+                    <Link className="pl-name" to={row.to}
+                      aria-label={`${row.name}, ${plural(row.count, 'machine')}${est ? `, plus ${est} estimated` : ''}, ${row.share}%`}>
+                      <strong>{row.name}</strong>
+                      <span>{row.sub}</span>
+                    </Link>
+                  ) : (
+                    <span className="pl-name pl-name-text">
+                      <strong>{row.name}</strong>
+                      <span>{row.sub}</span>
+                    </span>
+                  )}
                   <div className="pl-track">
                     {row.segments?.length || est
                       ? (

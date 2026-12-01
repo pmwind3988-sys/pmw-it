@@ -68,7 +68,7 @@ export default function DeviceMap({ devices, loading, params, standard }) {
         />
       )}
       {managing && (
-        <GroupEditor devices={devices} groups={groups} onSave={saveGroups} onClose={() => setManaging(false)} />
+        <GroupEditor devices={devices} groups={groups} estimates={estimates} onSave={saveGroups} onClose={() => setManaging(false)} />
       )}
     </>
   );

@@ -70,7 +70,12 @@ describe('groupView', () => {
     expect(overlapping.groups[0].count).toBe(4);
     // Perak minus the KL site the first group already took: PML 3 + F1 1.
     expect(overlapping.groups[1].count).toBe(4);
-    expect(overlapping.overlaps).toEqual([{ group: 'All Perak', member: { region: 'Perak', location: '', department: '' }, countsIn: 'KL' }]);
+    expect(overlapping.overlaps).toEqual([{
+      group: 'All Perak',
+      member: { region: 'Perak', location: '', department: '' },
+      kind: 'part',
+      minus: [{ member: { region: 'Perak', location: 'KL', department: '' }, group: 'KL' }],
+    }]);
   });
 
   it('adds an estimate to the group whose piece holds it, or to the rest', () => {
@@ -85,5 +90,66 @@ describe('groupView', () => {
 
   it('has nothing to say about overlaps when there are none', () => {
     expect(overlapsOf(normaliseGroups([KL, PML]))).toEqual([]);
+  });
+});
+
+describe('overlapsOf: part taken, or all taken', () => {
+  // The user's own setup: KL from both regions, then Sarawak, then Winabumi as "the rest of Winabumi".
+  const groups = normaliseGroups([
+    KL,
+    { name: 'Winabumi (Sarawak)', members: [{ region: 'Winabumi', location: 'WINABUMI', department: 'Sarawak' }] },
+    { name: 'Winabumi', members: [{ region: 'Winabumi' }] },
+    { name: 'Again', members: [{ region: 'Perak', location: 'KL' }] },
+  ]);
+  const found = overlapsOf(groups);
+
+  it('says a whole region after KL and Sarawak is the region MINUS those two, not lost', () => {
+    const winabumi = found.find((o) => o.group === 'Winabumi');
+    expect(winabumi.kind).toBe('part');
+    expect(winabumi.minus.map((m) => m.group)).toEqual(['KL', 'Winabumi (Sarawak)']);
+  });
+
+  it('warns when a whole piece is already in an earlier group', () => {
+    expect(found.find((o) => o.group === 'Again')).toMatchObject({ kind: 'all', countsIn: 'KL' });
+  });
+
+  it('counts the rest of the region in the later group', () => {
+    const devices = [...DEVICES, pc('WINABUMI', 'Sarawak')];
+    const view = groupView(devices, groups);
+    const winabumi = view.groups.find((g) => g.name === 'Winabumi');
+    // Winabumi holds KL 2, Production 1, Sarawak 1: KL and Sarawak are taken earlier, Production is left.
+    expect(winabumi.count).toBe(1);
+  });
+});
+
+describe('estimate-label pieces', () => {
+  const estimates = [
+    { region: 'Winabumi', location: 'WINABUMI', department: 'Sarawak', label: 'Company Z', laptops: 12, desktops: 0 },
+    { region: 'Perak', location: 'F1', department: '', label: 'company z', laptops: 3, desktops: 0 },
+    { region: 'Perak', location: 'F1', department: '', label: '', laptops: 2, desktops: 0 },
+  ];
+
+  it('keeps a label piece apart from place pieces and names it as estimates', () => {
+    const [g] = normaliseGroups([{ name: 'Company Z', members: [{ label: ' Company Z ' }, { label: 'company z' }] }]);
+    expect(g.members).toEqual([{ label: 'Company Z' }]);
+  });
+
+  it('gathers every estimate with that label, from any place, and no machine', () => {
+    const view = groupView(DEVICES, [{ name: 'Company Z', members: [{ label: 'Company Z' }] }], estimates);
+    const [z] = view.groups;
+    expect(z.count).toBe(0);
+    expect(z.estimates.map((e) => e.laptops)).toEqual([12, 3]);
+    expect(z.rows[0].name).toBe('Company Z (estimates)');
+    // The unlabelled one stays where it was added, in the rest.
+    expect(view.rest.rows.find((r) => r.name === 'Perak › F1').estimates).toHaveLength(1);
+  });
+
+  it('counts an estimate once, and names a label piece that comes too late to get it', () => {
+    const view = groupView(DEVICES, [
+      { name: 'F1', members: [{ region: 'Perak', location: 'F1' }] },
+      { name: 'Company Z', members: [{ label: 'Company Z' }] },
+    ], estimates);
+    expect(view.groups[1].estimates.map((e) => e.laptops)).toEqual([12]);
+    expect(view.overlaps).toContainEqual({ group: 'Company Z', member: { label: 'Company Z' }, kind: 'estimate', countsIn: 'F1' });
   });
 });

@@ -159,3 +159,7 @@ a.pl-seg:hover { filter: brightness(1.1); }
 .ge-picker .es-field { min-width: 0; }
 .ge-picker-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
 .ge-new { align-self: flex-start; }
+.ge-piece-label { background: var(--it-canvas); outline: 1.5px dashed var(--it-brand); }
+.pl-name-text:hover strong { color: var(--it-ink); text-decoration: none; }
+.pl-note-warn { background: var(--it-accent-wash); color: var(--it-ink); }
+.pl-row-rest .pl-name strong { color: var(--it-ink-soft); }

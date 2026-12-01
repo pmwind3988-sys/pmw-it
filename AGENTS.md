@@ -338,8 +338,14 @@ Regions · Groups" (`?by=groups`; Regions is the default). A group is a name
 and a list of pieces from ANY region -- a whole region, a site, or one
 department at a site (KL = Perak › KL + Winabumi › KL). Groups are read in
 order and a machine or estimate counts in the FIRST group with a piece that
-holds it (`holds`); the editor and the view name every later overlap
-(`overlapsOf`). Whatever no group holds -- every IT Stash and No location
+holds it (`holds`, `holdsEstimate`). `overlapsOf` tells two cases apart: a piece
+wholly inside an earlier group (`kind: 'all'`, a warning -- it counts nothing)
+and a piece earlier groups take PART of (`kind: 'part'`, a plain note: KL first,
+then "Winabumi" is Winabumi minus KL). A piece can also be an ESTIMATE LABEL
+(`{ label }`): it holds every "+ Estimate" with that label, wherever added, and
+no machine. The view is ONE row per group, its bar split into its pieces, then
+one "Everything else" row; piece rows are deliberately not shown (the user's
+call, 2026-12-01). Whatever no group holds -- every IT Stash and No location
 included -- is "Everything else", so the Groups view reaches the same total as
 Regions. All groups are ONE JSON value, `placesGroups` in `IT Portal
 Settings`, saved whole from "Manage groups".

@@ -22,8 +22,13 @@ import { inFleet, statusOf, SPARE } from '../lifecycle/status.js';
 const text = (value) => String(value ?? '').trim();
 const same = (a, b) => text(a).toLowerCase() === text(b).toLowerCase();
 
-/** A piece in its plain shape: a region, a site in it, or a department at that site. */
+/**
+ * A piece in its plain shape: a region, a site in it, or a department at that
+ * site -- or an ESTIMATE LABEL (`{ label: 'Company Z' }`), which holds every
+ * "+ Estimate" carrying that label, wherever it was added, and no machine.
+ */
 export function cleanMember(member) {
+  if (text(member?.label) && !text(member?.region) && !text(member?.location)) return { label: text(member.label) };
   const l = layerOf(member);
   const region = l.region || (l.location ? regionOf(l.location) : '');
   return { region, location: l.location, department: l.location ? l.department : '' };
@@ -40,8 +45,8 @@ export function normaliseGroups(raw) {
     .map((g, i) => {
       const seen = new Set();
       const members = (g?.members ?? []).map(cleanMember).filter((m) => {
-        const key = layerKey(m);
-        if (!m.region || seen.has(key)) return false;
+        const key = memberKey(m);
+        if ((!m.region && !m.label) || seen.has(key)) return false;
         seen.add(key);
         return true;
       });
@@ -50,8 +55,17 @@ export function normaliseGroups(raw) {
     .filter((g) => g.name);
 }
 
-/** Does this piece hold this place? A region holds its sites; a site holds its departments. */
+export const isLabelMember = (member) => Boolean(member?.label);
+
+/** One key per piece, whichever kind it is. */
+export const memberKey = (member) => (isLabelMember(member) ? `label|${text(member.label).toLowerCase()}` : layerKey(member));
+
+/** "Perak › KL", or "Company Z (estimates)" for an estimate label. */
+export const memberName = (member) => (isLabelMember(member) ? `${member.label} (estimates)` : layerLabel(member));
+
+/** Does this piece hold this place? A region holds its sites; a site holds its departments. A label holds no place. */
 export function holds(member, place) {
+  if (isLabelMember(member)) return false;
   const m = cleanMember(member);
   const p = layerOf(place);
   if (!same(m.region, p.region)) return false;
@@ -60,16 +74,37 @@ export function holds(member, place) {
   return true;
 }
 
-/** Two pieces that would count some of the same machines. */
-const intersects = (a, b) => holds(a, b) || holds(b, a);
+/** Does this piece hold this estimate? A label piece by its label; a place piece by where it was added. */
+export function holdsEstimate(member, estimate) {
+  if (isLabelMember(member)) return same(member.label, estimate?.label);
+  return holds(member, layerOf(estimate));
+}
 
-/** Every piece a later group shares with an earlier one, for the editor to warn about. */
+/**
+ * What earlier groups take from each later piece, for the editor and the view:
+ *  - `kind: 'all'`  -- the whole piece sits inside an earlier one, so it counts
+ *    nothing here (`countsIn` names where it does). A warning.
+ *  - `kind: 'part'` -- earlier groups hold parts of it (`minus`: each part and
+ *    the group it counts in); the rest counts here. Usually intended: KL first,
+ *    then "Winabumi" is Winabumi minus KL.
+ */
 export function overlapsOf(groups) {
   const found = [];
   groups.forEach((g, gi) => {
+    const earlier = groups.slice(0, gi);
     for (const member of g.members) {
-      const earlier = groups.slice(0, gi).find((e) => e.members.some((m) => intersects(m, member)));
-      if (earlier) found.push({ group: g.name, member, countsIn: earlier.name });
+      const whole = earlier.find((e) => e.members.some((m) => (isLabelMember(member)
+        ? isLabelMember(m) && same(m.label, member.label)
+        : holds(m, member))));
+      if (whole) {
+        found.push({ group: g.name, member, kind: 'all', countsIn: whole.name });
+        continue;
+      }
+      if (isLabelMember(member)) continue;
+      const minus = earlier.flatMap((e) => e.members
+        .filter((m) => !isLabelMember(m) && holds(member, m))
+        .map((m) => ({ member: m, group: e.name })));
+      if (minus.length) found.push({ group: g.name, member, kind: 'part', minus });
     }
   });
   return found;
@@ -80,10 +115,10 @@ const placeOfDevice = (d) => {
   return { region: regionOf(location), location, department: labelOf(d.department) };
 };
 
-/** The first group (and its first piece) that holds a place, or null. */
-function claim(groups, place) {
+/** The first group (and its first piece) that holds a place -- or, with `test`, an estimate -- or null. */
+function claim(groups, place, test = holds) {
   for (const group of groups) {
-    const member = group.members.find((m) => holds(m, place));
+    const member = group.members.find((m) => test(m, place));
     if (member) return { group, member };
   }
   return null;
@@ -118,15 +153,25 @@ export function groupView(devices, rawGroups, estimates = [], regions = REGIONS)
     const place = placeOfDevice(d);
     if (!place.location) { noLocation.push(d); continue; }
     const hit = claim(groups, place);
-    if (hit) tallyFor(pieces, `${hit.group.id}|${layerKey(hit.member)}`).devices.push(d);
+    if (hit) tallyFor(pieces, `${hit.group.id}|${memberKey(hit.member)}`).devices.push(d);
     else tallyFor(rest, place.location).devices.push(d);
   }
 
+  // An estimate goes to the first group with a piece that holds it -- by its label or by where it was
+  // added. A later label piece that also holds it is named, so "Company Z" never silently comes up short.
+  const estimateOverlaps = new Map();
   for (const e of estimates) {
     const place = layerOf(e);
-    const hit = claim(groups, place);
-    if (hit) tallyFor(pieces, `${hit.group.id}|${layerKey(hit.member)}`).estimates.push(e);
-    else tallyFor(rest, place.location || `region:${place.region}`).estimates.push(e);
+    const hit = claim(groups, e, holdsEstimate);
+    if (hit) {
+      tallyFor(pieces, `${hit.group.id}|${memberKey(hit.member)}`).estimates.push(e);
+      for (const later of groups.slice(groups.indexOf(hit.group) + 1)) {
+        for (const m of later.members.filter((x) => isLabelMember(x) && holdsEstimate(x, e))) {
+          const key = `${later.id}|${memberKey(m)}|${hit.group.id}`;
+          if (!estimateOverlaps.has(key)) estimateOverlaps.set(key, { group: later.name, member: m, kind: 'estimate', countsIn: hit.group.name });
+        }
+      }
+    } else tallyFor(rest, place.location || `region:${place.region}`).estimates.push(e);
   }
 
   const summarise = (tally) => {
@@ -148,10 +193,10 @@ export function groupView(devices, rawGroups, estimates = [], regions = REGIONS)
 
   const shapedGroups = groups.map((group) => {
     const rows = group.members.map((member) => ({
-      key: layerKey(member),
+      key: memberKey(member),
       member,
-      name: layerLabel(member),
-      ...summarise(pieces.get(`${group.id}|${layerKey(member)}`) ?? blankTally()),
+      name: memberName(member),
+      ...summarise(pieces.get(`${group.id}|${memberKey(member)}`) ?? blankTally()),
     }));
     return {
       id: group.id,
@@ -187,6 +232,6 @@ export function groupView(devices, rawGroups, estimates = [], regions = REGIONS)
       count: restRows.reduce((s, r) => s + r.count, 0) + stashRows.reduce((s, r) => s + r.count, 0) + noLocation.length,
     },
     total: realTotal,
-    overlaps: overlapsOf(groups),
+    overlaps: [...overlapsOf(groups), ...estimateOverlaps.values()],
   };
 }

@@ -1,8 +1,9 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import Button from '../../../components/ui/Button';
 import { transferChoices } from '../map/regions';
-import { normaliseGroups, overlapsOf, cleanMember } from '../map/groups';
-import { layerKey, layerLabel } from '../map/estimates';
+import {
+  normaliseGroups, overlapsOf, cleanMember, memberKey, memberName, isLabelMember,
+} from '../map/groups';
 
 const WHOLE = '';
 let nextId = 1;
@@ -11,14 +12,24 @@ const newId = () => `g${Date.now().toString(36)}${(nextId++).toString(36)}`;
 /**
  * Make, rename, reorder and delete the Groups view's groups, and choose each
  * group's pieces: a whole region, a site, or a department at a site, from any
- * region. Order matters -- a machine counts in the first group that holds it
+ * region -- or an estimate label, which gathers every "+ Estimate" with that
+ * label. Order matters -- a machine counts in the first group that holds it
  * -- so overlaps are named as they are made. Nothing is saved until Save.
  */
 export default function GroupEditor({
-  devices, groups, onSave, onClose,
+  devices, groups, estimates = [], onSave, onClose,
 }) {
   const id = useId();
   const choices = useMemo(() => transferChoices(devices), [devices]);
+  // Every label an estimate carries, for an "estimate label" piece.
+  const labels = useMemo(() => {
+    const seen = new Map();
+    for (const e of estimates) {
+      const label = String(e.label ?? '').trim();
+      if (label && !seen.has(label.toLowerCase())) seen.set(label.toLowerCase(), label);
+    }
+    return [...seen.values()].sort((a, b) => a.localeCompare(b));
+  }, [estimates]);
   const [draft, setDraft] = useState(() => normaliseGroups(groups));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -36,6 +47,7 @@ export default function GroupEditor({
   // An unnamed group is checked under a stand-in name, so its overlaps still show.
   const nameOf = (g, i) => g.name.trim() || `Group ${i + 1}`;
   const overlaps = overlapsOf(draft.map((g, i) => ({ ...g, name: nameOf(g, i) })));
+  const wholeClashes = overlaps.filter((o) => o.kind === 'all').length;
   const update = (gid, change) => setDraft((all) => all.map((g) => (g.id === gid ? { ...g, ...change } : g)));
   const move = (index, by) => setDraft((all) => {
     const next = [...all];
@@ -48,9 +60,11 @@ export default function GroupEditor({
   const site = region ? (region.fixedSite ?? picking.location) : WHOLE;
   const departments = region?.sites.find((s) => s.code === site)?.departments ?? [];
   const addPiece = () => {
-    const member = cleanMember({ region: region.name, location: site, department: site ? picking.department : WHOLE });
+    const member = picking.kind === 'label'
+      ? cleanMember({ label: picking.label })
+      : cleanMember({ region: region.name, location: site, department: site ? picking.department : WHOLE });
     const group = draft.find((g) => g.id === picking.group);
-    if (!group.members.some((m) => layerKey(m) === layerKey(member))) update(group.id, { members: [...group.members, member] });
+    if (!group.members.some((m) => memberKey(m) === memberKey(member))) update(group.id, { members: [...group.members, member] });
     setPicking(null);
   };
 
@@ -92,19 +106,33 @@ export default function GroupEditor({
               </div>
               <ul className="ge-pieces">
                 {g.members.map((m) => {
-                  const clash = overlaps.find((o) => o.group === nameOf(g, index) && layerKey(o.member) === layerKey(m));
+                  const overlap = overlaps.find((o) => o.group === nameOf(g, index) && memberKey(o.member) === memberKey(m));
+                  // All of it already in an earlier group: a warning. Only part of it: just say what is taken out.
+                  const all = overlap?.kind === 'all';
+                  const minusText = overlap?.kind === 'part'
+                    ? overlap.minus.map((x) => `${x.member.department || x.member.location} (in ${x.group})`).join(', ')
+                    : '';
+                  let suffix = '';
+                  if (!isLabelMember(m) && !m.location) suffix = ' (whole region)';
+                  else if (!isLabelMember(m) && !m.department && m.location !== m.region.toUpperCase()) suffix = ' (whole site)';
+                  let tip;
+                  if (all) tip = `All of it is already counted in ${overlap.countsIn}`;
+                  else if (minusText) tip = `Counts here minus ${minusText}`;
                   return (
-                    <li key={layerKey(m)} className={`ge-piece${clash ? ' ge-piece-clash' : ''}`}
-                      title={clash ? `Already counted in ${clash.countsIn}` : undefined}>
-                      {layerLabel(m) || m.region}{!m.location && ' (whole region)'}{m.location && !m.department && m.location !== m.region.toUpperCase() && ' (whole site)'}
-                      {clash && <small> counts in {clash.countsIn}</small>}
-                      <button type="button" className="ge-remove" aria-label={`Remove ${layerLabel(m)}`}
-                        onClick={() => update(g.id, { members: g.members.filter((x) => layerKey(x) !== layerKey(m)) })}>×</button>
+                    <li key={memberKey(m)} title={tip}
+                      className={`ge-piece${all ? ' ge-piece-clash' : ''}${isLabelMember(m) ? ' ge-piece-label' : ''}`}>
+                      {memberName(m) || m.region}{suffix}
+                      {all && <small> all counted in {overlap.countsIn}</small>}
+                      {minusText && <small> minus {minusText}</small>}
+                      <button type="button" className="ge-remove" aria-label={`Remove ${memberName(m)}`}
+                        onClick={() => update(g.id, { members: g.members.filter((x) => memberKey(x) !== memberKey(m)) })}>×</button>
                     </li>
                   );
                 })}
                 <li>
-                  <button type="button" className="pl-link" onClick={() => setPicking({ group: g.id, region: choices[0]?.name, location: WHOLE, department: WHOLE })}>
+                  <button type="button" className="pl-link" onClick={() => setPicking({
+                    group: g.id, kind: 'place', region: choices[0]?.name, location: WHOLE, department: WHOLE, label: labels[0] ?? '',
+                  })}>
                     + Add a piece
                   </button>
                 </li>
@@ -112,6 +140,24 @@ export default function GroupEditor({
 
               {picking?.group === g.id && region && (
                 <div className="ge-picker">
+                  <label className="es-field">
+                    Piece
+                    <select className="es-input" value={picking.kind}
+                      onChange={(event) => setPicking((p) => ({ ...p, kind: event.target.value }))}>
+                      <option value="place">A place</option>
+                      <option value="label" disabled={!labels.length}>An estimate label{labels.length ? '' : ' (none yet)'}</option>
+                    </select>
+                  </label>
+                  {picking.kind === 'label' ? (
+                    <label className="es-field">
+                      Estimate label
+                      <select className="es-input" value={picking.label}
+                        onChange={(event) => setPicking((p) => ({ ...p, label: event.target.value }))}>
+                        {labels.map((l) => <option key={l} value={l}>{l}</option>)}
+                      </select>
+                    </label>
+                  ) : (
+                  <>
                   <label className="es-field">
                     Region
                     <select className="es-input" value={region.name}
@@ -139,6 +185,8 @@ export default function GroupEditor({
                       </select>
                     </label>
                   )}
+                  </>
+                  )}
                   <div className="ge-picker-actions">
                     <Button variant="secondary" size="sm" onClick={() => setPicking(null)}>Cancel</Button>
                     <Button size="sm" onClick={addPiece}>Add to {g.name || 'this group'}</Button>
@@ -155,8 +203,8 @@ export default function GroupEditor({
         </button>
 
         <p className="es-what" role="status">
-          {error || (overlaps.length
-            ? `${overlaps.length} ${overlaps.length === 1 ? 'piece is' : 'pieces are'} already in an earlier group, so ${overlaps.length === 1 ? 'it counts' : 'they count'} there.`
+          {error || (wholeClashes
+            ? `${wholeClashes} ${wholeClashes === 1 ? 'piece is' : 'pieces are'} entirely inside an earlier group, so ${wholeClashes === 1 ? 'it counts' : 'they count'} nothing here. Move it up, or remove it.`
             : '')}
         </p>
         <div className="ui-confirm-actions">

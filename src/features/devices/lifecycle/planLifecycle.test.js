@@ -11,9 +11,9 @@ const plan = (over) => planLifecycle({ device: machine(), stints: [open], now: N
 
 describe('actionsFor', () => {
   it('offers what each status allows', () => {
-    expect(actionsFor(machine())).toEqual(['changeOwner', 'toRepair', 'toStash', 'retire']);
-    expect(actionsFor(machine({ status: 'In repair' }))).toEqual(['changeOwner', 'backInUse', 'toStash', 'retire']);
-    expect(actionsFor(machine({ status: 'Spare' }))).toEqual(['assign', 'retire']);
+    expect(actionsFor(machine())).toEqual(['changeOwner', 'toRepair', 'toStash', 'retire', 'transfer']);
+    expect(actionsFor(machine({ status: 'In repair' }))).toEqual(['changeOwner', 'backInUse', 'toStash', 'retire', 'transfer']);
+    expect(actionsFor(machine({ status: 'Spare' }))).toEqual(['assign', 'retire', 'transfer']);
     expect(actionsFor(machine({ status: 'Retired' }))).toEqual(['assign']);
   });
 });
@@ -117,5 +117,33 @@ describe('planLifecycle — refusals', () => {
   it('uses the effective date given', () => {
     const on = Date.UTC(2026, 8, 30, 4);
     expect(plan({ action: ACTIONS.TO_STASH, input: { on } }).close.endedOn).toBe(on);
+  });
+});
+
+describe('planLifecycle — transfer', () => {
+  it('moves a machine to another site, keeping its owner, and says so in the history', () => {
+    const result = plan({ action: ACTIONS.TRANSFER, input: { location: 'winabumi', department: 'QAC' } });
+    expect(result.fields.location).toBe('WINABUMI');
+    expect(result.fields.department).toBe('QAC');
+    expect(result.fields.owner).toBeUndefined();
+    expect(result.fields.manualFields).toEqual(expect.arrayContaining(['location', 'department']));
+    expect(result.close).toEqual({ stint: open, endedOn: NOW, endReason: 'Transferred', note: null });
+    expect(result.open).toMatchObject({ owner: 'Amir', location: 'WINABUMI', department: 'QAC', assignedOn: NOW });
+  });
+
+  it('moves a spare between stashes with no history to write', () => {
+    const result = plan({
+      device: machine({ status: 'Spare', owner: '', location: 'F1', department: null }),
+      action: ACTIONS.TRANSFER,
+      input: { location: 'WINABUMI' },
+    });
+    expect(result.fields.location).toBe('WINABUMI');
+    expect(result.close).toBeNull();
+    expect(result.open).toBeNull();
+  });
+
+  it('refuses a move to where it already is, or to nowhere', () => {
+    expect(plan({ action: ACTIONS.TRANSFER, input: { location: 'F1', department: 'engineering' } }).refusal).toMatch(/already at F1/);
+    expect(plan({ action: ACTIONS.TRANSFER, input: { location: ' ' } }).refusal).toMatch(/Choose where/);
   });
 });

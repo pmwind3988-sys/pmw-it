@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Button from '../../../components/ui/Button';
 import { ChevronDown } from '../../../components/ui/Icons';
 import AssignDialog from './AssignDialog';
+import TransferDialog from './TransferDialog';
 import { ACTIONS, actionsFor } from '../lifecycle/planLifecycle';
 import { statusOf, inFleet, SPARE } from '../lifecycle/status';
 import { useConfirm } from '../../../components/ui/useConfirm';
@@ -24,7 +25,7 @@ const TILL = 'till';
  * the status actions; Retire is always last and always asks first.
  */
 export default function LifecycleActions({
-  device, owners, locations, departments, onAction, busy, showTones, onToggleTones,
+  device, devices = [], owners, locations, departments, onAction, busy, showTones, onToggleTones,
 }) {
   const [dialog, setDialog] = useState(null);
   // Which control started the work, so only THAT one spins while `busy`.
@@ -40,14 +41,16 @@ export default function LifecycleActions({
   const tillHref = tillMode && device.id != null
     ? `/assets/till?mode=${tillMode}&machine=${encodeURIComponent(device.id)}`
     : null;
-  const allowed = actionsFor(device) ?? [];
+  // Transfer has its own button beside More; it is never the primary step or a menu item.
+  const canTransfer = (actionsFor(device) ?? []).includes(ACTIONS.TRANSFER);
+  const allowed = (actionsFor(device) ?? []).filter((action) => action !== ACTIONS.TRANSFER);
 
   // A spare goes out on a checklist; everything else starts with its first status action.
   const primary = tillHref && status === SPARE ? TILL : allowed[0] ?? null;
   const menuActions = allowed
     .filter((action) => action !== primary)
     .sort((a, b) => (a === ACTIONS.RETIRE) - (b === ACTIONS.RETIRE));
-  const pressedInMenu = pressed !== null && pressed !== primary;
+  const pressedInMenu = pressed !== null && pressed !== primary && pressed !== ACTIONS.TRANSFER;
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -69,7 +72,7 @@ export default function LifecycleActions({
 
   const press = async (action) => {
     setMenuOpen(false);
-    if (action === ACTIONS.CHANGE_OWNER || action === ACTIONS.ASSIGN) {
+    if (action === ACTIONS.CHANGE_OWNER || action === ACTIONS.ASSIGN || action === ACTIONS.TRANSFER) {
       setPressed(action);
       setDialog(action);
       return;
@@ -114,6 +117,12 @@ export default function LifecycleActions({
   return (
     <div className="la" ref={wrapRef}>
       {renderPrimary()}
+      {canTransfer && (
+        <Button variant="secondary" size="sm" disabled={busy && pressed !== ACTIONS.TRANSFER}
+          loading={busy && pressed === ACTIONS.TRANSFER} onClick={() => press(ACTIONS.TRANSFER)}>
+          Transfer
+        </Button>
+      )}
       <div className="la-more">
         <Button ref={moreRef} variant="secondary" size="sm" icon={ChevronDown}
           aria-haspopup="menu" aria-expanded={menuOpen}
@@ -148,7 +157,12 @@ export default function LifecycleActions({
           </div>
         )}
       </div>
-      {dialog && (
+      {dialog === ACTIONS.TRANSFER && (
+        <TransferDialog device={device} devices={devices} busy={busy}
+          onCancel={() => setDialog(null)}
+          onSubmit={(input) => { setDialog(null); onAction(ACTIONS.TRANSFER, input); }} />
+      )}
+      {dialog && dialog !== ACTIONS.TRANSFER && (
         <AssignDialog
           title={dialog === ACTIONS.ASSIGN ? `Bring back ${device.computerName}` : `Change owner of ${device.computerName}`}
           device={device} owners={owners} locations={locations} departments={departments} busy={busy}

@@ -421,3 +421,24 @@
   background: var(--it-canvas); color: var(--it-ink-soft); font-size: 13px; line-height: 1.45;
 }
 .rough-note svg { flex: none; margin-top: 1px; color: var(--it-brand); }
+
+/* Transfer: the confirm dialog's frame -- region, site, department, and a line saying what happens. */
+.tr-box { display: flex; flex-direction: column; gap: 14px; max-height: calc(100dvh - 32px); overflow-y: auto; }
+.tr-box .ui-confirm-title { color: var(--it-ink); }
+.tr-now { margin: 0; font-size: 14px; color: var(--it-ink); }
+.tr-now span { margin-right: 6px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--it-ink-soft); }
+.tr-field { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: 0; font-size: 13px; font-weight: 600; color: var(--it-ink-soft); }
+.tr-field legend { padding: 0; margin-bottom: 6px; }
+.tr-regions { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--it-line); border-radius: 999px; background: var(--it-canvas); width: fit-content; }
+.tr-region {
+  min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: none; cursor: pointer;
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--it-ink-soft);
+}
+.tr-region-on { background: var(--it-brand); color: var(--it-on-brand); }
+.tr-region:focus-visible { outline: 3px solid var(--it-brand-line); outline-offset: 2px; }
+.tr-field select, .tr-input {
+  min-height: 44px; padding: 0 12px; border-radius: 10px; font: inherit; font-size: 16px; font-weight: 500;
+  border: 1px solid var(--it-line-strong, var(--it-line)); background: var(--it-surface, var(--it-panel)); color: var(--it-ink);
+}
+.tr-fixed { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--it-canvas); font-size: 14px; color: var(--it-ink); }
+.tr-what { min-height: 20px; margin: 0; font-size: 14px; color: var(--it-ink); }

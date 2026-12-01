@@ -189,6 +189,7 @@ pmw-it/
 | Device fleet statistics | `src/features/devices/stats/deviceStats.js` |
 | A machine's status, and what counts in the fleet | `src/features/devices/lifecycle/status.js` |
 | What a change of owner, repair, stash, retire or bring-back writes | `src/features/devices/lifecycle/planLifecycle.js`, `sharepoint/writeLifecycle.js` |
+| Transferring a machine to another site or region (machine page "Transfer"): what it writes, and what the dialog offers | `ACTIONS.TRANSFER` in `lifecycle/planLifecycle.js` (location + department set by hand; an owned machine's stint ends "Transferred" and the same owner's starts; a spare just changes stash), `transferChoices` in `map/regions.js`, `ui/TransferDialog.jsx` |
 | Owner history (stints) and its list | `lifecycle/stints.js`, `sharepoint/assignmentSchema.js` |
 | How an import recognises a machine (serial, then name), and the review's "Saves as" choice (new machine / update another; one report per machine, later claims skipped) | `src/features/devices/lifecycle/matchIncoming.js` (`targets`, `NEW_MACHINE`, `DUPLICATE_TARGET`), `ui/ImportTarget.jsx` |
 | "Is this a replacement?" during import | `lifecycle/replacements.js`, `ui/ReplacementPrompt.jsx` |

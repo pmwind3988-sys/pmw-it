@@ -16,12 +16,14 @@ export const ACTIONS = {
   TO_STASH: 'toStash',
   RETIRE: 'retire',
   ASSIGN: 'assign',
+  // To another site, and so perhaps another region, keeping its owner.
+  TRANSFER: 'transfer',
 };
 
 const ALLOWED = {
-  [IN_USE]: [ACTIONS.CHANGE_OWNER, ACTIONS.TO_REPAIR, ACTIONS.TO_STASH, ACTIONS.RETIRE],
-  [IN_REPAIR]: [ACTIONS.CHANGE_OWNER, ACTIONS.BACK_IN_USE, ACTIONS.TO_STASH, ACTIONS.RETIRE],
-  [SPARE]: [ACTIONS.ASSIGN, ACTIONS.RETIRE],
+  [IN_USE]: [ACTIONS.CHANGE_OWNER, ACTIONS.TO_REPAIR, ACTIONS.TO_STASH, ACTIONS.RETIRE, ACTIONS.TRANSFER],
+  [IN_REPAIR]: [ACTIONS.CHANGE_OWNER, ACTIONS.BACK_IN_USE, ACTIONS.TO_STASH, ACTIONS.RETIRE, ACTIONS.TRANSFER],
+  [SPARE]: [ACTIONS.ASSIGN, ACTIONS.RETIRE, ACTIONS.TRANSFER],
   [RETIRED]: [ACTIONS.ASSIGN],
 };
 
@@ -141,6 +143,29 @@ export function planLifecycle({
       take(who);
       setStatus(IN_USE);
       start(who);
+      break;
+    }
+    case ACTIONS.TRANSFER: {
+      // A new place, and with it perhaps a new region (map/regions.js reads the
+      // region off the location). The owner goes with the machine.
+      const location = cleanLocation(input.location);
+      if (!location) return { refusal: 'Choose where the machine is going.' };
+      const department = text(input.department) || null;
+      if (same(location, device.location) && same(department, device.department)) {
+        return { refusal: `It is already at ${location}${department ? `, ${department}` : ''}.` };
+      }
+      set('location', location);
+      manual.add('location');
+      set('department', department);
+      if (department) manual.add('department');
+      else manual.delete('department');
+      // A machine somebody has moves WITH them, and the history says so: the
+      // old stint ends as Transferred and the same person's new one starts. A
+      // spare has nobody to carry, so it only changes place.
+      if (status !== SPARE && text(device.owner)) {
+        end('Transferred');
+        start({ owner: text(device.owner), location, department });
+      }
       break;
     }
     default:

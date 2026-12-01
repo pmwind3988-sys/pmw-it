@@ -106,6 +106,42 @@ export function regionNamedAfter(code, regions = REGIONS) {
   return regions.find((r) => cleanLocation(r.name) === wanted)?.name ?? null;
 }
 
+/**
+ * What the Transfer dialog offers: every region, the sites the device list
+ * already has in it (busiest first), and the departments at each site. A
+ * region named after one site (Winabumi) has that site fixed, and a region
+ * with no machines yet still offers its own named site so it can be moved to.
+ */
+export function transferChoices(devices, regions = REGIONS) {
+  const bySite = new Map();
+  for (const d of devices) {
+    const code = cleanLocation(d.location ?? '');
+    if (!code) continue;
+    if (!bySite.has(code)) bySite.set(code, { code, count: 0, departments: new Map() });
+    const site = bySite.get(code);
+    site.count += 1;
+    const dept = String(d.department ?? '').trim();
+    if (dept) site.departments.set(dept, (site.departments.get(dept) ?? 0) + 1);
+  }
+  return regions.map((r) => {
+    // Winabumi names WINABUMI as its site: the region IS that site.
+    const own = cleanLocation(r.name);
+    const fixed = r.locations.some((l) => cleanLocation(l) === own) ? own : null;
+    const sites = [...bySite.values()]
+      .filter((s) => regionOf(s.code, regions) === r.name)
+      .sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
+    const listed = fixed && !sites.some((s) => s.code === fixed) ? [{ code: fixed, count: 0, departments: new Map() }, ...sites] : sites;
+    return {
+      name: r.name,
+      fixedSite: fixed,
+      sites: listed.map((s) => ({
+        code: s.code,
+        departments: [...s.departments.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name),
+      })),
+    };
+  });
+}
+
 /** A whole-number share, and 0 rather than NaN when there is nothing to share. */
 export function shareOf(part, whole) {
   return whole ? Math.round((part / whole) * 100) : 0;

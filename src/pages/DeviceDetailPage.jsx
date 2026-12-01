@@ -441,7 +441,7 @@ export default function DeviceDetailPage() {
                     );
                   })}
                 </ul>
-                <LifecycleActions device={device} owners={owners} locations={locations} departments={departments}
+                <LifecycleActions device={device} devices={devices} owners={owners} locations={locations} departments={departments}
                   onAction={act} busy={acting} showTones={showTones} onToggleTones={toggleTones} />
               </div>
               <RegisterNote device={device} assets={assets} onAction={act} busy={acting} />

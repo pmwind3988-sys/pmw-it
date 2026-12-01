@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  regionOf, regionSummary, shareOf, pickRegion, regionNamedAfter, typeLine, ALL_REGIONS,
+  regionOf, regionSummary, shareOf, pickRegion, regionNamedAfter, typeLine, transferChoices, ALL_REGIONS,
 } from './regions.js';
 
 const pc = (over) => ({ id: Math.random(), location: 'F1', department: 'QC', deviceType: 'Laptop', status: null, ...over });
@@ -93,5 +93,27 @@ describe('shareOf and pickRegion', () => {
     expect(pickRegion('Winabumi')).toBe('Winabumi');
     expect(pickRegion('')).toBe(ALL_REGIONS);
     expect(pickRegion('Mars')).toBe(ALL_REGIONS);
+  });
+});
+
+describe('transferChoices', () => {
+  const devices = [
+    pc({ location: 'F1', department: 'QC' }), pc({ location: 'F1', department: 'QC' }), pc({ location: 'F1', department: 'Store' }),
+    pc({ location: 'HQ OFFICE', department: 'HR' }),
+    pc({ location: 'WINABUMI', department: 'Production' }),
+  ];
+  const [perak, winabumi] = transferChoices(devices);
+
+  it('lists each region\'s sites, busiest first, with their departments', () => {
+    expect(perak.fixedSite).toBeNull();
+    expect(perak.sites.map((s) => s.code)).toEqual(['F1', 'HQ OFFICE']);
+    expect(perak.sites[0].departments).toEqual(['QC', 'Store']);
+  });
+
+  it('fixes Winabumi to its one site, even before any machine is there', () => {
+    expect(winabumi.fixedSite).toBe('WINABUMI');
+    expect(winabumi.sites[0].departments).toEqual(['Production']);
+    const empty = transferChoices([pc({ location: 'F1' })])[1];
+    expect(empty.sites.map((s) => s.code)).toEqual(['WINABUMI']);
   });
 });

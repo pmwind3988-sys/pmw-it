@@ -105,3 +105,36 @@ describe('matchIncoming with choices', () => {
     expect(matches[0].note).toMatch(/AMIR-HP is already updated by OTHER/);
   });
 });
+
+describe('matchIncoming with masterlist rough entries', () => {
+  const rough = (over) => ({ computerName: 'Siti Rahman', owner: 'Siti Rahman', serialNumber: null, scanVersion: 'masterlist', sourceFileName: 'm.xlsx', ...over });
+
+  it('adds a masterlist row nobody has yet as a new machine', () => {
+    const [m] = matchIncoming([rough()], [row()]);
+    expect(m.kind).toBe(MATCH.NEW);
+  });
+
+  it('updates the same rough entry when the masterlist is imported again', () => {
+    const [m] = matchIncoming([rough()], [row({ id: 9, computerName: 'Siti Rahman', owner: 'Siti Rahman', serialNumber: null, scanVersion: 'masterlist' })]);
+    expect(m.kind).toBe(MATCH.SAME);
+    expect(m.existing.id).toBe(9);
+  });
+
+  it('never writes over or duplicates a machine a scan describes, by name or by owner', () => {
+    const byOwner = matchIncoming([rough()], [row({ computerName: 'WB-LT07', owner: 'siti rahman', scanVersion: '2' })])[0];
+    expect(byOwner.kind).toBe(MATCH.ALREADY_SCANNED);
+    expect(byOwner.note).toMatch(/already has WB-LT07 from a scan/);
+    const byName = matchIncoming([rough()], [row({ computerName: 'Siti Rahman', scanVersion: '2' })])[0];
+    expect(byName.kind).toBe(MATCH.ALREADY_SCANNED);
+  });
+
+  it('lets a real scan of that person\'s PC fill in their rough entry', () => {
+    const [m] = matchIncoming(
+      [scan({ computerName: 'WB-LT07', serialNumber: 'XYZ1', owner: 'Siti Rahman' })],
+      [row(), row({ id: 9, computerName: 'Siti Rahman', owner: 'Siti Rahman', serialNumber: null, scanVersion: 'masterlist' })],
+    );
+    expect(m.kind).toBe(MATCH.RENAMED);
+    expect(m.existing.id).toBe(9);
+    expect(m.note).toMatch(/Fills in the masterlist entry for Siti Rahman/);
+  });
+});

@@ -15,7 +15,7 @@ export function isOlderThanStored(incomingVersion, storedVersion) {
 
 /** `matches` is matchIncoming's output: { device, existing }. */
 export function scanSummary(matches) {
-  const summary = { reports: matches.length, new: 0, basic: 0, old: 0, olderThanStored: 0 };
+  const summary = { reports: matches.length, new: 0, basic: 0, old: 0, rough: 0, olderThanStored: 0 };
   for (const { device, existing } of matches) {
     summary[scanKindOf(device.scanVersion)] += 1;
     if (existing && isOlderThanStored(device.scanVersion, existing.scanVersion)) {
@@ -38,6 +38,7 @@ function shortDay(epochMs) {
 export function scanSummaryLine(summary) {
   const reports = `${summary.reports} ${summary.reports === 1 ? 'report' : 'reports'} read`;
   return `${reports} · ${summary.new} new scan · ${summary.basic} basic scan · ${summary.old} old scan`
+    + (summary.rough ? ` · ${summary.rough} masterlist ${summary.rough === 1 ? 'row' : 'rows'}` : '')
     + ` · ${summary.olderThanStored} older than what is stored — licences and software kept`;
 }
 

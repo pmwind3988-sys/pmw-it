@@ -142,7 +142,10 @@ export default function ReviewGrid({
                       );
                     })}
 
-                    <td title="Malaysia time">{formatMYT(device.scannedOn, 'datetime12')}</td>
+                    <td title="Malaysia time">
+                      {/* A masterlist row was never scanned, and 0 is not a date. */}
+                      {device.scannedOn ? formatMYT(device.scannedOn, 'datetime12') : (device.status === 'Spare' ? 'Not scanned · to IT Stash' : 'Not scanned')}
+                    </td>
                   </tr>
                   {notices.get(id) && (
                     <tr className="rg-notice-row">

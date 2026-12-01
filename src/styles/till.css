@@ -44,11 +44,11 @@
   --till-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 18px rgb(0 0 0 / 0.35);
 }
 
-.till-mono { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+.till-mono { font-family: var(--font-mono); }
 
 .till-kicker {
   margin: 0;
-  font: 600 11px/1.2 'IBM Plex Mono', ui-monospace, monospace;
+  font: 600 11px/1.2 var(--font-mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--it-ink-soft);
@@ -301,7 +301,7 @@
   background: #0b0c0f;
   color: var(--till-dark-ink);
   /* 16px or more: iOS zooms the whole page into an input smaller than that. */
-  font: 500 18px 'IBM Plex Mono', ui-monospace, monospace;
+  font: 500 18px var(--font-mono);
 }
 .till-entry input::placeholder { color: #8a919c; font-size: 15px; }
 .till-entry input:focus { outline: none; box-shadow: 0 0 0 3px rgb(0 120 212 / 0.4); }
@@ -551,7 +551,7 @@ select.till-chip { padding-right: 12px; }
   justify-content: space-between;
   padding: 14px 18px 12px;
   border-bottom: 1px dashed var(--it-line);
-  font: 600 11px 'IBM Plex Mono', ui-monospace, monospace;
+  font: 600 11px var(--font-mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--it-ink-soft);
@@ -584,7 +584,7 @@ select.till-chip { padding-right: 12px; }
   justify-content: center;
   background: var(--it-canvas);
   color: var(--it-ink);
-  font: 600 12px 'IBM Plex Mono', ui-monospace, monospace;
+  font: 600 12px var(--font-mono);
 }
 .till-line-ask .till-badge { background: var(--it-accent); color: #3b2a00; }
 .till-line-bad .till-badge { background: var(--it-danger-wash); color: var(--till-bad-ink); }
@@ -611,7 +611,7 @@ select.till-chip { padding-right: 12px; }
   border-radius: 50%;
   background: none;
   color: var(--it-ink);
-  font: 600 20px 'IBM Plex Mono', ui-monospace, monospace;
+  font: 600 20px var(--font-mono);
   cursor: pointer;
   transition: background-color 0.18s ease, color 0.18s ease;
 }
@@ -901,7 +901,7 @@ select.till-chip { padding-right: 12px; }
   font-family: inherit;
 }
 .till-count-input:focus, .till-entry-light input:focus { outline: none; border-color: var(--it-brand); box-shadow: 0 0 0 3px rgb(0 120 212 / 0.16); }
-.till-entry-light input { font-family: 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: 0.02em; }
+.till-entry-light input { font-family: var(--font-mono); letter-spacing: 0.02em; }
 .till-entry-light input:disabled { opacity: 0.5; }
 
 .till-cats {

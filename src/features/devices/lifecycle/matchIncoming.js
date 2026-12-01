@@ -1,5 +1,6 @@
 import { normaliseSerial } from '../parse/placeholders.js';
 import { statusOf, SPARE, RETIRED } from './status.js';
+import { isRoughEntry } from '../masterlist/readMasterlist.js';
 
 /**
  * Which register row an incoming report is about. Serial first, because the
@@ -14,10 +15,12 @@ export const MATCH = {
   DUPLICATE_SERIAL: 'duplicateSerial',
   // Two reports in one import would both update the same machine.
   DUPLICATE_TARGET: 'duplicateTarget',
+  // A masterlist row for a person or machine a scan already describes.
+  ALREADY_SCANNED: 'alreadyScanned',
 };
 
 /** Kinds that save nothing: the review says why, and the save skips them. */
-export const SKIPPED_KINDS = new Set([MATCH.DUPLICATE_SERIAL, MATCH.DUPLICATE_TARGET]);
+export const SKIPPED_KINDS = new Set([MATCH.DUPLICATE_SERIAL, MATCH.DUPLICATE_TARGET, MATCH.ALREADY_SCANNED]);
 
 /** A choice in `targets` (keyed by source file name): a new machine, or a row id to update. */
 export const NEW_MACHINE = 'new';
@@ -29,18 +32,59 @@ export function matchIncoming(incoming, existing, targets = {}) {
   return oneClaimEach(withChoices(autoMatch(incoming, existing), existing, targets));
 }
 
+/**
+ * A rough entry (from a masterlist) is a person's name standing in for a
+ * machine nobody has scanned yet. Two rules keep the two kinds of row apart:
+ * a masterlist row never writes over, or duplicates, a machine a scan already
+ * describes (by name, or by its owner); and a real scan with no serial or name
+ * match takes over the rough entry of the person it names, so scanning that
+ * PC fills the entry in instead of adding a second row.
+ */
+function roughMatch(device, { byName, scannedByOwner, roughByPerson }) {
+  if (isRoughEntry(device)) {
+    const person = nameKey(device.computerName);
+    const named = byName.get(person);
+    if (named && isRoughEntry(named)) return { device, existing: named, kind: MATCH.SAME, note: null };
+    const scanned = (named && !isRoughEntry(named)) ? named : scannedByOwner.get(person);
+    if (scanned) {
+      return {
+        device, existing: null, kind: MATCH.ALREADY_SCANNED,
+        note: `${device.computerName} already has ${scanned.computerName} from a scan, so this masterlist row is not saved.`,
+      };
+    }
+    return { device, existing: null, kind: MATCH.NEW, note: null };
+  }
+  const rough = device.owner ? roughByPerson.get(nameKey(device.owner)) : null;
+  if (rough) {
+    return {
+      device, existing: rough, kind: MATCH.RENAMED,
+      note: `Fills in the masterlist entry for ${rough.computerName}: same person, now scanned.`,
+    };
+  }
+  return null;
+}
+
 function autoMatch(incoming, existing) {
   const bySerial = new Map();
   const byName = new Map();
+  const scannedByOwner = new Map();
+  const roughByPerson = new Map();
   for (const row of existing) {
     const serial = serialKey(row.serialNumber);
     if (serial) bySerial.set(serial, row);
     if (row.computerName) byName.set(nameKey(row.computerName), row);
+    if (isRoughEntry(row)) {
+      if (row.computerName) roughByPerson.set(nameKey(row.computerName), row);
+    } else if (row.owner && statusOf(row) !== RETIRED) {
+      scannedByOwner.set(nameKey(row.owner), row);
+    }
   }
+  const lookups = { byName, scannedByOwner, roughByPerson };
 
   const claimed = new Map();
 
   return incoming.map((device) => {
+    if (isRoughEntry(device)) return roughMatch(device, lookups);
     const serial = serialKey(device.serialNumber);
 
     if (serial) {
@@ -75,7 +119,7 @@ function autoMatch(incoming, existing) {
       return { device, existing: named, kind: MATCH.SAME, note: null };
     }
 
-    return { device, existing: null, kind: MATCH.NEW, note: null };
+    return roughMatch(device, lookups) ?? { device, existing: null, kind: MATCH.NEW, note: null };
   });
 }
 

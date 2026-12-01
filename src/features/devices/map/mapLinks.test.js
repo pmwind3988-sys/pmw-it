@@ -7,6 +7,8 @@ describe('mapHref', () => {
     expect(mapHref({ location: 'F1' })).toBe('/devices?view=map&location=F1');
     expect(mapHref({ location: 'F1', department: 'HR & ADMIN' })).toBe('/devices?view=map&location=F1&department=HR+%26+ADMIN');
     expect(mapHref({ place: 'stash' })).toBe('/devices?view=map&place=stash');
+    expect(mapHref({ region: 'Perak' })).toBe('/devices?view=map&region=Perak');
+    expect(mapHref({ place: 'stash', region: 'Winabumi' })).toBe('/devices?view=map&place=stash&region=Winabumi');
   });
 });
 

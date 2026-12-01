@@ -17,7 +17,7 @@
 .mh-def-v { overflow-wrap: anywhere; }
 .mh-strong { font-weight: 600; }
 .mh-muted { color: var(--it-ink-soft); }
-.mh-mono { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 14px; }
+.mh-mono { font-family: var(--font-mono); font-size: 14px; }
 
 .mh-pencil {
   display: inline-grid; place-items: center; min-width: 36px; min-height: 36px;
@@ -378,7 +378,7 @@
 .sl-label { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--it-ink); }
 .sl-logo { display: inline-flex; }
 .sl-value { margin: 0; color: var(--it-ink); overflow-wrap: anywhere; display: flex; flex-direction: column; }
-.sl-mono { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; font-size: 14px; }
+.sl-mono { font-family: var(--font-mono); font-size: 14px; }
 .sl-reason { font-size: 13px; color: var(--it-ink-soft); }
 .sl-grade { margin: 0; justify-self: end; }
 .g-plain { background: var(--it-thead); color: var(--it-ink); }
@@ -414,3 +414,10 @@
 .ea-hand, .ea-line, .ea-chair { fill: none; stroke: var(--ea-ink); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 .ea-chair { stroke: var(--ea-accent); stroke-width: 5; }
 .ea-blank { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-style: italic; color: var(--it-ink-soft); }
+
+/* --- A rough entry's note under the machine's name --- */
+.rough-note {
+  display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 0; padding: 8px 12px; border-radius: 10px;
+  background: var(--it-canvas); color: var(--it-ink-soft); font-size: 13px; line-height: 1.45;
+}
+.rough-note svg { flex: none; margin-top: 1px; color: var(--it-brand); }

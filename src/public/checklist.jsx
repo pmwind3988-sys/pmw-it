@@ -1,6 +1,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import PublicChecklist from './PublicChecklist';
+// The portal's own fonts, bundled: no device falls back to whatever it has, and nothing is fetched from Google.
+import '@fontsource-variable/inter';
+import '@fontsource-variable/jetbrains-mono';
 import '../index.css';
 import '../App.css';
 import '../styles/shell.css';

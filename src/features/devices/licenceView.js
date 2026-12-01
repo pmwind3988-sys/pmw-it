@@ -15,24 +15,30 @@ import { dayLabel, scanDayLabel } from './dayLabel.js';
  */
 
 export const OLD_SCAN_SENTENCE = 'This machine was last scanned with the old scan. Scan it again to see its licence.';
+export const ROUGH_SENTENCE = 'This machine is only on the masterlist so far. Scan it to see its licence.';
 
 /** Consumer Office: the same pattern deriveLicensing uses to call a copy personal. */
 const CONSUMER = /HomePrem|HomeBusiness|HomeStudent|Personal/i;
 
+const isRough = (device) => device?.scanVersion === 'masterlist';
+
+/** True when there are no licence blocks to read: an old scan, or a masterlist row nobody has scanned. */
 export function isOldScan(device) {
   const version = device?.scanVersion;
-  return version === '1' || version === null || version === undefined || version === '';
+  return version === '1' || version === null || version === undefined || version === '' || isRough(device);
 }
 
-/** Which scan the page is built from: 'full', 'basic' or 'old'. */
+/** Which scan the page is built from: 'full', 'basic', 'old' or 'rough' (masterlist only). */
 export function scanKindOf(device) {
+  if (isRough(device)) return 'rough';
   if (isOldScan(device)) return 'old';
   return /basic/i.test(String(device.scanVersion)) ? 'basic' : 'full';
 }
 
-/** The header badge: "Scan v2 · 26 Oct 2026", "Basic scan · ..." or "Old scan · ...". */
+/** The header badge: "Scan v2 · 26 Oct 2026", "Basic scan · ...", "Old scan · ..." or "Masterlist only". */
 export function scanBadgeOf(device) {
   const kind = scanKindOf(device);
+  if (kind === 'rough') return { kind: 'old', text: 'Masterlist only' };
   const day = scanDayLabel(device?.scannedOn);
   const label = kind === 'full' ? 'Scan v2' : kind === 'basic' ? 'Basic scan' : 'Old scan';
   return { kind, text: day ? `${label} · ${day}` : label };
@@ -45,13 +51,18 @@ const windowsEdition = (version) => {
 
 const keyLine = (key) => (key ? `Key ends ${key}.` : '');
 
-const oldCard = (kicker) => ({
-  kicker, big: 'Unknown', tone: 'Old scan', toneKind: 'unknown', lines: [OLD_SCAN_SENTENCE], warning: null,
+const oldCard = (kicker, device) => ({
+  kicker,
+  big: 'Unknown',
+  tone: isRough(device) ? 'Not scanned' : 'Old scan',
+  toneKind: 'unknown',
+  lines: [isRough(device) ? ROUGH_SENTENCE : OLD_SCAN_SENTENCE],
+  warning: null,
 });
 
 function windowsCard(device) {
   const kicker = 'Windows';
-  if (isOldScan(device)) return oldCard(kicker);
+  if (isOldScan(device)) return oldCard(kicker, device);
 
   const type = device.windowsLicenseType ?? 'Unknown';
   const activation = device.windowsActivation ?? 'Unknown';
@@ -95,7 +106,7 @@ const personalWarning = (device) => (device.officePersonal === true && device.of
 
 function officeCard(device) {
   const kicker = 'Office';
-  if (isOldScan(device)) return oldCard(kicker);
+  if (isOldScan(device)) return oldCard(kicker, device);
 
   const type = device.officeLicenseType ?? 'Unknown';
 

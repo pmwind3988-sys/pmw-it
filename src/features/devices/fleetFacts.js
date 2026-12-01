@@ -11,16 +11,19 @@ import { softwareOf } from './derive/deriveSoftware.js';
 export function scanKindOf(version) {
   if (version === null || version === undefined || version === '') return 'old';
   const text = String(version);
+  // A row typed in from a masterlist, not scanned at all (masterlist/readMasterlist.js).
+  if (text === 'masterlist') return 'rough';
   if (/basic$/i.test(text)) return 'basic';
   const number = Number.parseInt(text, 10);
   if (!Number.isFinite(number) || number <= 1) return 'old';
   return 'new';
 }
 
-export const SCAN_LABELS = { new: 'New scan', basic: 'Basic scan', old: 'Old scan' };
-export const SCAN_BADGES = { new: 'New', basic: 'Basic', old: 'Old' };
+export const SCAN_LABELS = { new: 'New scan', basic: 'Basic scan', old: 'Old scan', rough: 'Masterlist only' };
+export const SCAN_BADGES = { new: 'New', basic: 'Basic', old: 'Old', rough: 'Rough' };
 
-export const isOldScan = (device) => scanKindOf(device?.scanVersion) === 'old';
+/** No licence blocks to read: an old scan, or a rough entry nobody has scanned yet. */
+export const isOldScan = (device) => ['old', 'rough'].includes(scanKindOf(device?.scanVersion));
 
 /**
  * "Personal copy", "Personal account" or both, from the reasons the derive

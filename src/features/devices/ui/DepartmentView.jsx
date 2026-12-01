@@ -4,19 +4,27 @@ import MachineCard from './MachineCard';
 import { Search } from '../../../components/ui/Icons';
 import { machinesIn, searchMachines, summarise, PLACES } from '../map/zones';
 import { mapHref, parentHref } from '../map/mapLinks';
+import { regionOf, pickRegion, ALL_REGIONS } from '../map/regions';
 import { statusOf, IN_REPAIR } from '../lifecycle/status';
 
 const PLACE_TITLE = {
   [PLACES.STASH]: 'IT Stash', [PLACES.GRAVEYARD]: 'Retired', [PLACES.NO_LOCATION]: 'No location',
 };
 
-export default function DepartmentView({ devices, location, department, place }) {
+export default function DepartmentView({ devices, location, department, place, region }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
-  const rows = useMemo(() => machinesIn(devices, { location, department, place }), [devices, location, department, place]);
+  // Each region has its own stash: `?place=stash&region=Winabumi` is Winabumi's spares only.
+  const stashRegion = place === PLACES.STASH && region ? pickRegion(region) : ALL_REGIONS;
+  const rows = useMemo(() => {
+    const all = machinesIn(devices, { location, department, place });
+    return stashRegion === ALL_REGIONS ? all : all.filter((d) => regionOf(d.location) === stashRegion);
+  }, [devices, location, department, place, stashRegion]);
   const shown = useMemo(() => searchMachines(rows, query), [rows, query]);
   const summary = useMemo(() => summarise(department ?? PLACE_TITLE[place], rows), [rows, department, place]);
-  const title = place ? PLACE_TITLE[place] : department;
+  const title = place
+    ? `${PLACE_TITLE[place]}${stashRegion === ALL_REGIONS ? '' : ` · ${stashRegion}`}`
+    : department;
 
   const groups = place
     ? [{ key: 'all', title: null, rows: shown }]

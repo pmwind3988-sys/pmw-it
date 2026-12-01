@@ -1,0 +1,69 @@
+import { describe, it, expect } from 'vitest';
+import { regionOf, regionSummary, shareOf, pickRegion, ALL_REGIONS } from './regions.js';
+
+const pc = (over) => ({ id: Math.random(), location: 'F1', department: 'QC', deviceType: 'Laptop', status: null, ...over });
+
+describe('regionOf', () => {
+  it('puts WINABUMI in Winabumi and every other site, or none, in Perak', () => {
+    expect(regionOf('WINABUMI')).toBe('Winabumi');
+    expect(regionOf('winabumi')).toBe('Winabumi');
+    expect(regionOf('HQ OFFICE')).toBe('Perak');
+    expect(regionOf('A SITE NOBODY HAS SEEN')).toBe('Perak');
+    expect(regionOf(null)).toBe('Perak');
+  });
+});
+
+describe('regionSummary', () => {
+  const devices = [
+    pc({ location: 'F1' }), pc({ location: 'F1', deviceType: 'Desktop' }), pc({ location: 'HQ OFFICE' }),
+    pc({ location: 'WINABUMI' }),
+    pc({ location: '' }),
+    pc({ status: 'Spare', location: '' }), pc({ status: 'Spare', location: 'F3' }),
+    pc({ status: 'Spare', location: 'WINABUMI' }),
+    pc({ status: 'Retired' }),
+  ];
+  const s = regionSummary(devices);
+  const [perak, winabumi] = s.regions;
+
+  it('counts every stash and no location in the total, and never retired', () => {
+    // Perak 3 sites + 2 spares, Winabumi 1 + 1 spare, 1 with no location; the retired one is left out.
+    expect(s.total).toBe(8);
+    expect(s.stash).toBe(3);
+    expect(s.noLocation).toBe(1);
+    expect(s.retired).toBe(1);
+  });
+
+  it('gives each region its own stash, by the spare machine\'s location', () => {
+    expect(perak.stash).toBe(2);
+    expect(winabumi.stash).toBe(1);
+    expect(perak.count).toBe(5);
+    expect(winabumi.count).toBe(2);
+  });
+
+  it('splits the sites by region, with each region\'s own figures', () => {
+    expect(perak.machines).toBe(3);
+    expect(perak.sites.map((t) => t.code)).toEqual(['F1', 'HQ OFFICE']);
+    expect(perak.laptops).toBe(2);
+    expect(perak.desktops).toBe(1);
+    expect(winabumi.machines).toBe(1);
+  });
+
+  it('keeps a region with no machines, at zero', () => {
+    const only = regionSummary([pc({ location: 'F1' })]);
+    expect(only.regions.find((r) => r.name === 'Winabumi').count).toBe(0);
+  });
+});
+
+describe('shareOf and pickRegion', () => {
+  it('rounds a share and never divides by zero', () => {
+    expect(shareOf(41, 137)).toBe(30);
+    expect(shareOf(3, 0)).toBe(0);
+  });
+
+  it('reads the region from the address, or all of them', () => {
+    expect(pickRegion('perak')).toBe('Perak');
+    expect(pickRegion('Winabumi')).toBe('Winabumi');
+    expect(pickRegion('')).toBe(ALL_REGIONS);
+    expect(pickRegion('Mars')).toBe(ALL_REGIONS);
+  });
+});

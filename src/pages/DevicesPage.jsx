@@ -15,14 +15,11 @@ import SaveProgress from '../features/devices/ui/SaveProgress';
 import DeviceTable from '../features/devices/ui/DeviceTable';
 import DeviceMap from '../features/devices/ui/DeviceMap';
 import DeviceFinder from '../features/devices/ui/DeviceFinder';
-import ToDoView from '../features/devices/ui/ToDoView';
 import StandardsPage from '../features/devices/ui/StandardsPage';
 import { importFiles, mergeImports } from '../features/devices/importFiles';
 import { issuesFor, sortForReview } from '../features/devices/reviewIssues';
 import { useDevices } from '../features/devices/useDevices';
 import { useDeviceAdmin } from '../features/devices/useDeviceAdmin';
-import { labelOf, IN_FLEET } from '../features/devices/deviceFilters';
-import { todoItems } from '../features/devices/stats/todoItems';
 import { syncDevices } from '../features/devices/sharepoint/syncDevices';
 import {
   updateDevice, deleteDevice, deleteDevices, renameDevice,
@@ -37,8 +34,6 @@ import { inFleet, statusOf, SPARE } from '../features/devices/lifecycle/status';
 import { performLifecycle } from '../features/devices/sharepoint/writeLifecycle';
 import { ACTIONS } from '../features/devices/lifecycle/planLifecycle';
 import { formatMYT } from '../utils/malaysiaTime';
-import { useAssets } from '../features/assets/useAssets';
-import { disagreements } from '../features/assets/machineLink';
 import { olderScanNote, scanSummary, scanSummaryLine } from '../features/devices/scanReview';
 
 const SHAREPOINT_SITE_URL =
@@ -57,11 +52,10 @@ const FILTER_KEYS = [
   'winlicence', 'winact', 'officelic', 'officewarn', 'joined', 'software', 'scan',
 ];
 
-/** The three views a person switches between. The URL keys are the old tab keys. */
+/** The two views a person switches between (the To do view was removed 2026-12-01). The URL keys are the old tab keys. */
 const VIEWS = [
   { key: 'register', label: 'List' },
   { key: 'map', label: 'Places' },
-  { key: 'dashboard', label: 'To do' },
 ];
 
 const IMPORT_STEPS = ['Drop', 'Check', 'Save'];
@@ -72,13 +66,12 @@ export default function DevicesPage() {
   const getToken = useSharePointToken();
   const [params, setParams] = useSearchParams();
   const { devices: saved, loading, error, reload, standards } = useDevices();
-  // Machines the asset register has handed out (or taken back) differently.
-  const { assets: register } = useAssets();
-  const offRegister = useMemo(() => disagreements(register, saved), [register, saved]);
   // Removing a machine is for admins (owners of the IT helpdesk site) only.
   const isAdmin = useDeviceAdmin();
 
-  const view = params.get('view') ?? 'register';
+  // An old link to the removed To do view (`dashboard`) lands on the List.
+  const asked = params.get('view') ?? 'register';
+  const view = asked === 'dashboard' ? 'register' : asked;
   // The machine whose Rename dialog is open from the List (admin only).
   const [renameFor, setRenameFor] = useState(null);
   const [renaming, setRenaming] = useState(false);
@@ -158,25 +151,6 @@ export default function DevicesPage() {
   }, [saved]);
   const locationOptions = useMemo(() => locationsIn(saved), [saved]);
 
-  // The dashboard reads one department at a time when asked to. It shares the
-  // register's `department` key, so a scope chosen here survives the jump into
-  // the rows behind any card.
-  const department = params.get('department') ?? '';
-
-  const departments = useMemo(() => {
-    const names = new Set(fleet.map((device) => labelOf(device.department)));
-    return [...names].sort((a, b) => a.localeCompare(b));
-  }, [fleet]);
-
-  const scoped = useMemo(
-    () => (department
-      ? fleet.filter((device) => labelOf(device.department) === department)
-      : fleet),
-    [fleet, department],
-  );
-
-  const todoCount = useMemo(() => todoItems(scoped, Date.now()).length, [scoped]);
-
   const flagged = merged.filter((device) => issuesFor(device).length > 0).length;
   const included = merged.filter((device) => !excluded.has(device.sourceFileName)).length;
 
@@ -208,6 +182,7 @@ export default function DevicesPage() {
       next.set('view', key);
       next.delete('location');
       next.delete('place');
+      next.delete('region');
       if (key === 'map') next.delete('department');
       return next;
     });
@@ -221,27 +196,6 @@ export default function DevicesPage() {
     switchRefs.current[target]?.focus();
     switchView(VIEWS[target].key);
   };
-
-  /** Open the register, optionally filtered. `key` null means "no filter". */
-  const openRegister = useCallback((key, value, extra) => {
-    setParams((current) => {
-      const next = new URLSearchParams(current);
-      next.set('view', 'register');
-      for (const [name, wanted] of Object.entries(extra ?? {})) {
-        if (wanted) next.set(name, wanted);
-        else next.delete(name);
-      }
-      // Always default to In use + In repair, but let an explicit status key override it
-      if (key !== 'status') next.set('status', IN_FLEET);
-      if (!key || key === 'view') return next;
-      if (value) {
-        next.set(key, value);
-      } else {
-        next.delete(key);
-      }
-      return next;
-    });
-  }, [setParams]);
 
   const handleFiles = useCallback(async (files) => {
     setBusy(true);
@@ -483,23 +437,8 @@ export default function DevicesPage() {
     </ul>
   );
 
-  const scopePicker = departments.length > 0 && (
-    <label className="dvp-scope">
-      <span className="dvp-sr">Department</span>
-      <select
-        value={department}
-        onChange={(event) => setParam('department', event.target.value)}
-      >
-        <option value="">All departments</option>
-        {departments.map((name) => (
-          <option key={name} value={name}>{name}</option>
-        ))}
-      </select>
-    </label>
-  );
-
   const stepIndex = { drop: 0, review: 1, save: 2 }[stage] ?? 0;
-  const showFinder = view === 'map' || view === 'register' || view === 'dashboard';
+  const showFinder = view === 'map' || view === 'register';
   const settingsNote = standards.note || standards.error;
   const factLine = [
     `${fleet.length} in use`,
@@ -570,7 +509,6 @@ export default function DevicesPage() {
             onKeyDown={(event) => onSwitchKey(event, position)}
           >
             {label}
-            {key === 'dashboard' && <span className="dvp-count">{todoCount}</span>}
           </button>
         );
       })}
@@ -591,30 +529,6 @@ export default function DevicesPage() {
         {error && <ErrorBanner message={error} onRetry={reload} />}
 
         {view === 'map' && <DeviceMap devices={saved} loading={loading} params={params} standard={standards.standard} />}
-
-        {view === 'dashboard' && (
-          <>
-            {scopePicker}
-            {!loading && scoped.length === 0 ? (
-              <Card>
-                <EmptyState>
-                  {saved.length === 0
-                    ? 'Nothing in the register yet. Use Import scans to add your scan reports.'
-                    : `No devices are recorded against ${department}.`}
-                </EmptyState>
-              </Card>
-            ) : (
-              <ToDoView
-                devices={scoped}
-                loading={loading}
-                spareCount={spareCount}
-                offRegister={offRegister}
-                onOpen={openRegister}
-                onDepartment={(name, part) => openRegister('part', `${part}:Critical`, { department: name })}
-              />
-            )}
-          </>
-        )}
 
         {view === 'register' && (
           <>

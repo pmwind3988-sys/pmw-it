@@ -26,6 +26,21 @@
         ],
         "createdAt": "2026-10-09T07:08:32.883Z",
         "reason": "Claude: .cl-find search pill widens on focus, the grow-on-focus from the checklists design canvas; one small element, focus-only, not a hot path"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-01T05:39:05.725Z",
+        "reason": "Claude: the PMW IT portal's own font stack is Inter (src/index.css:13); mockups must match the shipped app"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/styles/devices-places.css"
+        ],
+        "createdAt": "2026-12-01T06:38:26.293Z",
+        "reason": "Claude: the border-right on .pl-seg is a panel-coloured 2px gap between bar segments, not a card accent"
       }
     ]
   }

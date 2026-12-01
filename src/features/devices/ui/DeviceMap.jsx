@@ -11,8 +11,8 @@ export default function DeviceMap({ devices, loading, params, standard }) {
 
   if (loading && devices.length === 0) return <EmptyState>Loading the register…</EmptyState>;
   if (devices.length === 0) return <EmptyState>Nothing in the register yet. Open the Import tab and drop your scan reports.</EmptyState>;
-  if (place) return <DepartmentView devices={devices} place={place} />;
+  if (place) return <DepartmentView devices={devices} place={place} region={params.get('region') ?? ''} />;
   if (location && department) return <DepartmentView devices={devices} location={location} department={department} />;
   if (location) return <LocationView devices={devices} location={location} standard={standard} />;
-  return <WorldMap devices={devices} />;
+  return <WorldMap devices={devices} params={params} />;
 }

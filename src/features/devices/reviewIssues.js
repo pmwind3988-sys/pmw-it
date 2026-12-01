@@ -19,7 +19,8 @@ export function issuesFor(device) {
     issues.push(`New field found in the report: ${unknown.label}`);
   }
 
-  if (!device.owner) issues.push('No owner could be resolved');
+  // A masterlist row for somebody who left arrives as Spare, with no owner on purpose.
+  if (!device.owner && device.status !== 'Spare') issues.push('No owner could be resolved');
 
   return issues;
 }

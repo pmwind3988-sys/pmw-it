@@ -14,7 +14,7 @@ const matches = [
 describe('scanSummary', () => {
   it('counts each kind of report and the ones older than what is stored', () => {
     expect(scanSummary(matches)).toEqual({
-      reports: 5, new: 2, basic: 1, old: 2, olderThanStored: 2,
+      reports: 5, new: 2, basic: 1, old: 2, rough: 0, olderThanStored: 2,
     });
   });
 

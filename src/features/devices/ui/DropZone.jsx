@@ -52,8 +52,9 @@ export default function DropZone({ onFiles, busy, compact = false }) {
           'They join the review below — nothing is saved until you save it.'
         ) : (
           <>
-            The <code>.txt</code> reports the scan script writes. Drop as many as you like —
-            one row per file. Nothing is saved until you have reviewed it.
+            The <code>.txt</code> reports the scan script writes, one row per file, or a
+            masterlist spreadsheet (<code>.xlsx</code>), one rough row per person. Nothing is
+            saved until you have reviewed it.
           </>
         )}
       </p>
@@ -69,7 +70,7 @@ export default function DropZone({ onFiles, busy, compact = false }) {
         ref={inputRef}
         type="file"
         multiple
-        accept=".txt,text/plain"
+        accept=".txt,text/plain,.xlsx,.xls,.csv"
         className="dz-input"
         onChange={(event) => {
           const files = [...(event.target.files ?? [])];

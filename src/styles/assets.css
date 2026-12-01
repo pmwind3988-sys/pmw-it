@@ -33,7 +33,7 @@
 }
 
 .as-mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   font-size: 12.5px;
   display: flex;
   align-items: center;
@@ -485,7 +485,7 @@
 }
 
 .as-strip-code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   max-width: 130px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1150,7 +1150,7 @@
   flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   color: var(--text-primary);
 }
 
@@ -1188,7 +1188,7 @@
   flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   color: var(--text-primary);
 }
 
@@ -2167,7 +2167,7 @@
 .as-serials-row:focus-visible { outline: 2px solid var(--it-brand); outline-offset: -2px; }
 .as-serials-row.is-at { background: var(--bg); box-shadow: inset 3px 0 0 var(--it-brand); }
 .as-serials-no { color: var(--text-secondary); font-variant-numeric: tabular-nums; min-width: 3ch; }
-.as-serials-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+.as-serials-code { font-family: var(--font-mono); overflow-wrap: anywhere; }
 .as-serials-meta { color: var(--text-secondary); font-size: 0.85em; text-align: right; }
 
 /* The combine step's "Keep the name" picker. 16px: iOS zooms on anything smaller. */

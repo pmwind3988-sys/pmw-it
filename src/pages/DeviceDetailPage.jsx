@@ -40,6 +40,7 @@ import { useDeviceAdmin } from '../features/devices/useDeviceAdmin';
 import { matchingGroups } from '../features/devices/fieldSearch';
 import { useAssets } from '../features/assets/useAssets';
 import RegisterNote from '../features/devices/ui/RegisterNote';
+import RoughMark from '../features/devices/ui/RoughMark';
 
 /** Remembered per browser: somebody who turns the colouring off is not asked
  *  to turn it off again on the next machine they open. */
@@ -405,6 +406,7 @@ export default function DeviceDetailPage() {
                   {[device.computerModel ? device.computerName : null, device.owner || 'No owner',
                     [device.location, device.department].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}
                 </p>
+                <RoughMark device={device} inline />
                 <div className="mh-defs">
                   <PlaceFill
                     key={`${device.id}|${device.owner ?? ''}|${device.location ?? ''}|${device.department ?? ''}`}

@@ -1,78 +1,115 @@
 import { useMemo } from 'react';
-import MindMap, { GradeLegend } from './MindMap';
-import { worldTiles, PLACES } from '../map/zones';
-import { mindMapLayout, donutGradient } from '../map/mindMap';
+import { Link } from 'react-router-dom';
+import PlaceBars from './PlaceBars';
+import { PLACES } from '../map/zones';
+import { regionSummary, shareOf, pickRegion, ALL_REGIONS } from '../map/regions';
 import { mapHref } from '../map/mapLinks';
 import { plural } from '../../../utils/plural';
 
-export default function WorldMap({ devices }) {
-  const world = useMemo(() => worldTiles(devices), [devices]);
-  const extras = ['stash', ...(world.noLocation ? ['noLocation'] : []), 'retired'];
-  const layout = mindMapLayout({ rings: world.locations.length, extras });
+/**
+ * The top of the Places tab: every site as a ranked bar, grouped by region,
+ * each region with its own IT Stash, and a switch for all regions or one. The
+ * total counts the stashes and the machines with no location; retired
+ * machines are listed, never counted.
+ */
+export default function WorldMap({ devices, params }) {
+  const summary = useMemo(() => regionSummary(devices), [devices]);
+  const picked = pickRegion(params?.get('region'));
+  const region = summary.regions.find((r) => r.name === picked);
+  const whole = region ? region.count : summary.total;
 
-  const nodes = [
-    ...world.locations.map((tile, i) => ({
-      key: `loc-${tile.code}`,
-      shape: 'ring',
-      kind: 'location',
-      size: layout.ringSize,
-      at: layout.rings[i],
-      to: mapHref({ location: tile.code }),
-      label: `${tile.code}, ${tile.count} machines, ${tile.workMachines} need work, ${tile.laptops} laptops, ${tile.desktops} desktops`,
-      donut: donutGradient(tile.worst, tile.count),
-      center: (<><strong className="mm-name">{tile.code}</strong><span className="mm-sub">{plural(tile.count, 'machine')}</span></>),
-      caption: (<><span className="mm-pill">{tile.workMachines} need work</span><span className="mm-line">{plural(tile.laptops, 'laptop')} · {plural(tile.desktops, 'desktop')}</span></>),
+  const siteRow = (tile) => ({
+    key: tile.code,
+    name: tile.code,
+    sub: `${plural(tile.laptops, 'laptop')} · ${plural(tile.desktops, 'desktop')}`,
+    count: tile.count,
+    share: shareOf(tile.count, whole),
+    to: mapHref({ location: tile.code }),
+    segments: tile.chips.map((chip) => ({
+      key: chip.name,
+      name: chip.name,
+      count: chip.count,
+      to: mapHref({ location: tile.code, department: chip.name }),
     })),
-    {
-      key: 'stash',
-      shape: 'hex',
-      kind: 'stash',
-      at: layout.extras.stash,
-      to: mapHref({ place: PLACES.STASH }),
-      label: `IT Stash, ${world.stash.count} machines ready to hand out`,
-      center: (<><strong className="mm-big">{world.stash.count}</strong><span className="mm-shape-name">IT Stash</span></>),
-      caption: <span className="mm-line">ready to hand out</span>,
-    },
-    ...(world.noLocation ? [{
-      key: 'nolocation',
-      shape: 'diamond',
-      kind: 'noLocation',
-      at: layout.extras.noLocation,
-      to: mapHref({ place: PLACES.NO_LOCATION }),
-      label: `No location, ${world.noLocation.count} machines need a place`,
-      center: <strong className="mm-big">{world.noLocation.count}</strong>,
-      caption: (<><strong className="mm-caption-title">No location</strong><span className="mm-line mm-amber">give these a place</span></>),
-    }] : []),
-    {
-      key: 'retired',
-      shape: 'tomb',
-      kind: 'retired',
-      at: layout.extras.retired,
-      to: mapHref({ place: PLACES.GRAVEYARD }),
-      label: `Retired, ${world.graveyard.count} machines, not counted`,
-      center: <strong className="mm-big">{world.graveyard.count}</strong>,
-      caption: (<><strong className="mm-caption-title">Retired</strong><span className="mm-line">not counted</span></>),
-    },
-  ];
+  });
+  const stashRow = (r) => ({
+    key: `stash-${r.name}`,
+    kind: 'stash',
+    name: 'IT Stash',
+    sub: r.stash ? 'ready to hand out' : 'empty',
+    count: r.stash,
+    share: shareOf(r.stash, whole),
+    to: mapHref({ place: PLACES.STASH, region: r.name }),
+  });
+  const regionGroup = (r) => ({
+    key: r.name,
+    title: r.name,
+    figure: region ? plural(r.count, 'machine') : `${plural(r.count, 'machine')} · ${shareOf(r.count, whole)}%`,
+    rows: [...r.sites.map(siteRow), stashRow(r)],
+  });
 
-  const fleet = world.locations.reduce((sum, t) => sum + t.count, 0) + (world.noLocation?.count ?? 0);
-  const laptops = world.locations.reduce((sum, t) => sum + t.laptops, 0) + (world.noLocation?.laptops ?? 0);
-  const desktops = world.locations.reduce((sum, t) => sum + t.desktops, 0) + (world.noLocation?.desktops ?? 0);
+  const groups = region
+    ? [regionGroup(region)]
+    : [
+      ...summary.regions.map(regionGroup),
+      {
+        key: 'company',
+        title: 'Whole company',
+        rows: [{
+          key: 'nolocation',
+          kind: 'none',
+          name: 'No location',
+          sub: summary.noLocation ? 'give these a place' : 'none right now',
+          count: summary.noLocation,
+          share: shareOf(summary.noLocation, whole),
+          to: mapHref({ place: PLACES.NO_LOCATION }),
+        }],
+      },
+    ];
+  const max = Math.max(1, ...groups.flatMap((g) => g.rows.map((r) => r.count)));
+  const tabs = [[ALL_REGIONS, 'All regions', summary.total], ...summary.regions.map((r) => [r.name, r.name, r.count])];
 
   return (
     <section className="dm">
-      <header className="mm-head">
+      <header className="pl-head">
         <div className="dm-head">
           <h2 className="dm-title">Where the machines are</h2>
-          <p className="dm-sub">{plural(fleet, 'machine')} in use · {plural(laptops, 'laptop')} · {plural(desktops, 'desktop')}</p>
+          <p className="dm-sub">
+            {region
+              ? `${plural(region.count, 'machine')} in ${region.name} · ${plural(region.sites.length, 'site')} · ${plural(region.stash, 'spare')} in its IT Stash`
+              : `${plural(summary.total, 'machine')} across all regions, their IT Stashes and no location`}
+          </p>
         </div>
-        <GradeLegend />
+        <nav className="pl-regions" aria-label="Region">
+          {tabs.map(([key, name, n]) => (
+            <Link
+              key={key}
+              to={key === ALL_REGIONS ? mapHref() : mapHref({ region: key })}
+              className={`pl-region${picked === key ? ' pl-region-on' : ''}`}
+              aria-current={picked === key ? 'page' : undefined}
+            >
+              {name}<span>{n}</span>
+            </Link>
+          ))}
+        </nav>
       </header>
-      <MindMap
-        label="Places: each ring is a location, with its machines counted once at their worst part"
-        hub={(<><span className="mm-hub-eyebrow">PMW fleet</span><strong className="mm-hub-count">{fleet}</strong><span className="mm-hub-sub">in use</span></>)}
-        nodes={nodes}
-      />
+
+      {region && summary.noLocation > 0 && (
+        <p className="pl-note">
+          Showing {region.name} only. {plural(summary.noLocation, 'machine')} with no location belong to no region and appear under All regions.
+        </p>
+      )}
+
+      {region && region.count === 0
+        ? <p className="dm-empty">Nothing is recorded in {region.name} yet.</p>
+        : <PlaceBars groups={groups} max={max} label="Places, largest first" />}
+
+      {!region && (
+        <p className="pl-foot">
+          <Link to={mapHref({ place: PLACES.GRAVEYARD })}>{plural(summary.retired, 'retired machine')}</Link>, not counted.
+          {' '}Each bar is split by department; select a piece to see its machines.
+        </p>
+      )}
     </section>
   );
 }

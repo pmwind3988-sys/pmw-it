@@ -16,6 +16,9 @@ import {
 } from './utils/sessionKeys';
 import { rememberInstalledApp } from './utils/appVersion';
 import App from './App';
+// The portal's own fonts, bundled: no device falls back to whatever it has, and nothing is fetched from Google.
+import '@fontsource-variable/inter';
+import '@fontsource-variable/jetbrains-mono';
 import './index.css';
 import './App.css';
 // Last, so the shell's tokens win over the pre-Shell defaults they replace.
@@ -25,7 +28,6 @@ import './styles/devices.css';
 import './styles/devices-page.css';
 import './styles/devices-places.css';
 import './styles/devices-list.css';
-import './styles/devices-todo.css';
 import './styles/devices-machine.css';
 import './styles/semantic.css';
 import './styles/assets.css';

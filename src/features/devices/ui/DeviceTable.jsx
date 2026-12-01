@@ -6,11 +6,12 @@ import Spinner from '../../../components/ui/Spinner';
 import Pager from '../../../components/ui/Pager';
 import { paginate } from '../../../components/ui/paginate';
 import {
-  Download, Search, X, Pencil, Check, AlertTriangle, Trash2, MoreHorizontal,
+  Download, Search, X, Pencil, Check, AlertTriangle, Trash2, MoreHorizontal, BarChart3,
 } from '../../../components/ui/Icons';
 import { formatMYT } from '../../../utils/malaysiaTime';
 import { formatScalar } from '../formatValue';
 import ValueCell from './ValueCell';
+import RoughMark from './RoughMark';
 import FilterMenu from './FilterMenu';
 import ColumnMenu from './ColumnMenu';
 import { applyFilters, IN_FLEET, toCsv } from '../deviceFilters';
@@ -85,6 +86,45 @@ function writeColumnSet(id) {
   }
 }
 
+/**
+ * The five grade columns are HIDDEN until somebody turns them on, and the
+ * choice is remembered per browser. On, each cell is a grade ladder.
+ */
+const GRADES_STORAGE_KEY = 'deviceGradeColumns';
+
+function readShowGrades() {
+  try {
+    return window.localStorage.getItem(GRADES_STORAGE_KEY) === 'on';
+  } catch {
+    return false;
+  }
+}
+
+function writeShowGrades(on) {
+  try {
+    window.localStorage.setItem(GRADES_STORAGE_KEY, on ? 'on' : 'off');
+  } catch {
+    // Not remembered; the toggle still works for this visit.
+  }
+}
+
+/** Critical fills one step of four, Optimal all four, Unknown none. */
+const rungOf = (grade) => GRADES.indexOf(grade) + 1;
+
+function GradeLadder({ grade }) {
+  const known = GRADES.includes(grade);
+  const rung = known ? rungOf(grade) : 0;
+  const slug = known ? GRADE_SLUG[grade] : 'unknown';
+  return (
+    <span className={`gl gl-${slug}`}>
+      <span className="gl-rungs" aria-hidden="true">
+        {GRADES.map((g, i) => <i key={g} className={i < rung ? 'on' : undefined} />)}
+      </span>
+      {known ? grade : UNKNOWN}
+    </span>
+  );
+}
+
 /** Epoch milliseconds of a scan, or null when it has none. */
 function scannedAt(device) {
   if (device.scannedOn === null || device.scannedOn === undefined || device.scannedOn === '') return null;
@@ -93,6 +133,8 @@ function scannedAt(device) {
 }
 
 function scannedText(device) {
+  // A masterlist row has never been scanned; formatting null would print 1970.
+  if (!device.scannedOn) return 'Not scanned';
   try {
     return formatMYT(device.scannedOn, 'datetime12');
   } catch {
@@ -118,8 +160,6 @@ function download(name, text) {
   URL.revokeObjectURL(url);
 }
 
-const GRADE_CLASS = (grade) => `pc-chip g-${GRADE_SLUG[grade] ?? 'unknown'}`;
-
 export default function DeviceTable({
   devices, filters, onFilterChange, onSave, onDelete, onDeleteMany, onRename, busy,
   locationOptions = NO_LOCATIONS,
@@ -129,6 +169,10 @@ export default function DeviceTable({
   const canRemove = Boolean(onDelete && onDeleteMany);
   const [sort, setSort] = useState(DEFAULT_SORT);
   const [columnKeys, setColumnKeys] = useState(() => keysForSet(readColumnSet()));
+  const [showGrades, setShowGrades] = useState(readShowGrades);
+  const toggleGrades = () => {
+    setShowGrades((on) => { writeShowGrades(!on); return !on; });
+  };
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState({});
   // The row key (id, or name for a row with none) whose remove is awaiting a yes.
@@ -145,7 +189,10 @@ export default function DeviceTable({
   const [pageSize, setPageSize] = useState(25);
   const [at, setAt] = useState({ of: '', page: 1 });
 
-  const columns = useMemo(() => columnsForKeys(columnKeys), [columnKeys]);
+  const columns = useMemo(
+    () => columnsForKeys(columnKeys).filter((column) => showGrades || !GRADE_KEYS.has(column.key)),
+    [columnKeys, showGrades],
+  );
 
   // The status filter has ONE default: In use or in repair. Everything else
   // the menu can ask for is an explicit choice, and 'All' lifts the status
@@ -466,6 +513,17 @@ export default function DeviceTable({
         <Button
           variant="secondary"
           size="sm"
+          icon={BarChart3}
+          className={showGrades ? 'dl-toggle-on' : undefined}
+          aria-pressed={showGrades}
+          onClick={toggleGrades}
+        >
+          Grades: {showGrades ? 'shown' : 'hidden'}
+        </Button>
+
+        <Button
+          variant="secondary"
+          size="sm"
           icon={Download}
           disabled={rows.length === 0}
           onClick={() => download(
@@ -564,6 +622,7 @@ export default function DeviceTable({
                           ) : (
                             <span className="dt-link">{name}</span>
                           )}
+                          <RoughMark device={device} />
                           {device.previousNames?.length > 0 && (
                             <span className="dt-was" title={`Previous names: ${device.previousNames.join(', ')}`}>
                               was {device.previousNames.at(-1)}
@@ -679,11 +738,7 @@ export default function DeviceTable({
 
                         let content;
                         if (GRADE_KEYS.has(column.key)) {
-                          content = (
-                            <span className={GRADE_CLASS(device[column.key])}>
-                              {device[column.key] ?? UNKNOWN}
-                            </span>
-                          );
+                          content = <GradeLadder grade={device[column.key]} />;
                         } else if (column.key === 'scannedOn') {
                           content = scannedText(device);
                         } else if (column.key === 'riskLevel' && device.riskLevel) {

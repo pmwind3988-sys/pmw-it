@@ -82,7 +82,7 @@ pmw-it/
 | `/asset-checklist/links` | Every shared link: waiting / signed / expired / cancelled; copy, open, change expiry, expire now, cancel, reopen, delete. Drawn as a timeline grouped by day, with a detail panel (a bottom sheet on a phone). Every choice is in the query string: `?show=waiting\|signed\|closed`, `from=till\|share`, `kind=handout\|return`, `q=` (name, item or serial), `open=<id>`; the rules are `links/linkFilter.js`. The till's "Signed checklists" button opens it at `?from=till` |
 | `/asset-checklist/links/:id` | IT correcting a SIGNED checklist; the record then says "Edited by … after signing" |
 | `/c/:code` | **Public, no sign-in.** A separate page (`checklist.html`), not a portal route: the employee fills and signs; afterwards the same link is the locked, printable copy |
-| `/devices` | Devices. Three views, URL keys unchanged, in this order: List (`register`, default), Places (`?view=map`; a mind map: locations → departments → machines, with the IT Stash, No location and Retired; `?location=`, `&department=`, `?place=stash\|graveyard\|nolocation`), To do (`dashboard`). "Import scans" opens `import`; the ⚙ menu opens `standards` (where IT sets the grading standard and colours). "Find a machine" sits above Places and To do |
+| `/devices` | Devices. Two views, URL keys unchanged: List (`register`, default), Places (`?view=map`; ranked bars by region: regions → sites → departments → machines, each region with its own IT Stash, plus No location and Retired; `?region=`, `?location=`, `&department=`, `?place=stash\|graveyard\|nolocation`, `&region=` on a stash). The To do view was removed on 2026-12-01; an old `?view=dashboard` link opens the List. "Import scans" opens `import` (scan reports, or a masterlist .xlsx); the ⚙ menu opens `standards` (where IT sets the grading standard and colours). "Find a machine" sits above List and Places |
 | `/devices/:id` | One machine: status, change owner / repair / stash / retire / bring back, owner history, spec history, every scanned field |
 | `/assets` | Asset inventory: what IT owns, its figures, and the deliveries still unsaved on this device (`?category=`, `?status=`, `?condition=`, `?location=`, `?unlabelled=1`) |
 | `/assets/scan` | Purchase details, then the camera. Scans become a batch on this device — nothing reaches SharePoint here |
@@ -114,7 +114,7 @@ pmw-it/
 | Serial and part numbers of the PC and its parts | `derive/deriveHardwareIds.js`; `partsView.js`, `ui/PartsPanel.jsx` |
 | Installed software, and what counts as a runtime or driver | `derive/deriveSoftware.js`; `softwareView.js`, `ui/SoftwarePanel.jsx` |
 | Which scan wrote a report (v1, v2, basic) and which wins | `derive/deriveScanInfo.js` (`scanRank`), `carryV2Fields` in `sharepoint/syncDevices.js` |
-| The fleet-wide facts the List, filters and To do read | `src/features/devices/fleetFacts.js`; import summary in `scanReview.js` |
+| The fleet-wide facts the List and filters read | `src/features/devices/fleetFacts.js`; import summary in `scanReview.js` |
 | Device derived fields and risk | `src/features/devices/derive/` |
 | Drives that belong to IT, not to the machine | `src/features/devices/derive/itMedia.js` |
 | What each department asks of a machine | `src/features/devices/derive/persona.js` |
@@ -193,9 +193,10 @@ pmw-it/
 | How an import recognises a machine (serial, then name), and the review's "Saves as" choice (new machine / update another; one report per machine, later claims skipped) | `src/features/devices/lifecycle/matchIncoming.js` (`targets`, `NEW_MACHINE`, `DUPLICATE_TARGET`), `ui/ImportTarget.jsx` |
 | "Is this a replacement?" during import | `lifecycle/replacements.js`, `ui/ReplacementPrompt.jsx` |
 | Location out of the scan file name | `derive/deriveLocation.js`, `map/locations.js` |
-| The map's numbers and layout | `map/zones.js`, `map/mindMap.js` (wide and phone positions, branches), `ui/MindMap.jsx`, `map/mapLinks.js` |
+| The map's numbers and layout | `map/zones.js`, `map/regions.js` (which site is in which region, the totals), `ui/PlaceBars.jsx`, `map/mapLinks.js` |
 | What "needs work" means, a machine's worst part, the Security risk wording | `src/features/devices/health.js` |
-| The To do list and its counts | `src/features/devices/stats/todoItems.js`, `ui/ToDoView.jsx` |
+| A masterlist spreadsheet as rough entries (no scan), and the (i) that marks them | `src/features/devices/masterlist/readMasterlist.js`, `importFiles.js`, `ui/RoughMark.jsx`; matching rules in `lifecycle/matchIncoming.js` (`roughMatch`) |
+| The portal font | `@fontsource-variable/inter` and `jetbrains-mono`, imported in `src/main.jsx` and `src/public/checklist.jsx`; `--font-family` / `--font-mono` in `src/index.css` |
 | Find a machine (name, owner, serial, AnyDesk) | `src/features/devices/finder.js`, `ui/DeviceFinder.jsx` |
 | The List's column sets and + Filter menu | `src/features/devices/columnSets.js`, `filterOptions.js`, `ui/FilterMenu.jsx` |
 | Which buttons spin while work runs | `src/components/ui/Button.jsx` (`loading`), `src/components/ui/Spinner.jsx` |
@@ -237,7 +238,7 @@ all belong to the shell — do not re-add per-page copies of them.
 
 **Stylesheet order** (`src/main.jsx`): `index.css` → `App.css` → `styles/shell.css`
 → `styles/auth.css` → `styles/devices.css` → `styles/devices-page.css`, `devices-places.css`,
-`devices-list.css`, `devices-todo.css`, `devices-machine.css` (the Oct 2026 redesign, overriding
+`devices-list.css`, `devices-machine.css` (the Oct 2026 redesign, overriding
 devices.css) → `styles/semantic.css`.
 shell.css re-points the older `--bg` / `--surface` /
 `--border` / `--text-*` tokens at the new palette, so it must load last.
@@ -312,15 +313,38 @@ risk score keeps its job but never says "Critical" to a person -- it reads
 "Security risk: High / Medium / Low" (`securityRiskOf`). Stored values are
 unchanged, and `?risk=` takes a band or a stored level, so old links still work.
 
-**The map is a mind map, on purpose.** The user asked to keep it, with fewer
-rectangles: a hub circle, donut rings for places, a hexagon for the IT Stash, a
-diamond for No location, a tombstone for Retired. The board measures its own
-width and picks one of two layouts (`fitsCircle`): the circle when four rings or
-fewer fit, otherwise a TREE (`flowLayout`) -- the hub on top, rings in centred
-rows, each row hanging off the ring above, the board growing downward. A site
-with twelve departments, or any phone, gets the tree; nothing ever overlaps.
-Ring sizes shrink with the BOARD (`.mm-board-compact`), not the screen, so the
-sizes and the layout cannot disagree when the nav column narrows the board.
+**Places is ranked bars, grouped by region** (the user's pick, 2026-12-01; it
+replaced the mind map). One block per region, sites largest first, each bar
+split into its departments; every row and every piece links one level down
+(`ui/PlaceBars.jsx`, used by `WorldMap` and `LocationView`). Regions are DATA in
+`map/regions.js`: every site is Perak unless a region names it (Winabumi names
+`WINABUMI`), so a new site needs no change. `?region=` shows one region. Each
+region has its OWN IT Stash: a spare machine belongs to the region of the
+location it carries (none = Perak), and `?place=stash&region=` lists one. The
+company total counts every region's sites and stash PLUS No location, which
+belongs to no region and appears only under All regions; Retired is listed,
+never counted. No grade colour anywhere on Places: colour only tells
+neighbouring pieces apart. The widest bar leaves 48px for its count
+(`barWidth`), or the count spills past the edge.
+
+**A masterlist is rough entries, never a scan.** A spreadsheet dropped on
+Import scans (`.xlsx`) is read by `masterlist/readMasterlist.js`: only the
+department, name, PC / LAPTOP, brand, Windows, processor and remarks columns
+(position and the rest are ignored). Each person is one row with their NAME as
+the computer name, because a masterlist has no computer name and no serial;
+`scanVersion: 'masterlist'` marks it (scan kind `rough`, ranked below every real
+scan) and `RoughMark` draws the (i). "Resigned" in the remarks sends the machine
+to the IT Stash with no owner. A sheet or file named Winabumi/WBSB puts its rows
+at `WINABUMI`. Matching (`roughMatch`): a masterlist row never overwrites or
+duplicates a machine a scan describes (by name or by owner; `ALREADY_SCANNED`,
+skipped), a re-imported masterlist updates its own rough rows, and a real scan
+with no serial/name match fills in the rough entry of the person it names.
+
+**The portal ships its own font.** Inter (variable) and JetBrains Mono come from
+`@fontsource-variable/*`, bundled, so no device falls back to its own font and
+nothing is fetched from Google. Before 2026-12-01 the CSS named Inter and never
+loaded it. Every code, serial and computer-name style uses `var(--font-mono)`;
+Inter's `cv05`/`cv08` are on so l, I and 1 never read alike.
 
 **Several filter changes go out as ONE update.** `setParam` on the devices page
 takes an object for that reason: react-router's updater reads the address as
@@ -394,6 +418,14 @@ and a free memory slot stay the colour of the rest of the page on purpose:
 colour that appears everywhere says nothing. The toggle sits in the page header
 and is remembered per browser under `deviceValueTones`.
 
+**The List's five grade columns are hidden until asked.** "Grades: hidden /
+shown" in the List toolbar adds them back, whatever the column set, each cell a
+four-step ladder in the grade's own colour (Critical one step, Optimal four,
+Unknown none; `GradeLadder` in `DeviceTable.jsx`, `.gl` in `devices-list.css`).
+Hidden by default, remembered per browser under `deviceGradeColumns`. Sorting
+("Needs work first") and the CSV still use the grades while they are hidden. The solid `.pc-chip` pills elsewhere
+(machine page, cards, Standards) are unchanged.
+
 **A machine is known by its serial, and it has a life.** The scan script writes
 `Serial Number: $((Get-CimInstance Win32_BIOS).SerialNumber)`; `matchIncoming`
 matches on it first and on the computer name second, so renaming a PC on
@@ -408,7 +440,7 @@ no stints, and its first change writes the outgoing owner in "since at least"
 its creation date. Every lifecycle write re-reads the machine first and goes
 device row → stints → change log, so a failure leaves a status the history
 cannot yet explain (retryable), never history describing a move that did not
-happen. Every To do row opens the List filtered to `In fleet` (In use or In repair), the same machines it counted, and that is also the List's own default: one default, so a count and the list it opens cannot disagree. "Everything" (`status=All`) lifts it.
+happen. The List defaults to `In fleet` (In use or In repair), and every count that opens it uses the same filter: one default, so a count and the list it opens cannot disagree. "Everything" (`status=All`) lifts it.
 
 **Location comes first in the file name's bracket.** `[F1 ENGINEERING] X.txt`
 is location F1, department ENGINEERING; `[ENGINEERING] X.txt` still reads as it
@@ -721,8 +753,8 @@ because the handover is the record. "In stock" in the register moves a machine
 to the stash ONLY straight after a return (`justReturned`): a counted laptop
 reads In stock and may well be on a desk. A person edit is not synced -- a
 spelling fix is not a change of owner. The machine page shows the linked row and
-offers the move as one button (`RegisterNote`), the To do view lists every
-machine that disagrees, and the till puts a picked stash machine that has a row
+offers the move as one button (`RegisterNote`; `disagreements` still lists every
+machine that disagrees, though the To do view that showed it is gone), and the till puts a picked stash machine that has a row
 on the receipt AS that row, so it is not handed out twice.
 
 **"Who has it" is one line per PERSON.** `groupHolders` in

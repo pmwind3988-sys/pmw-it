@@ -438,3 +438,35 @@
 .rg-scan-new { border-color: var(--it-brand); color: var(--it-brand); }
 .rg-scan-basic { color: var(--it-ink); }
 .rg-scan-old { border-style: dashed; }
+
+/* --- Grade cells: a four-step ladder (the columns are hidden until toggled on) ---
+   The ladder's colour is the grade's own (--grade-* from the saved standard);
+   Critical fills one step, Optimal all four, Unknown none. */
+.gl {
+  --gl-c: var(--grade-unknown);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--it-ink);
+  white-space: nowrap;
+}
+.gl-critical { --gl-c: var(--grade-critical); }
+.gl-attention { --gl-c: var(--grade-attention); }
+.gl-moderate { --gl-c: var(--grade-moderate); }
+.gl-optimal { --gl-c: var(--grade-optimal); }
+.gl-unknown { color: var(--it-ink-soft); font-weight: 400; }
+.gl-rungs { display: inline-flex; gap: 2px; }
+.gl-rungs i { display: block; width: 7px; height: 14px; border-radius: 2px; background: var(--it-line); }
+.gl-rungs i.on { background: var(--gl-c); }
+
+.ui-btn.dl-toggle-on {
+  border-color: var(--it-brand);
+  color: var(--it-brand);
+  background: var(--it-brand-wash, transparent);
+}
+
+/* --- A rough entry (from a masterlist, not a scan): an (i) by its name --- */
+.rough-mark { display: inline-flex; align-items: center; color: var(--it-ink-soft); cursor: help; flex: none; }
+.rough-mark:hover { color: var(--it-brand); }

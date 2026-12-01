@@ -29,7 +29,7 @@ describe('importFiles', () => {
     const result = await importFiles([fakeFile('report.pdf', 0, 'nonsense')]);
     expect(result.devices).toEqual([]);
     expect(result.rejected).toEqual([
-      { fileName: 'report.pdf', reason: 'Not a .txt file' },
+      { fileName: 'report.pdf', reason: 'Not a .txt report or a masterlist spreadsheet' },
     ]);
   });
 

@@ -1,115 +1,73 @@
-/* devices-places — /devices redesign (Oct 2026). Loads after devices.css.
-   The places map is a mind map: a hub circle, donut rings for locations and
-   departments, and a hexagon, diamond and tombstone for the Stash, No location
-   and Retired. Grade colours always come from the --grade-* variables. */
+/* devices-places — the Places tab (Dec 2026). Loads after devices.css.
+   Ranked bars: one block per region, one row per place, largest first, each
+   bar split into its departments. Colour only separates neighbouring pieces;
+   it never means a grade. */
 
-/* ---- header and legend ---- */
-.mm-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
-.mm-head .dm-head { flex: 1 1 320px; }
-.mm-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--it-ink-soft); }
-.mm-legend-item { display: inline-flex; align-items: center; gap: 6px; }
-.mm-dot { display: inline-block; width: 10px; height: 10px; border-radius: 999px; flex: none; }
+/* ---- header, region switch, notes ---- */
+.pl-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.pl-head .dm-head { flex: 1 1 320px; }
+.pl-regions { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--it-line); border-radius: 999px; background: var(--it-canvas); }
+.pl-region {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 999px;
+  font-size: 14px; font-weight: 600; color: var(--it-ink-soft); text-decoration: none;
+}
+.pl-region span { font-weight: 400; font-variant-numeric: tabular-nums; opacity: .85; }
+.pl-region:hover { color: var(--it-ink); }
+.pl-region-on { background: var(--it-brand); color: var(--it-on-brand); }
+.pl-region-on:hover { color: var(--it-on-brand); }
+.pl-region:focus-visible { outline: 3px solid var(--it-brand-line); outline-offset: 2px; }
+.pl-note { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--it-canvas); color: var(--it-ink-soft); font-size: 13px; }
+.pl-foot { margin: 0; font-size: 13px; color: var(--it-ink-soft); }
+.pl-foot a { color: var(--it-brand); font-weight: 600; }
 
-/* ---- board ---- */
-.mm { display: flex; flex-direction: column; gap: 12px; }
-.mm-board {
-  position: relative; height: 640px; border-radius: 28px; overflow: hidden;
-  border: 1px solid var(--it-line);
-  background: radial-gradient(circle at 50% 48%, var(--it-panel) 0, var(--it-panel) 30%, var(--it-canvas) 100%);
+/* ---- groups and rows ---- */
+.pl { display: flex; flex-direction: column; gap: 16px; }
+.pl-group { border: 1px solid var(--it-line); border-radius: 16px; background: var(--it-panel); overflow: hidden; }
+.pl-group-head {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px;
+  padding: 10px 16px; background: var(--it-brand-wash); color: var(--it-brand);
 }
-.mm-branches { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
-.mm-branches path { fill: none; stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.mm-branch-solid { stroke: var(--it-brand-line); opacity: .7; }
-.mm-branch-dashed { stroke: var(--it-ink-soft); stroke-width: 2 !important; stroke-dasharray: 6 6; opacity: .45; }
-.mm-branch-dotted { stroke: var(--it-accent); stroke-width: 2 !important; stroke-dasharray: 2 6; }
+.pl-group-head h3 { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.pl-group-figure { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pl-rows { list-style: none; margin: 0; padding: 0; }
+.pl-row {
+  display: grid; grid-template-columns: minmax(150px, 200px) 1fr 52px; align-items: center; gap: 4px 16px;
+  padding: 10px 16px; border-top: 1px solid var(--it-line);
+}
+.pl-rows .pl-row:first-child { border-top: 0; }
+.pl-name { display: flex; flex-direction: column; min-width: 0; color: var(--it-ink); text-decoration: none; }
+.pl-name strong { font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.pl-name span { font-size: 12px; color: var(--it-ink-soft); }
+.pl-name:hover strong { color: var(--it-brand); text-decoration: underline; }
+.pl-name:focus-visible, .pl-seg:focus-visible { outline: 3px solid var(--it-brand-line); outline-offset: 2px; border-radius: 4px; }
 
-/* Every node is positioned by its centre, so the branches meet the shape, not its label. */
-.mm-node {
-  position: absolute; z-index: 1; display: block; transform: translate(-50%, -50%);
-  text-decoration: none; color: var(--it-ink); transition: transform 140ms cubic-bezier(.2, 0, .2, 1);
+/* The track is the bar's full scale: the widest place fills it. The count sits right after the bar. */
+.pl-track { display: flex; align-items: center; min-width: 0; }
+.pl-bar { display: flex; flex: none; min-width: 2px; }
+.pl-seg {
+  display: flex; align-items: center; flex: none; height: 26px; min-width: 2px; overflow: hidden;
+  background: var(--it-brand); color: var(--it-on-brand); text-decoration: none;
+  border-right: 2px solid var(--it-panel);
 }
-a.mm-node:hover { transform: translate(-50%, -50%) scale(1.03); }
-.mm-node:focus-visible { outline: 3px solid var(--it-brand-line); outline-offset: 6px; }
+.pl-bar .pl-seg:first-child { border-radius: 4px 0 0 4px; }
+.pl-bar .pl-seg:last-child { border-radius: 0 4px 4px 0; border-right: 0; }
+.pl-bar .pl-seg:only-child { border-radius: 4px; }
+.pl-seg-alt { background: var(--it-brand-line); }
+.pl-seg span { padding: 0 8px; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+a.pl-seg:hover { filter: brightness(1.1); }
+/* The stash is hatched, so it never reads as one of a site's departments; no location and unassigned are dashed. */
+.pl-seg-stash {
+  border: 1px solid var(--it-ink-soft); border-radius: 4px;
+  background: repeating-linear-gradient(45deg, var(--it-panel) 0 3px, var(--it-thead) 3px 6px);
+}
+.pl-seg-none, .pl-row-none .pl-seg { background: transparent; border: 2px dashed var(--it-ink-soft); border-radius: 4px; }
+.pl-count { padding-left: 10px; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--it-ink); }
+.pl-share { text-align: right; font-size: 12px; color: var(--it-ink-soft); font-variant-numeric: tabular-nums; }
 
-.mm-hole {
-  position: absolute; inset: 13%; border-radius: 999px; background: var(--it-panel);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  padding: 8px; text-align: center; min-width: 0;
-}
-.mm-name {
-  display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: var(--it-ink);
-}
-.mm-sub { font-size: 12px; color: var(--it-ink-soft); }
-
-.mm-lg { width: 160px; height: 160px; border-radius: 999px; box-shadow: 0 6px 18px rgba(15, 23, 42, .10); }
-.mm-md { width: 140px; height: 140px; border-radius: 999px; box-shadow: 0 6px 18px rgba(15, 23, 42, .10); }
-.mm-sm { width: 120px; height: 120px; border-radius: 999px; box-shadow: 0 6px 18px rgba(15, 23, 42, .10); }
-.mm-md .mm-name { font-size: 19px; }
-.mm-sm .mm-name { font-size: 17px; }
-.mm-unassigned { outline: 2px dashed var(--it-ink-soft); outline-offset: 8px; }
-.mm-unassigned.mm-node:focus-visible { outline-style: solid; }
-
-/* Hub: the fleet (or the location), never a link. */
-.mm-hub {
-  width: 150px; height: 150px; border-radius: 999px; background: var(--it-brand); color: var(--it-on-brand);
-  box-shadow: 0 0 0 10px rgba(0, 120, 212, .12), 0 0 0 22px rgba(0, 120, 212, .06);
-}
-.mm-hub .mm-hole { inset: 0; background: transparent; color: inherit; }
-.mm-hub-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .9; }
-.mm-hub-count { font-size: 38px; font-weight: 700; line-height: 1; }
-.mm-hub-sub { font-size: 13px; opacity: .9; }
-
-/* Shapes for the places that are not locations. */
-.mm-hex { width: 118px; height: 104px; }
-.mm-diamond { width: 74px; height: 74px; }
-.mm-tomb { width: 64px; height: 76px; }
-.mm-shape {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-}
-.mm-hex .mm-shape {
-  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
-  background: var(--it-brand-wash); color: var(--it-brand);
-}
-.mm-diamond .mm-shape {
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-  background: var(--it-accent); color: #101828;
-}
-.mm-tomb .mm-shape {
-  border-radius: 32px 32px 8px 8px; border: 2px solid var(--it-line); box-sizing: border-box;
-  background: var(--it-thead); color: var(--it-ink-soft);
-}
-.mm-big { font-size: 28px; font-weight: 700; line-height: 1; }
-.mm-diamond .mm-big { font-size: 22px; }
-.mm-tomb .mm-big { font-size: 20px; }
-.mm-shape-name { font-size: 12px; font-weight: 600; }
-
-/* Captions sit under the shape and may be wider than it. */
-.mm-caption {
-  position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%);
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
-  white-space: nowrap; text-align: center; font-size: 13px; color: var(--it-ink-soft); pointer-events: none;
-}
-.mm-caption-title { font-size: 14px; color: var(--it-ink); }
-.mm-line { font-size: 12px; color: var(--it-ink-soft); background: var(--it-panel); border-radius: 6px; padding: 0 5px; }
-.mm-amber { color: #9a5800; font-weight: 600; }
-[data-theme='dark'] .mm-amber { color: var(--it-accent); }
-
-/* The diamond and the tombstone are small and sit on the edges of the board: their words go beside them. */
-.mm-diamond .mm-caption, .mm-tomb .mm-caption {
-  top: 50%; left: calc(100% + 12px); transform: translateY(-50%); align-items: flex-start; text-align: left;
-}
-.mm-pill {
-  padding: 5px 12px; border-radius: 999px; background: var(--it-ink); color: var(--it-canvas);
-  font-size: 13px; font-weight: 600;
-}
-
-/* Keyboard hint only where there is a keyboard to use. */
-.mm-keys { display: none; margin: 0; font-size: 13px; color: var(--it-ink-soft); }
-@media (pointer: fine) { .mm-keys { display: block; } }
-.mm-keys kbd {
-  font: inherit; font-size: 12px; color: var(--it-ink-soft); border: 1px solid var(--it-line);
-  border-radius: 6px; padding: 2px 6px; margin: 0 2px;
+/* A phone: the name on its own line, the bar and share beneath it. */
+@media (max-width: 600px) {
+  .pl-row { grid-template-columns: 1fr 44px; }
+  .pl-name { grid-column: 1 / -1; }
 }
 
 /* ---- machine card ---- */
@@ -120,50 +78,3 @@ a.mm-node:hover { transform: translate(-50%, -50%) scale(1.03); }
 .mc-status-retired { background: var(--it-thead); color: var(--it-ink-soft); }
 .mc-status-repair { background: var(--it-accent-wash); color: var(--it-ink); }
 .mc-fine { font-size: 13px; font-weight: 600; color: var(--it-good); }
-
-/* ---- compact: a narrow BOARD (not a narrow screen), chosen by MindMap, which also lays the rows out at these sizes ---- */
-.mm-board-compact .mm-lg, .mm-board-compact .mm-md { width: 104px; height: 104px; }
-.mm-board-compact .mm-sm { width: 96px; height: 96px; }
-.mm-board-compact .mm-lg .mm-name, .mm-board-compact .mm-md .mm-name, .mm-board-compact .mm-sm .mm-name { font-size: 16px; }
-.mm-board-compact .mm-lg .mm-sub, .mm-board-compact .mm-md .mm-sub, .mm-board-compact .mm-sm .mm-sub { font-size: 11px; }
-.mm-board-compact .mm-hole { padding: 4px; }
-.mm-board-compact .mm-hub { width: 96px; height: 96px; }
-.mm-board-compact .mm-hub-count { font-size: 26px; }
-.mm-board-compact .mm-hub-eyebrow, .mm-board-compact .mm-hub-sub { font-size: 11px; }
-.mm-board-compact .mm-hex { width: 84px; height: 74px; }
-.mm-board-compact .mm-diamond { width: 64px; height: 64px; }
-.mm-board-compact .mm-tomb { width: 48px; height: 56px; }
-.mm-board-compact .mm-big { font-size: 20px; }
-.mm-board-compact .mm-shape-name { font-size: 11px; }
-.mm-board-compact .mm-caption { font-size: 11px; }
-.mm-board-compact .mm-caption-title { font-size: 12px; }
-.mm-board-compact .mm-pill { font-size: 12px; padding: 3px 9px; }
-
-@media (prefers-reduced-motion: reduce) {
-  .mm-node, a.mm-node:hover { transition: none; transform: translate(-50%, -50%); }
-}
-
-/* A department name longer than a site code wraps onto two lines at a smaller size, rather than losing its end. */
-.mm-name.mm-name-long {
-  white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: normal; word-break: keep-all;
-  font-size: 12px; line-height: 1.15; letter-spacing: 0;
-}
-.mm-sm .mm-name.mm-name-long { font-size: 11px; }
-
-/* The tree layout: the board is as tall as its rows (set inline), and every caption sits under its shape,
-   because in a row a side caption would run into the next node. */
-.mm-board-tree .mm-diamond .mm-caption, .mm-board-tree .mm-tomb .mm-caption {
-  top: calc(100% + 8px); left: 50%; transform: translateX(-50%); align-items: center; text-align: center;
-}
-.mm-board-compact .mm-name.mm-name-long { font-size: 10px; letter-spacing: -0.01em; }
-/* Two rings share a phone row, so a caption may only be as wide as its column; long profile names wrap. */
-.mm-board-compact .mm-caption { white-space: normal; width: 136px; }
-.mm-board-compact .mm-line { line-height: 1.3; }
-/* In the tree a branch runs down from a ring past its own caption: the caption gets a backing so the line passes behind it. */
-.mm-board-tree .mm-caption { background: var(--it-panel); border-radius: 12px; padding: 6px 8px; }
-.mm-board-tree .mm-line { background: transparent; }
-/* Stash, No location and Retired share one phone row of three: each caption gets a third of it. */
-.mm-board-compact .mm-hex .mm-caption, .mm-board-compact .mm-diamond .mm-caption, .mm-board-compact .mm-tomb .mm-caption {
-  width: 104px; box-sizing: border-box; padding: 4px 6px;
-}
-.mm-board-compact .mm-caption { box-sizing: border-box; }

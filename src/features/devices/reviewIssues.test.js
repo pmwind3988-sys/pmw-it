@@ -60,3 +60,9 @@ describe('sortForReview', () => {
     expect(sortForReview(rows, new Set(['b'])).map((r) => r.computerName)).toEqual(['B', 'A']);
   });
 });
+
+describe('a masterlist row going to the IT Stash', () => {
+  it('is not flagged for having no owner', () => {
+    expect(issuesFor({ computerName: 'Bea', owner: '', status: 'Spare', scanVersion: 'masterlist' })).not.toContain('No owner could be resolved');
+  });
+});

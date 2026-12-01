@@ -49,13 +49,48 @@ function dedupe(devices, rejected) {
   return { devices: [...byName.values()], rejected };
 }
 
+const SPREADSHEET = /\.(xlsx|xls|csv)$/i;
+
+/**
+ * A masterlist spreadsheet: every sheet with a NAME and PC / LAPTOP header
+ * becomes rough entries. The spreadsheet reader is loaded only when one is
+ * dropped, so scan imports never pay for it.
+ */
+async function readMasterlistFile(file) {
+  const [{ read, utils }, { readMasterlist }] = await Promise.all([
+    import('xlsx'),
+    import('./masterlist/readMasterlist.js'),
+  ]);
+  const workbook = read(await file.arrayBuffer(), { type: 'array' });
+  const devices = [];
+  const problems = [];
+  for (const sheetName of workbook.SheetNames) {
+    const rows = utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, defval: '', raw: false });
+    const result = readMasterlist(rows, { fileName: file.name, sheetName });
+    devices.push(...result.devices);
+    if (result.problem) problems.push(`${sheetName}: ${result.problem}`);
+  }
+  return { devices, problem: devices.length ? null : problems.join(' ') || 'No rows found.' };
+}
+
 export async function importFiles(files, { knownLocations } = {}) {
   const devices = [];
   const rejected = [];
 
   for (const file of files) {
+    if (SPREADSHEET.test(file.name)) {
+      try {
+        const sheet = await readMasterlistFile(file);
+        if (sheet.problem) rejected.push({ fileName: file.name, reason: `Not a masterlist: ${sheet.problem}` });
+        devices.push(...sheet.devices);
+      } catch (error) {
+        rejected.push({ fileName: file.name, reason: `Could not read the spreadsheet: ${error.message}` });
+      }
+      continue;
+    }
+
     if (!/\.txt$/i.test(file.name)) {
-      rejected.push({ fileName: file.name, reason: 'Not a .txt file' });
+      rejected.push({ fileName: file.name, reason: 'Not a .txt report or a masterlist spreadsheet' });
       continue;
     }
 

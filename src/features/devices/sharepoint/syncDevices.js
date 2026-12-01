@@ -106,7 +106,8 @@ export function planImport(incoming, existing, {
       inserts.push({
         key: insertKey,
         computerName: device.computerName,
-        body: toListItem({ ...device, status: IN_USE, statusChangedOn: on }),
+        // A masterlist row for somebody who left arrives as Spare; everything else starts in use.
+        body: toListItem({ ...device, status: device.status ?? IN_USE, statusChangedOn: on }),
       });
       if (device.owner) {
         stintOps.push({

@@ -10,12 +10,17 @@ import {
   regionOf, pickRegion, regionNamedAfter, ALL_REGIONS,
 } from '../map/regions';
 import { statusOf, IN_REPAIR } from '../lifecycle/status';
+import {
+  estimatedAt, estimateTag, estimateBreakdown, layerLabel,
+} from '../map/estimates';
 
 const PLACE_TITLE = {
   [PLACES.STASH]: 'IT Stash', [PLACES.GRAVEYARD]: 'Retired', [PLACES.NO_LOCATION]: 'No location',
 };
 
-export default function DepartmentView({ devices, location, department, place, region }) {
+export default function DepartmentView({
+  devices, location, department, place, region, estimates = [], onEstimate,
+}) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   // Grades are hidden until switched on; the same choice as the List's grade columns.
@@ -35,6 +40,9 @@ export default function DepartmentView({ devices, location, department, place, r
   // A department of a site named like its region (WINABUMI) sits straight under the region.
   const folded = regionNamedAfter(location);
   const upHref = folded ? mapHref({ region: folded }) : parentHref({ location, department, place });
+  // A department carries its own "+ Estimate"; a place (stash, no location, retired) does not.
+  const layer = !place && location ? { region: regionOf(location), location, department } : null;
+  const estimate = layer ? estimatedAt(estimates, layer) : null;
 
   const groups = place
     ? [{ key: 'all', title: null, rows: shown }]
@@ -57,6 +65,7 @@ export default function DepartmentView({ devices, location, department, place, r
         <h2 className="dv-level-title">{title}</h2>
         <div className="dv-level-stats">
           <span><strong>{summary.count}</strong> {summary.count === 1 ? 'machine' : 'machines'}</span>
+          {estimate?.count > 0 && <span className="pl-est" title={estimateBreakdown(estimate)}>{estimateTag(estimate)} ({estimateBreakdown(estimate)})</span>}
           {showGrades && <span><strong>{summary.workMachines}</strong> need work</span>}
           <span><strong>{summary.laptops}</strong> {summary.laptops === 1 ? 'laptop' : 'laptops'}</span>
           <span><strong>{summary.desktops}</strong> {summary.desktops === 1 ? 'PC' : 'PCs'}</span>
@@ -79,6 +88,11 @@ export default function DepartmentView({ devices, location, department, place, r
         >
           Grades: {showGrades ? 'shown' : 'hidden'}
         </Button>
+        {layer && onEstimate && (
+          <Button variant="secondary" size="sm" onClick={() => onEstimate(layer, layerLabel(layer), summary.count)}>
+            + Estimate
+          </Button>
+        )}
       </div>
       {groups.map((group) => (group.rows.length > 0 || group.key === 'use') && (
         <div key={group.key} className="dv-group">

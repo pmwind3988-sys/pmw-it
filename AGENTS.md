@@ -190,6 +190,8 @@ pmw-it/
 | A machine's status, and what counts in the fleet | `src/features/devices/lifecycle/status.js` |
 | What a change of owner, repair, stash, retire or bring-back writes | `src/features/devices/lifecycle/planLifecycle.js`, `sharepoint/writeLifecycle.js` |
 | Transferring a machine to another site or region (machine page "Transfer"): what it writes, and what the dialog offers | `ACTIONS.TRANSFER` in `lifecycle/planLifecycle.js` (location + department set by hand; an owned machine's stint ends "Transferred" and the same owner's starts; a spare just changes stash), `transferChoices` in `map/regions.js`, `ui/TransferDialog.jsx` |
+| "+ Estimate" on Places: how estimates add up, where they are stored, the dialog | `map/estimates.js` (`estimatedAt`, labels), `sharepoint/estimatesStore.js` (`IT Device Estimates`, `planEstimateSave`), `useEstimates.js`, `ui/EstimateDialog.jsx`, dashed pieces in `ui/PlaceBars.jsx` |
+| Places by IT's own groups (`?by=groups`): what a group holds, first-claim counting, Everything else, the editor | `map/groups.js` (`groupView`, `holds`, `overlapsOf`), `sharepoint/placeGroupsStore.js` (`placesGroups` in `IT Portal Settings`), `usePlaceGroups.js`, `ui/GroupsView.jsx`, `ui/GroupEditor.jsx` |
 | Owner history (stints) and its list | `lifecycle/stints.js`, `sharepoint/assignmentSchema.js` |
 | How an import recognises a machine (serial, then name), and the review's "Saves as" choice (new machine / update another; one report per machine, later claims skipped) | `src/features/devices/lifecycle/matchIncoming.js` (`targets`, `NEW_MACHINE`, `DUPLICATE_TARGET`), `ui/ImportTarget.jsx` |
 | "Is this a replacement?" during import | `lifecycle/replacements.js`, `ui/ReplacementPrompt.jsx` |
@@ -330,6 +332,30 @@ belongs to no region and appears only under All regions; Retired is listed,
 never counted. No grade colour anywhere on Places: colour only tells
 neighbouring pieces apart. The widest bar leaves 48px for its count
 (`barWidth`), or the count spills past the edge.
+
+**Places can be read by IT's own groups, beside the regions.** "View by:
+Regions · Groups" (`?by=groups`; Regions is the default). A group is a name
+and a list of pieces from ANY region -- a whole region, a site, or one
+department at a site (KL = Perak › KL + Winabumi › KL). Groups are read in
+order and a machine or estimate counts in the FIRST group with a piece that
+holds it (`holds`); the editor and the view name every later overlap
+(`overlapsOf`). Whatever no group holds -- every IT Stash and No location
+included -- is "Everything else", so the Groups view reaches the same total as
+Regions. All groups are ONE JSON value, `placesGroups` in `IT Portal
+Settings`, saved whole from "Manage groups".
+
+**"+ Estimate" adds machines nobody has listed, without inventing rows.** On any
+layer of Places (a region heading, a site, a department, a department's own
+list) IT enters laptops and PCs, with an optional label ("Company Z"). A layer
+can carry several, one per label. Each one ADDS to that layer's count and
+every count above it (`estimatedAt`), shown as "+N est." and as dashed pieces
+at the end of the bar, one per label, the label written on it when there is one
+and hidden when not. An estimate is never a machine, never a line in the List
+and never a row of its own -- a department or site with only an estimate gets a
+row marked "estimated only" so its number has somewhere to show. Stored in
+`IT Device Estimates` (one row per layer + label; same layer and label
+updates; 0 and 0 removes), provisioned on the first save. Grades, the IT
+Stash and the List never read estimates.
 
 **A masterlist is rough entries, never a scan.** A spreadsheet dropped on
 Import scans (`.xlsx`) is read by `masterlist/readMasterlist.js`: only the

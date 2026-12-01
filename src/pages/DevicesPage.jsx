@@ -183,6 +183,7 @@ export default function DevicesPage() {
       next.delete('location');
       next.delete('place');
       next.delete('region');
+      next.delete('by');
       if (key === 'map') next.delete('department');
       return next;
     });

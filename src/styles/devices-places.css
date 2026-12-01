@@ -84,3 +84,78 @@ a.pl-seg:hover { filter: brightness(1.1); }
 .dv-tools .dv-search { flex: 1 1 260px; }
 .mc-grades { display: flex; flex-direction: column; gap: 6px; }
 .gl-label { min-width: 64px; font-size: 12px; font-weight: 700; color: var(--it-ink-soft); }
+
+/* ---- "+ Estimate": dashed pieces at the end of a bar, the "+N est." beside a count, the + buttons ---- */
+.pl-row { grid-template-columns: minmax(150px, 200px) 1fr 52px 36px; }
+.pl-seg-est {
+  background: repeating-linear-gradient(135deg, var(--it-brand-wash) 0 5px, var(--it-panel) 5px 10px);
+  color: var(--it-brand); border: 1.5px dashed var(--it-brand); border-left-width: 0; border-right-width: 0;
+}
+.pl-seg-est:first-child { border-left-width: 1.5px; }
+.pl-seg-est:last-child { border-right-width: 1.5px; }
+.pl-seg-est span { color: var(--it-brand); font-weight: 700; }
+.pl-est { margin-left: 4px; font-size: 12px; font-weight: 700; color: var(--it-brand); white-space: nowrap; }
+.pl-add-cell { display: flex; justify-content: flex-end; }
+.pl-add {
+  min-width: 32px; min-height: 32px; padding: 0 8px; border: 1px dashed var(--it-line-strong, var(--it-line));
+  border-radius: 8px; background: none; color: var(--it-ink-soft); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.pl-add:hover { border-color: var(--it-brand); color: var(--it-brand); }
+.pl-add:focus-visible { outline: 3px solid var(--it-brand-line); outline-offset: 2px; }
+.pl-group-head .pl-add { margin-left: auto; background: var(--it-panel); color: var(--it-brand); }
+@media (max-width: 600px) {
+  .pl-row { grid-template-columns: 1fr 44px 36px; }
+}
+
+/* The "+ Estimate" dialog. */
+.es-box { display: flex; flex-direction: column; gap: 14px; max-height: calc(100dvh - 32px); overflow-y: auto; }
+.es-box .ui-confirm-title { color: var(--it-ink); }
+.es-intro { margin: 0; font-size: 14px; color: var(--it-ink-soft); }
+.es-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.es-item { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--it-line); border-radius: 10px; }
+.es-item-name { font-weight: 700; color: var(--it-ink); }
+.es-item-count { display: flex; flex-direction: column; font-size: 13px; color: var(--it-ink-soft); }
+.es-form { display: flex; flex-direction: column; gap: 10px; }
+.es-form-title { margin: 0; font-size: 15px; color: var(--it-ink); }
+.es-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--it-ink-soft); }
+.es-field > span { font-weight: 400; }
+.es-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.es-input {
+  min-height: 44px; padding: 0 12px; border-radius: 10px; font: inherit; font-size: 16px;
+  border: 1px solid var(--it-line-strong, var(--it-line)); background: var(--it-surface, var(--it-panel)); color: var(--it-ink);
+}
+.es-what { min-height: 20px; margin: 0; font-size: 14px; color: var(--it-ink); }
+.es-pair > .es-field { min-width: 0; }
+.es-input { width: 100%; box-sizing: border-box; }
+
+/* ---- View by: Regions · Groups, and the head's tools ---- */
+.pl-head-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; }
+.pl-by { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--it-line); border-radius: 999px; background: var(--it-canvas); }
+.pl-by > span { padding: 0 8px 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--it-ink-soft); }
+.pl-by a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--it-ink-soft); text-decoration: none; }
+.pl-by a:hover { color: var(--it-ink); }
+.pl-by a.pl-by-on { background: var(--it-panel); color: var(--it-ink); box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
+.pl-by a:focus-visible { outline: 3px solid var(--it-brand-line); outline-offset: 2px; }
+.pl-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--it-brand); text-decoration: underline; cursor: pointer; }
+
+/* ---- Manage groups ---- */
+.ge-box { display: flex; flex-direction: column; gap: 14px; width: min(640px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; }
+.ge-box .ui-confirm-title { color: var(--it-ink); }
+.ge-intro { margin: 0; font-size: 14px; color: var(--it-ink-soft); }
+.ge-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.ge-group { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--it-line); border-radius: 12px; }
+.ge-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ge-name {
+  flex: 1 1 200px; min-width: 0; min-height: 40px; padding: 0 12px; border-radius: 10px; font: inherit; font-size: 16px; font-weight: 700;
+  border: 1px solid var(--it-line-strong, var(--it-line)); background: var(--it-surface, var(--it-panel)); color: var(--it-ink);
+}
+.ge-pieces { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ge-piece { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; border-radius: 999px; background: var(--it-brand-wash); color: var(--it-ink); font-size: 13px; font-weight: 600; }
+.ge-piece small { font-weight: 400; color: var(--it-ink-soft); }
+.ge-piece-clash { background: var(--it-accent-wash); outline: 1px dashed var(--it-ink-soft); }
+.ge-remove { width: 24px; height: 24px; border: 0; border-radius: 999px; background: none; color: var(--it-ink-soft); font-size: 16px; cursor: pointer; }
+.ge-remove:hover { background: var(--it-panel); color: var(--it-ink); }
+.ge-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; padding: 10px; border-radius: 10px; background: var(--it-canvas); }
+.ge-picker .es-field { min-width: 0; }
+.ge-picker-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
+.ge-new { align-self: flex-start; }

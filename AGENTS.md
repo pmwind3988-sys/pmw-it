@@ -123,6 +123,7 @@ pmw-it/
 | A form's fields, branching and validation | `src/features/forms/` |
 | The form controls themselves | `src/components/form/` |
 | What the checklist writes to SharePoint | `src/features/forms/toChecklistItem.js` |
+| The "Employee acknowledgement" on IN / INDIVIDUAL REQUEST (wording, the required tick, where it prints) | `ACKNOWLEDGEMENT` / `needsAcknowledgement` in `src/features/forms/checklistForm.js`, `validate.js`, `components/checklist/ChecklistAcknowledgement.jsx`, `ChecklistRecord.jsx`, `server/checklistEmail.js` |
 | What an employee may change on a shared link, and what the server believes | `src/features/forms/links/linkRules.js` |
 | The link code | `src/features/forms/links/linkCode.js` |
 | The shared-link list's columns | `src/features/forms/links/linkSchema.js` |
@@ -1044,6 +1045,18 @@ works while the switch is off as long as a group is saved.
 form says IN / OUT / INDIVIDUAL REQUEST, as the reference form does; the list
 keeps `In` / `Out` / `Individual Request`, which is what every checklist ever
 signed already holds. The mapping is `FORM_MODES` and lives in one place.
+**Receiving equipment means agreeing to look after it.** IN and INDIVIDUAL
+REQUEST show an "Employee acknowledgement" above the signature (OUT does not):
+five points, then "I have read and agree", which `validateChecklist` requires.
+The tick is the EMPLOYEE's own: `cleanPreset` strips it so IT cannot pre-tick
+a link, `mergeSubmission` takes it from the browser, and an IT edit after
+signing (`planEdit`) keeps what was signed and never adds it. It is stored in
+the link's submitted values (`acknowledged: true`), NOT as a column on
+`Asset Checklist Form` -- the server cannot provision one, and a link made
+before the column existed would fail to sign. The signed copy, its PDF and the
+signed email print the wording only when `acknowledged` is true, so a checklist
+signed before this existed claims no agreement it never had.
+
 
 **Choice columns are reconciled additively, never destructively.**
 `mergeChoices` in `features/sharepoint/provision.js` adds declared options that

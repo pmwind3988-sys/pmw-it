@@ -103,9 +103,13 @@ export function planEdit(link, values, { by, at = Date.now() }) {
   }
 
   const clean = cleanPreset(values, link.options ?? null);
+  // What the employee agreed to when they signed stays on the record; IT's
+  // correction neither gives nor takes it away.
+  if (link.submitted?.acknowledged === true) clean.acknowledged = true;
   const full = { ...clean, formMode: link.formMode };
-  // The signature is not being changed, so it is not what is being checked.
-  const errors = validateChecklist({ ...full, signature: 'kept' });
+  // The signature and the agreement are not being changed, so they are not
+  // what is being checked.
+  const errors = validateChecklist({ ...full, signature: 'kept', acknowledged: true });
 
   const row = toChecklistItem(full);
   const checklist = Object.fromEntries(

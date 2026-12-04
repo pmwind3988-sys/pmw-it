@@ -1,5 +1,8 @@
 import Logo from '../Logo';
-import { FORM_MODES, fieldsFor } from '../../features/forms/checklistForm';
+import { Check } from '../ui/Icons';
+import {
+  FORM_MODES, fieldsFor, ACKNOWLEDGEMENT, acknowledgementIntro, needsAcknowledgement,
+} from '../../features/forms/checklistForm';
 import { FIELD_LABELS, describeValue } from '../../features/forms/describe';
 import { formatMYT } from '../../utils/malaysiaTime';
 import { optionLabel } from '../../features/forms/formOptions';
@@ -79,6 +82,22 @@ export default function ChecklistRecord({
           <Value field="otherRemarks" value={values.otherRemarks} />
         </section>
       </div>
+
+      {/* Printed with the record, so the copy shows WHAT was agreed to. Only
+          when the employee ticked it: a checklist signed before the
+          acknowledgement existed must not claim an agreement it never had. */}
+      {needsAcknowledgement(formMode) && values.acknowledged === true && (
+        <section className="cr-section cr-ack">
+          <h2>{ACKNOWLEDGEMENT.title}</h2>
+          <p className="cr-ack-intro">{acknowledgementIntro(formMode)}</p>
+          <ol className="cr-ack-points">
+            {ACKNOWLEDGEMENT.points.map((point) => <li key={point}>{point}</li>)}
+          </ol>
+          <p className="cr-ack-agreed">
+            <Check size={14} aria-hidden="true" /> {ACKNOWLEDGEMENT.agreed}
+          </p>
+        </section>
+      )}
 
       <footer className="cr-sign">
         <div className="cr-sign-box">

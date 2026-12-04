@@ -153,6 +153,20 @@ describe('IT editing a signed checklist', () => {
     expect(second.link).not.toHaveProperty('OriginalSubmitted');
   });
 
+  it('keeps the acknowledgement the employee gave when IT corrects the checklist', () => {
+    const agreed = signed({ submitted: { ...signedValues, acknowledged: true } });
+    const plan = planEdit(agreed, { ...signedValues, serialNumbers: 'SN-2' }, { by, at });
+    expect(plan.errors).toEqual({});
+    expect(plan.values.acknowledged).toBe(true);
+    expect(JSON.parse(plan.link.Submitted).acknowledged).toBe(true);
+  });
+
+  it('never adds an acknowledgement the employee did not give', () => {
+    const plan = planEdit(signed(), { ...signedValues, acknowledged: true }, { by, at });
+    expect(plan.errors).toEqual({});
+    expect(plan.values).not.toHaveProperty('acknowledged');
+  });
+
   it('records who edited and when on the link', () => {
     const plan = planEdit(signed(), signedValues, { by, at });
     expect(plan.link.EditedBy).toBe(by);

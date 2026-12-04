@@ -177,6 +177,21 @@ describe('the email itself', () => {
     expect(html).toContain('3 handover records');
   });
 
+  it('includes what the employee agreed to, only when they ticked it', () => {
+    const signedOn = '2026-10-07T05:37:00Z';
+    const agreed = buildChecklistEmail({ link, values: { acknowledged: true }, signedOn });
+    expect(agreed.html).toContain('Employee acknowledgement');
+    expect(agreed.html).toContain('Read and agreed by the employee before signing.');
+    expect(agreed.text).toContain('remains the property of PMW Group');
+
+    const older = buildChecklistEmail({ link, values: {}, signedOn });
+    expect(older.html).not.toContain('Employee acknowledgement');
+
+    const out = fromLinkItem({ ...linkRow('CodeOut999', OUT), id: 8 });
+    expect(buildChecklistEmail({ link: out, values: { acknowledged: true }, signedOn }).html)
+      .not.toContain('Employee acknowledgement');
+  });
+
   it('says when IT edited it after signing', () => {
     const edited = { ...link, editedBy: 'Ashraf', editedOn: '2026-10-08T01:00:00Z' };
     const { html } = buildChecklistEmail({ link: edited, values: {}, signedOn: '2026-10-07T05:37:00Z' });

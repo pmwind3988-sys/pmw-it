@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   FORM_MODES, ENTITIES, CHECKLIST_ITEMS, REQUESTABLE_ITEMS,
   fieldsFor, isRequest, modeLabel, emptyChecklist, todayValue,
-  IN, OUT, INDIVIDUAL,
+  IN, OUT, INDIVIDUAL, needsAcknowledgement, acknowledgementIntro, ACKNOWLEDGEMENT,
 } from './checklistForm.js';
 import { validateChecklist, validateRequest, hasErrors } from './validate.js';
 import {
@@ -20,6 +20,7 @@ const complete = (overrides = {}) => ({
   position: 'Engineer',
   entity: 'PMW',
   department: 'Engineering',
+  acknowledged: true,
   signature: 'data:image/png;base64,AAA',
   ...overrides,
 });
@@ -89,6 +90,37 @@ describe('branching', () => {
 describe('validateChecklist', () => {
   it('is happy with a complete IN checklist', () => {
     expect(validateChecklist(complete())).toEqual({});
+  });
+
+  /** Receiving equipment means agreeing to look after it; handing it back does not. */
+  describe('the employee acknowledgement', () => {
+    it('is asked of IN and INDIVIDUAL REQUEST, never of OUT', () => {
+      expect(needsAcknowledgement(IN)).toBe(true);
+      expect(needsAcknowledgement(INDIVIDUAL)).toBe(true);
+      expect(needsAcknowledgement(OUT)).toBe(false);
+    });
+
+    it('must be ticked before an IN or a request can be signed', () => {
+      expect(validateChecklist(complete({ acknowledged: false })).acknowledged).toBeTruthy();
+      const request = complete({ formMode: INDIVIDUAL, items: [{ item: 'Mouse', quantity: 1 }] });
+      expect(validateChecklist({ ...request, acknowledged: undefined }).acknowledged).toBeTruthy();
+      // Only a real tick counts, not a value that merely looks true.
+      expect(validateChecklist(complete({ acknowledged: 'yes' })).acknowledged).toBeTruthy();
+    });
+
+    it('is not asked of an OUT checklist', () => {
+      expect(validateChecklist(complete({ formMode: OUT, acknowledged: false }))).toEqual({});
+    });
+
+    it('starts unticked on a new form', () => {
+      expect(emptyChecklist().acknowledged).toBe(false);
+    });
+
+    it('speaks of what was received, or what was requested', () => {
+      expect(acknowledgementIntro(IN)).toMatch(/items listed above/);
+      expect(acknowledgementIntro(INDIVIDUAL)).toMatch(/items I requested/);
+      expect(ACKNOWLEDGEMENT.points).toHaveLength(5);
+    });
   });
 
   /** Marking the whole form red before step 2 was even reached is hostile. */

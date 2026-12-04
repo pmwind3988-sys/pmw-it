@@ -180,6 +180,19 @@ body { background: var(--it-canvas, var(--bg)); color: var(--text-primary); }
 .cr-sign-meta { display: grid; gap: 2px; font-size: 13px; color: var(--cr-soft); }
 .cr-sign-name { font-size: 15px; font-weight: 600; color: var(--cr-ink); }
 
+/* The acknowledgement the employee ticked, printed above the signature. */
+.cr-ack { padding: 12px 14px; border: 1px solid var(--cr-line); border-radius: 8px; }
+.cr-ack-intro { margin: 0 0 6px; font-size: 13.5px; line-height: 1.5; }
+.cr-ack-points { margin: 0; padding-left: 20px; display: grid; gap: 3px; font-size: 13.5px; line-height: 1.5; }
+.cr-ack-agreed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
 /* --- print: the signed copy alone, on A4 --------------------------------- */
 
 @page { size: A4; margin: 14mm; }

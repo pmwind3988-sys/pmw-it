@@ -6,7 +6,8 @@ import { AlertTriangle, Check, Printer, Lock } from '../components/ui/Icons';
 import ChecklistFields from '../components/checklist/ChecklistFields';
 import ChecklistSignature from '../components/checklist/ChecklistSignature';
 import ChecklistRecord from '../components/checklist/ChecklistRecord';
-import { FORM_MODES, newItemRow } from '../features/forms/checklistForm';
+import ChecklistAcknowledgement from '../components/checklist/ChecklistAcknowledgement';
+import { FORM_MODES, newItemRow, needsAcknowledgement } from '../features/forms/checklistForm';
 import { validateChecklist, hasErrors } from '../features/forms/validate';
 import { LOCKABLE_FIELDS } from '../features/forms/links/linkRules';
 import { isLinkCode } from '../features/forms/links/linkCode';
@@ -198,6 +199,15 @@ function OpenForm({ code, data, onSigned, onGone }) {
           locked={locked}
           options={data.options}
         />
+
+        {needsAcknowledgement(data.formMode) && (
+          <ChecklistAcknowledgement
+            formMode={data.formMode}
+            value={values.acknowledged}
+            onChange={update('acknowledged')}
+            error={errors.acknowledged}
+          />
+        )}
 
         <ChecklistSignature
           value={values.signature}

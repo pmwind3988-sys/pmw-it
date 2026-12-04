@@ -9,10 +9,11 @@ import Field from '../components/form/Field';
 import { RadioCards } from '../components/form/Choices';
 import ChecklistFields from '../components/checklist/ChecklistFields';
 import ChecklistSignature from '../components/checklist/ChecklistSignature';
+import ChecklistAcknowledgement from '../components/checklist/ChecklistAcknowledgement';
 import Wizard from '../components/form/Wizard';
 import { useSharePointToken } from '../hooks/useRequests';
 import {
-  FORM_MODES, CHECKLIST_STEPS, emptyChecklist, modeLabel,
+  FORM_MODES, CHECKLIST_STEPS, emptyChecklist, modeLabel, needsAcknowledgement,
 } from '../features/forms/checklistForm';
 import { validateChecklist, hasErrors } from '../features/forms/validate';
 import { submitChecklist } from '../features/forms/sharepoint/submitChecklist';
@@ -200,6 +201,15 @@ export default function AssetChecklistPage() {
                 update={update}
                 options={options}
               />
+
+              {needsAcknowledgement(values.formMode) && (
+                <ChecklistAcknowledgement
+                  formMode={values.formMode}
+                  value={values.acknowledged}
+                  onChange={update('acknowledged')}
+                  error={errors.acknowledged}
+                />
+              )}
 
               <ChecklistSignature
                 value={values.signature}

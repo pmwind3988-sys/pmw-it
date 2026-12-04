@@ -81,6 +81,30 @@ export const modeLabel = (value) =>
 /** IN and OUT tick a list; an individual request names items and quantities. */
 export const isRequest = (mode) => mode === INDIVIDUAL;
 
+/**
+ * What the employee agrees to when they RECEIVE something: shown above the
+ * signature on IN and INDIVIDUAL REQUEST, ticked before signing, and printed
+ * on the signed copy. OUT is handing things back, so it has none.
+ */
+export const needsAcknowledgement = (mode) => mode === IN || mode === INDIVIDUAL;
+
+export const ACKNOWLEDGEMENT = {
+  title: 'Employee acknowledgement',
+  agree: 'I have read and agree to the above.',
+  agreed: 'Read and agreed by the employee before signing.',
+  points: [
+    'The equipment remains the property of PMW Group and is issued to me for company work only.',
+    'I am responsible for its safekeeping and proper use. I will not lend, sell or give it to anyone else without IT’s approval.',
+    'I will not install unlicensed software, or remove or switch off the security settings IT has put on it.',
+    'I will report any loss, theft or damage to IT straight away. Loss or damage caused by my negligence may be charged to me, as decided by management.',
+    'I will return all of it, with its chargers and accessories, in good condition when I leave the company or when IT asks for it.',
+  ],
+};
+
+export const acknowledgementIntro = (mode) => (isRequest(mode)
+  ? 'By signing below, I confirm I have received the items I requested above in good working order, and I agree that:'
+  : 'By signing below, I confirm I have received the items listed above in good working order, and I agree that:');
+
 export function newItemRow() {
   return { item: '', quantity: 1 };
 }
@@ -100,6 +124,8 @@ export function emptyChecklist() {
     items: [newItemRow()],
     serialNumbers: '',
     otherRemarks: '',
+    // Ticked by the employee themself, never pre-filled by IT.
+    acknowledged: false,
     signature: null,
   };
 }

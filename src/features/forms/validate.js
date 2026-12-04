@@ -1,4 +1,4 @@
-import { fieldsFor, isRequest } from './checklistForm.js';
+import { fieldsFor, isRequest, needsAcknowledgement } from './checklistForm.js';
 
 /**
  * What is wrong with a form, in words somebody can act on.
@@ -52,6 +52,12 @@ export function validateChecklist(values, { step } = {}) {
     } else if (named.some((row) => !(Number(row.quantity) > 0))) {
       errors.items = 'Every item needs a quantity of at least 1.';
     }
+  }
+
+  // Receiving equipment means agreeing to look after it, and the tick is the
+  // employee's own: the signature alone does not show they read the terms.
+  if (needsAcknowledgement(values.formMode) && values.acknowledged !== true) {
+    errors.acknowledged = 'Please read the acknowledgement and tick “I have read and agree” before signing.';
   }
 
   // The signature is the entire point of this form: it is what makes it a

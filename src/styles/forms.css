@@ -317,6 +317,34 @@
   color: var(--it-on-brand, var(--bg));
 }
 
+/* --- the employee acknowledgement (IN / request, above the signature) --- */
+
+.ff-ack {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-muted, var(--surface));
+}
+
+.ff-ack-bad { border-color: var(--ff-bad); }
+.ff-ack-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--text-primary); }
+.ff-ack-intro { margin: 0; font-size: 14px; line-height: 1.55; color: var(--text-primary); }
+
+.ff-ack-points {
+  margin: 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-primary);
+}
+
+.ff-ack-agree { font-weight: 600; }
+
 /* --- repeating rows ------------------------------------------------- */
 
 .ff-rows { display: grid; gap: 8px; }

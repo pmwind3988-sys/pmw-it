@@ -125,6 +125,7 @@ export function cleanSubmission(values = {}, options = null) {
     items: cleanItems(values.items),
     serialNumbers: text(values.serialNumbers, LONG),
     otherRemarks: text(values.otherRemarks, LONG),
+    acknowledged: values.acknowledged === true,
     signature: cleanSignature(values.signature),
   };
 }
@@ -133,6 +134,8 @@ export function cleanSubmission(values = {}, options = null) {
 export function cleanPreset(values = {}, options = null) {
   const clean = cleanSubmission(values, options);
   delete clean.signature;
+  // The employee's agreement is theirs to give: IT cannot tick it for them.
+  delete clean.acknowledged;
   return clean;
 }
 
@@ -157,6 +160,7 @@ export function mergeSubmission(link, submitted) {
   }
   if (!departmentFits(options, merged.entity, merged.department)) merged.department = '';
 
+  merged.acknowledged = answer.acknowledged;
   merged.signature = answer.signature;
   return merged;
 }

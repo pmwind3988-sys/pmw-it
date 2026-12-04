@@ -1,4 +1,6 @@
-import { FORM_MODES, INDIVIDUAL, IN, OUT } from '../src/features/forms/checklistForm.js';
+import {
+  FORM_MODES, INDIVIDUAL, IN, OUT, ACKNOWLEDGEMENT, acknowledgementIntro, needsAcknowledgement,
+} from '../src/features/forms/checklistForm.js';
 import { optionLabel } from '../src/features/forms/formOptions.js';
 import { formatMYT } from '../src/utils/malaysiaTime.js';
 
@@ -123,6 +125,9 @@ export function buildChecklistEmail({
   const printUrl = `${copyUrl}?print=1`;
   const listUrl = `${base}/asset-checklist/links?open=${encodeURIComponent(link?.id ?? '')}`;
   const isRequest = formMode === INDIVIDUAL;
+  // Only what the employee actually ticked: an older checklist signed before
+  // the acknowledgement existed does not claim to have agreed to it.
+  const agreed = needsAcknowledgement(formMode) && values.acknowledged === true;
 
   const subject = `${resent ? '[Resent] ' : ''}Signed: ${words.subject} — ${name}${number ? ` (${number})` : ''}`;
 
@@ -191,6 +196,7 @@ ${section(`${label('Employee')}<table role="presentation" width="100%" cellpaddi
 ${section(`${label(`${words.listTitle} (${items.length}${isRequest ? ` line${items.length === 1 ? '' : 's'}` : ''})`)}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${LINE};border-radius:8px">${itemHead}${itemRows}</table>`)}
 ${section(`${label('Serial numbers')}${serials.length ? `<div style="font-family:Consolas,'Cascadia Mono',monospace;font-size:13px;line-height:1.7;color:#344054">${serials.map(e).join('<br>')}</div>` : `<div style="font-size:14px;color:${SOFT}">None</div>`}`)}
 ${section(`${label('Other remarks')}<div style="font-size:14px;line-height:1.5;color:${remarks ? INK : SOFT}">${remarks ? linesOf(remarks).map(e).join('<br>') : 'None'}</div>`)}
+${agreed ? section(`${label(ACKNOWLEDGEMENT.title)}<div style="border:1px solid ${LINE};border-radius:8px;padding:12px 16px;font-size:13px;line-height:1.55;color:${INK}">${e(acknowledgementIntro(formMode))}<ol style="margin:6px 0 0;padding-left:20px">${ACKNOWLEDGEMENT.points.map((point) => `<li style="margin:0 0 4px">${e(point)}</li>`).join('')}</ol><div style="padding-top:6px;font-weight:700"><span style="color:#12a150">&#10003;</span>&nbsp; ${e(ACKNOWLEDGEMENT.agreed)}</div></div>`) : ''}
 ${section(`${label('Employee signature')}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${LINE};border-radius:8px;background:#fbfcfe"><tr><td style="padding:14px 18px" valign="bottom">${signatureCell}</td><td align="right" valign="bottom" style="padding:14px 18px;font-size:12px;line-height:1.5;color:${SOFT}">${e(name)}<br>${e(shortDateTime(signedOn))}</td></tr></table>`, '12px 32px 8px')}
 ${section(`${button(copyUrl, 'Open signed copy', true)}${button(printUrl, 'Print / Save as PDF', false)}<a href="${e(listUrl)}" style="display:inline-block;color:${BRAND};font-size:14px;font-weight:600;padding:12px 4px;text-decoration:none">See all checklists</a>`, '22px 32px 20px')}
 <tr><td style="background:#f4f7fb;border-top:1px solid ${LINE};padding:16px 32px;font-size:12px;line-height:1.6;color:${SOFT};border-radius:0 0 10px 10px">${e(footer)}<br>&copy; ${new Date(Date.parse(signedOn) || Date.now()).getUTCFullYear()} PMW Group</td></tr>
@@ -215,6 +221,13 @@ ${section(`${button(copyUrl, 'Open signed copy', true)}${button(printUrl, 'Print
     '',
     `Other remarks: ${remarks || 'None'}`,
     '',
+    ...(agreed ? [
+      `${ACKNOWLEDGEMENT.title}:`,
+      `  ${acknowledgementIntro(formMode)}`,
+      ...ACKNOWLEDGEMENT.points.map((point, index) => `  ${index + 1}. ${point}`),
+      `  ${ACKNOWLEDGEMENT.agreed}`,
+      '',
+    ] : []),
     `Signed copy: ${copyUrl}`,
     `All checklists: ${listUrl}`,
     '',

@@ -79,7 +79,9 @@ export async function createDevServices() {
 
   // Sign the last two, then put them in the state IT's actions would leave.
   const signAs = (code, values) => api.submit(code, {
-    values: { position: 'Analyst', formDate: new Date().toISOString().slice(0, 10), signature: DEMO_SIGNATURE, ...values },
+    values: {
+      position: 'Analyst', formDate: new Date().toISOString().slice(0, 10), acknowledged: true, signature: DEMO_SIGNATURE, ...values,
+    },
   });
   await signAs('DemoReopen', { department: 'IT', serialNumbers: 'Laptop 5CG9988' });
   await signAs('DemoEdited', { department: 'QA' });

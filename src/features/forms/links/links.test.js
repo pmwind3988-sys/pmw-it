@@ -189,6 +189,15 @@ describe('merging the employee\'s answers onto IT\'s preset', () => {
     const merged = mergeSubmission(link({ editable: ['serialNumbers'] }), { serialNumbers: 'SN-2' });
     expect(merged.serialNumbers).toBe('SN-2');
   });
+
+  it('takes the acknowledgement from the employee, never from the preset IT filled in', () => {
+    expect(mergeSubmission(link(), { acknowledged: true }).acknowledged).toBe(true);
+    expect(mergeSubmission(link(), {}).acknowledged).toBe(false);
+    const preTicked = link();
+    preTicked.preset = { ...preTicked.preset, acknowledged: true };
+    expect(mergeSubmission(preTicked, {}).acknowledged).toBe(false);
+    expect(cleanPreset({ acknowledged: true })).not.toHaveProperty('acknowledged');
+  });
 });
 
 describe('the link row', () => {

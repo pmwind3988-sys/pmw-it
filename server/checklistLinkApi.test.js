@@ -40,7 +40,9 @@ const setup = (overrides, fail) => {
 };
 
 const answer = (overrides = {}) => ({
-  values: { position: 'Engineer', employeeName: 'Somebody Else', signature, ...overrides },
+  values: {
+    position: 'Engineer', employeeName: 'Somebody Else', acknowledged: true, signature, ...overrides,
+  },
 });
 
 describe('opening a link', () => {
@@ -128,6 +130,22 @@ describe('submitting a link', () => {
     expect(status).toBe(409);
     expect(graph.checklists).toHaveLength(0);
     graph.updateLink = realUpdate;
+  });
+
+  it('refuses an IN checklist the employee has not agreed to, and saves nothing', async () => {
+    const { api, graph } = setup();
+    const { status, body } = await api.submit(CODE, answer({ acknowledged: false }));
+
+    expect(status).toBe(422);
+    expect(body.errors.acknowledged).toBeTruthy();
+    expect(graph.checklists).toHaveLength(0);
+  });
+
+  it('keeps the acknowledgement on the signed copy', async () => {
+    const { api } = setup();
+    await api.submit(CODE, answer());
+    const { body } = await api.get(CODE);
+    expect(body.values.acknowledged).toBe(true);
   });
 
   it('says what is missing and saves nothing', async () => {
@@ -219,7 +237,7 @@ describe('a reopened link', () => {
     const { api, graph, fields, first } = await reopened();
     const before = graph.files.size;
     const { status, body } = await api.submit(CODE, {
-      values: { position: 'Senior Engineer' },
+      values: { position: 'Senior Engineer', acknowledged: true },
       keepSignature: true,
     });
 
@@ -348,7 +366,7 @@ describe('a till receipt, signed end to end', () => {
     const extra = { employeeNo: 'E-1042', entity: 'PMW', department: 'ENG', position: 'Engineer' };
     const values = {};
     for (const field of opened.editable) if (field in extra) values[field] = extra[field];
-    return { values: { ...values, signature } };
+    return { values: { ...values, acknowledged: true, signature } };
   };
 
   const cases = [

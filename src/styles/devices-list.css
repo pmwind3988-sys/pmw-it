@@ -470,3 +470,14 @@
 /* --- A rough entry (from a masterlist, not a scan): an (i) by its name --- */
 .rough-mark { display: inline-flex; align-items: center; color: var(--it-ink-soft); cursor: help; flex: none; }
 .rough-mark:hover { color: var(--it-brand); }
+
+/* "Needs rescan" highlight: rows with no version 2 scan. Repeated on the
+   frozen cells, which paint their own opaque background. */
+.rg tbody tr.dt-rescan,
+.rg tbody tr.dt-rescan .dt-identity,
+.rg tbody tr.dt-rescan .dt-actions {
+  background: color-mix(in srgb, #f59e0b 16%, var(--surface, #fff));
+}
+.rg tbody tr.dt-rescan .dt-identity {
+  box-shadow: inset 3px 0 0 #f59e0b;
+}

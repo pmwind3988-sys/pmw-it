@@ -6,7 +6,7 @@ import Spinner from '../../../components/ui/Spinner';
 import Pager from '../../../components/ui/Pager';
 import { paginate } from '../../../components/ui/paginate';
 import {
-  Download, Search, X, Pencil, Check, AlertTriangle, Trash2, MoreHorizontal, BarChart3,
+  Download, Search, X, Pencil, Check, AlertTriangle, Trash2, MoreHorizontal, BarChart3, ScanLine,
 } from '../../../components/ui/Icons';
 import { formatMYT } from '../../../utils/malaysiaTime';
 import { formatScalar } from '../formatValue';
@@ -14,6 +14,7 @@ import ValueCell from './ValueCell';
 import RoughMark from './RoughMark';
 import GradeLadder from './GradeLadder';
 import { readShowGrades, writeShowGrades } from '../gradeToggle';
+import { needsRescan, readHighlightRescan, writeHighlightRescan } from '../rescanToggle';
 import FilterMenu from './FilterMenu';
 import ColumnMenu from './ColumnMenu';
 import { applyFilters, IN_FLEET, toCsv } from '../deviceFilters';
@@ -134,6 +135,10 @@ export default function DeviceTable({
   const [showGrades, setShowGrades] = useState(readShowGrades);
   const toggleGrades = () => {
     setShowGrades((on) => { writeShowGrades(!on); return !on; });
+  };
+  const [highlightRescan, setHighlightRescan] = useState(readHighlightRescan);
+  const toggleRescan = () => {
+    setHighlightRescan((on) => { writeHighlightRescan(!on); return !on; });
   };
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState({});
@@ -486,6 +491,18 @@ export default function DeviceTable({
         <Button
           variant="secondary"
           size="sm"
+          icon={ScanLine}
+          className={highlightRescan ? 'dl-toggle-on' : undefined}
+          aria-pressed={highlightRescan}
+          title="Highlight machines with no version 2 scan (no licences or software yet)"
+          onClick={toggleRescan}
+        >
+          Needs rescan: {highlightRescan ? `${rows.filter(needsRescan).length} highlighted` : 'off'}
+        </Button>
+
+        <Button
+          variant="secondary"
+          size="sm"
           icon={Download}
           disabled={rows.length === 0}
           onClick={() => download(
@@ -560,6 +577,7 @@ export default function DeviceTable({
                 const rowClass = [
                   editing ? 'dt-editing' : '',
                   ticked ? 'dt-selected' : '',
+                  highlightRescan && needsRescan(device) ? 'dt-rescan' : '',
                 ].filter(Boolean).join(' ');
 
                 return (

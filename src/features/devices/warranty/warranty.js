@@ -57,11 +57,15 @@ export function checkUrlOf(device) {
   return `https://pcsupport.lenovo.com/my/en/warrantylookup#/?serial=${s}`;
 }
 
-/** One entry, tidied: a name, an end day (epoch ms) and whether it is the main one. */
+const dayOrNull = (value) => (typeof value === 'number' && Number.isFinite(value) ? value : null);
+
+/** One entry, tidied: a name, an optional start day, an end day (epoch ms) and whether it is the main one. */
 export function cleanEntry(entry) {
   const name = String(entry?.name ?? '').trim();
-  const endsOn = typeof entry?.endsOn === 'number' && Number.isFinite(entry.endsOn) ? entry.endsOn : null;
-  return { name, endsOn, main: entry?.main === true };
+  const startsOn = dayOrNull(entry?.startsOn);
+  return {
+    name, ...(startsOn !== null ? { startsOn } : {}), endsOn: dayOrNull(entry?.endsOn), main: entry?.main === true,
+  };
 }
 
 /** Only entries with an end date count; a blank row on the form is nothing. */
@@ -102,6 +106,8 @@ export function daysLeft(entries, now = Date.now()) {
 }
 
 const dayText = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+/** "1 Mar 2023 – 28 Feb 2026" with a start, "28 Feb 2026" without. */
+const spanText = (e) => (e.startsOn ? `${dayText(e.startsOn)} – ${dayText(e.endsOn)}` : dayText(e.endsOn));
 
 /**
  * The fields the List reads, hung on each machine. `warranty` is the stored
@@ -115,8 +121,8 @@ export function withWarranty(device, record, now = Date.now()) {
     warranty: record ?? null,
     warrantyStatus: statusOf(entries, now),
     warrantyEnds: main?.endsOn ?? null,
-    warrantyMain: main ? `${main.name || 'Warranty'} · ${dayText(main.endsOn)}` : null,
-    warrantyOthers: othersOf(entries).map((e) => `${e.name || 'Warranty'} | ${dayText(e.endsOn)}`),
+    warrantyMain: main ? `${main.name || 'Warranty'} · ${spanText(main)}` : null,
+    warrantyOthers: othersOf(entries).map((e) => `${e.name || 'Warranty'} | ${spanText(e)}`),
   };
 }
 

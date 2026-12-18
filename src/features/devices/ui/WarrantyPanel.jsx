@@ -1,11 +1,12 @@
 import { useId, useState } from 'react';
 import { Card } from '../../../components/ui/Surfaces';
 import Button from '../../../components/ui/Button';
-import { Copy, Check, Trash2 } from '../../../components/ui/Icons';
+import { ClipboardList, Copy, Check, Trash2 } from '../../../components/ui/Icons';
 import { parseDay } from '../../forms/requestForm';
 import {
   WARRANTY_STATUS, checkUrlOf, cleanEntries, daysLeft, mainOf, serialOf, statusOf, vendorLabel, vendorOf,
 } from '../warranty/warranty';
+import { readPastedPage } from '../warranty/readPastedPage';
 
 const TONE = {
   [WARRANTY_STATUS.expired]: 'bad',
@@ -21,7 +22,8 @@ const toInput = (ms) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 const dayText = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-const blankRow = () => ({ name: '', day: '', main: false });
+const blankRow = () => ({ name: '', start: '', day: '', main: false });
+const rowOf = (e) => ({ name: e.name, start: toInput(e.startsOn), day: toInput(e.endsOn), main: e.main });
 
 /**
  * The machine's warranties. "Check at Dell / HP" opens the maker's page with
@@ -35,7 +37,7 @@ export default function WarrantyPanel({ device, onSave }) {
   const headingId = useId();
   const record = device.warranty;
   const [rows, setRows] = useState(() => {
-    const saved = (record?.entries ?? []).map((e) => ({ name: e.name, day: toInput(e.endsOn), main: e.main }));
+    const saved = (record?.entries ?? []).map(rowOf);
     return saved.length ? saved : [blankRow()];
   });
   const [note, setNote] = useState(record?.note ?? '');
@@ -47,11 +49,15 @@ export default function WarrantyPanel({ device, onSave }) {
   const serial = serialOf(device);
   const url = checkUrlOf(device);
 
-  const entries = rows.map((r) => ({ name: r.name, endsOn: parseDay(r.day), main: r.main }));
+  const entries = rows.map((r) => ({
+    name: r.name, startsOn: parseDay(r.start), endsOn: parseDay(r.day), main: r.main,
+  }));
   const status = statusOf(entries);
   const main = mainOf(entries);
   const days = daysLeft(entries);
-  const half = rows.some((r) => (r.name.trim() || r.day) && parseDay(r.day) === null);
+  const half = rows.some((r) => (r.name.trim() || r.day || r.start) && parseDay(r.day) === null);
+  // A start is optional, but one after its own end is a typo.
+  const backwards = entries.some((e) => e.startsOn !== null && e.endsOn !== null && e.startsOn > e.endsOn);
 
   const setRow = (index, patch) => setRows((list) => list.map((r, i) => {
     if (i === index) return { ...r, ...patch };
@@ -67,6 +73,38 @@ export default function WarrantyPanel({ device, onSave }) {
     } catch {
       // Clipboard refused; the serial is on screen to copy by hand.
     }
+  };
+
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasted, setPasted] = useState('');
+  const [pasteNote, setPasteNote] = useState(null);
+
+  const applyPaste = (text) => {
+    const found = readPastedPage(text);
+    if (found.length === 0) {
+      setPasteNote({ ok: false, text: 'No end dates found in that. On the maker\'s page press Ctrl+A then Ctrl+C to copy all of it, and try again.' });
+      setPasteOpen(true);
+      return;
+    }
+    setRows(found.map(rowOf));
+    setPasteNote({
+      ok: true,
+      text: `Filled in ${found.length} warrant${found.length === 1 ? 'y' : 'ies'} from the page. Check them, then press Save.`,
+    });
+    setPasteOpen(false);
+    setPasted('');
+  };
+
+  // Reads the clipboard straight away where the browser allows it; otherwise a box to paste into.
+  const pasteFromPage = async () => {
+    setPasteNote(null);
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text.trim()) { applyPaste(text); return; }
+    } catch {
+      // Clipboard reading refused or unsupported: fall through to the box.
+    }
+    setPasteOpen(true);
   };
 
   const save = async () => {
@@ -119,14 +157,42 @@ export default function WarrantyPanel({ device, onSave }) {
             {copied ? <Check size={14} /> : <Copy size={14} />}
           </button>
         )}
+        <Button variant="subtle" icon={ClipboardList} onClick={pasteFromPage}>Paste from page</Button>
       </div>
       <p className="wp-hint">
-        Type in what the maker&apos;s page says. Pick the main warranty; the device list sorts and flags on that one.
+        On the maker&apos;s page press Ctrl+A, then Ctrl+C, and come back to press Paste from page: the names and
+        end dates are read for you, here in your browser. Or type them in. The device list sorts and flags on the
+        main warranty.
       </p>
+
+      {pasteOpen && (
+        <div className="wp-paste">
+          <label>
+            Paste the maker&apos;s page here (Ctrl+V)
+            <textarea
+              rows={4}
+              value={pasted}
+              autoFocus
+              onChange={(e) => setPasted(e.target.value)}
+              onPaste={(e) => {
+                const text = e.clipboardData.getData('text');
+                if (text.trim()) { e.preventDefault(); applyPaste(text); }
+              }}
+            />
+          </label>
+          <div className="wp-paste-actions">
+            <Button variant="ghost" onClick={() => { setPasteOpen(false); setPasted(''); }}>Cancel</Button>
+            <Button disabled={!pasted.trim()} onClick={() => applyPaste(pasted)}>Read it</Button>
+          </div>
+        </div>
+      )}
+      {pasteNote && (
+        <p className={pasteNote.ok ? 'wp-paste-ok' : 'wp-error'} role="status">{pasteNote.text}</p>
+      )}
 
       <table className="wp-rows">
         <thead>
-          <tr><th>Main</th><th>Warranty (as the maker names it)</th><th>Ends</th><th aria-label="Remove" /></tr>
+          <tr><th>Main</th><th>Warranty (as the maker names it)</th><th>Starts (optional)</th><th>Ends</th><th aria-label="Remove" /></tr>
         </thead>
         <tbody>
           {rows.map((row, index) => (
@@ -148,6 +214,14 @@ export default function WarrantyPanel({ device, onSave }) {
                   placeholder="e.g. ProSupport, Base warranty"
                   aria-label="Warranty name"
                   onChange={(e) => setRow(index, { name: e.target.value })}
+                />
+              </td>
+              <td>
+                <input
+                  type="date"
+                  value={row.start}
+                  aria-label="Warranty start date (optional)"
+                  onChange={(e) => setRow(index, { start: e.target.value })}
                 />
               </td>
               <td>
@@ -183,10 +257,11 @@ export default function WarrantyPanel({ device, onSave }) {
       </label>
 
       {half && <p className="wp-error">Every warranty needs an end date before it can be saved.</p>}
+      {backwards && <p className="wp-error">A warranty starts after it ends. Check the dates.</p>}
       {error && <p className="wp-error">{error}</p>}
 
       <div className="wp-actions">
-        <Button loading={saving} disabled={half || device.id == null} onClick={save}>Save warranty</Button>
+        <Button loading={saving} disabled={half || backwards || device.id == null} onClick={save}>Save warranty</Button>
       </div>
     </Card>
   );

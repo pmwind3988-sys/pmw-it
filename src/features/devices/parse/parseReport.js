@@ -1,4 +1,5 @@
 import { KNOWN_LABELS, matchLabel } from './labels.js';
+import { isAuditReport, auditToReport } from './auditReport.js';
 
 /** Lines the scan writes as decoration. They are not values. */
 const SEPARATOR = /^=+$/;
@@ -35,6 +36,8 @@ function normaliseText(text) {
 }
 
 export function parseReport(text) {
+  // The IT ASSET AUDIT REPORT layout is rewritten into this one first.
+  if (isAuditReport(String(text ?? ''))) text = auditToReport(cutAtNul(text));
   const fields = Object.fromEntries(KNOWN_LABELS.map((label) => [label, []]));
   const unknownLabels = [];
   const warnings = [];

@@ -1,0 +1,189 @@
+﻿
+======================================================================
+  IT ASSET AUDIT REPORT
+  Generated : 01/10/2026 14:48:32
+======================================================================
+
+======================================================================
+  [1] COMPUTER IDENTITY
+======================================================================
+Computer Name:                   PMWL039
+Asset Type:                      Laptop / Notebook
+Manufacturer:                    Dell Inc.
+Model Name:                      Precision 3490
+Product Number:                  0CB3
+Part Number:                     0JTMW8
+Serial Number:                   F4Q29K4
+
+======================================================================
+  [2] USER ACCOUNTS ON THIS DEVICE
+======================================================================
+Username                  Enabled    Last Logon             Pwd Required
+----------------------------------------------------------------------
+Admin                     False      Never / N/A            False
+Administrator             False      12/04/2026 04:31       True
+Staff User                True       01/10/2026 14:35       True
+DefaultAccount            False      Never / N/A            False
+Guest                     False      Never / N/A            False
+pmw-localuser             True       01/10/2026 14:48       True
+scan                      True       Never / N/A            True
+Smart Agility             False      30/09/2026 16:01       False
+WDAGUtilityAccount        False      Never / N/A            True
+
+======================================================================
+  [3] WINDOWS VERSION & LICENSE
+======================================================================
+OS Name:                         Microsoft Windows 11 Pro
+Build Number:                    26200
+Version:                         10.0.26200
+Architecture:                    64-bit
+Install Date:                    18/05/2026
+License Product:                 N/A (Check manually)
+
+======================================================================
+  [4] PROCESSOR
+======================================================================
+Name:                            Intel(R) Core(TM) Ultra 5 125U
+Manufacturer:                    GenuineIntel
+Description:                     Intel64 Family 6 Model 170 Stepping 4
+Max Clock Speed:                 1.3 GHz
+Physical Cores:                  12
+Logical Processors:              14
+Socket:                          U3E1
+L2 Cache:                        10240 KB
+L3 Cache:                        12288 KB
+
+======================================================================
+  [5] STORAGE DEVICES (INTERNAL)
+======================================================================
+ID    Model                                  Size (GB)    Storage Type
+----------------------------------------------------------------------
+0     PVC10 SED SK hynix 512GB               476.9        M.2 NVMe SSD
+
+======================================================================
+  [6] EXTERNAL / REMOVABLE STORAGE
+======================================================================
+Model                                  Size (GB)    Bus Type
+----------------------------------------------------------------------
+WDC WD10 JPVX-60JC3T1                  931.5        USB
+
+======================================================================
+  [7] RAM / MEMORY
+======================================================================
+Total RAM Installed:             15.46 GB
+Total RAM Slots:                 2
+RAM Type:                        DDR5
+
+Slot     Part Number / Model          Size(GB)   Speed(MHz)   Manufacturer
+----------------------------------------------------------------------
+1        MTC8C1084S1SC56BH1 KC        16         5600         802C0000802C
+2        Empty Slot                   -          -            -
+
+======================================================================
+  [8] GRAPHICS / VIDEO CARDS
+======================================================================
+  [GPU 1 - INTEGRATED]
+  Name:                          Intel(R) Graphics
+  Video Processor:               Intel(R) Graphics Family
+  Driver Version:                32.0.101.8860
+  Driver Date:                   25/6/2026 8:00:00 AM
+  VRAM (Accurate):               2 GB (WMI - may be capped at 4GB)
+  Current Res:                   1920 x 1080
+  Refresh Rate:                  60 Hz
+
+======================================================================
+  [9] MONITORS
+======================================================================
+  [Monitor 1 - PRIMARY]
+  Display Name:                  Unknown Monitor
+  Manufacturer:                  BOE
+  Serial Number:                 0
+
+======================================================================
+  [10] WINDOWS CREDENTIAL MANAGER
+======================================================================
+
+======================================================================
+  [11] NETWORK / IP ADDRESS
+======================================================================
+Adapter:                         Wi-Fi
+Connection Type:                 Wi-Fi (Wireless)
+IP Address:                      192.168.1.185
+MAC Address:                     EC-ED-04-AF-01-81
+Link Speed:                      919 Mbps
+
+======================================================================
+  [12] ANTIVIRUS / SECURITY SOFTWARE
+======================================================================
+AV Product:                      Windows Defender
+Status:                          Inactive / Outdated
+
+Norton 360:                      NOT INSTALLED
+
+======================================================================
+  [13] INSTALLED SOFTWARE
+======================================================================
+  Total applications found: 54
+
+Application Name                              Version            Publisher                      Install Date Size (MB)
+----------------------------------------------------------------------
+AnyDesk                                       ad 9.8.0           AnyDesk Software GmbH          -            2
+Copilot                                       154.0.4258.37      Microsoft Corporation          30/09/2026   2705.9
+Cyber Protect                                 26.6.42608         Acronis                        30/06/2026   2552.4
+Dell AppCore                                  6.3.5.0            Dell                           30/09/2026   58.6
+Dell Command | Update for Windows Universal   5.7.2              Dell Inc.                      30/09/2026   2.3
+Dell Core Services                            1.15.18.0          Dell, Inc.                     30/09/2026   213.6
+Dell Optimizer                                6.3.5.0            Dell Technologies Inc.         -            -
+Dell SupportAssist                            5.2.1.2141         Dell Inc.                      30/09/2026   924.9
+Dell SupportAssist OS Recovery Plugin for...  5.5.16.3           Dell Inc.                      -            71.5
+Dell SupportAssist Remediation                5.5.16.3           Dell Inc.                      30/09/2026   65.5
+Dell Trusted Device                           8.1.359.0          Dell Technologies, Inc.        30/09/2026   50
+Dell UserSubAgent                             6.3.5.0            Dell                           30/09/2026   41.7
+Dell/Alienware Purchased Apps                 3.12.0.0           Dell Technologies, Inc.        30/09/2026   86.5
+Google Chrome                                 154.0.8037.93      Google LLC                     30/09/2026   503.4
+Intel(R) Graphics Software & Drivers          1.0.1254.0         Intel(R) Corporation           -            -
+Microsoft .NET Host - 10.0.11 (x64)           80.44.56884        Microsoft Corporation          30/09/2026   0.5
+Microsoft .NET Host - 6.0.35 (x64)            48.140.21458       Microsoft Corporation          11/04/2026   0.4
+Microsoft .NET Host - 8.0.25 (x64)            64.100.48707       Microsoft Corporation          15/06/2026   0.2
+Microsoft .NET Host - 9.0.7 (x64)             72.28.35968        Microsoft Corporation          18/05/2026   0.5
+Microsoft .NET Host FX Resolver - 10.0.11...  80.44.56884        Microsoft Corporation          30/09/2026   0.3
+Microsoft .NET Host FX Resolver - 6.0.35 ...  48.140.21458       Microsoft Corporation          11/04/2026   0.3
+Microsoft .NET Host FX Resolver - 8.0.25 ...  64.100.48707       Microsoft Corporation          15/06/2026   0.3
+Microsoft .NET Host FX Resolver - 9.0.7 (...  72.28.35968        Microsoft Corporation          18/05/2026   0.3
+Microsoft .NET Runtime - 10.0.11 (x64)        80.44.56884        Microsoft Corporation          30/09/2026   76.4
+Microsoft .NET Runtime - 6.0.35 (x64)         48.140.21458       Microsoft Corporation          11/04/2026   68.5
+Microsoft .NET Runtime - 8.0.25 (x64)         64.100.48707       Microsoft Corporation          15/06/2026   70.2
+Microsoft .NET Runtime - 9.0.7 (x64)          72.28.35968        Microsoft Corporation          18/05/2026   74.1
+Microsoft 365 - en-us                         16.0.20430.20118   Microsoft Corporation          -            -
+Microsoft 365 Apps for business - en-us       16.0.20430.20118   Microsoft Corporation          -            -
+Microsoft ASP.NET Core 8.0.21 - Shared Fr...  8.0.21.25475       Microsoft Corporation          -            37
+Microsoft ASP.NET Core 8.0.21 Shared Fram...  8.0.21.25475       Microsoft Corporation          11/04/2026   27.4
+Microsoft ASP.NET Core Runtime - 10.0.9 (...  10.0.9.36120       Microsoft Corporation          30/09/2026   49.6
+Microsoft Edge                                154.0.4258.48      Microsoft Corporation          01/10/2026   2111.5
+Microsoft Edge WebView2 Runtime               154.0.4258.37      Microsoft Corporation          30/09/2026   2035.4
+Microsoft OneDrive                            26.168.0830.0006   Microsoft Corporation          -            557
+Microsoft OneNote - en-us                     16.0.20430.20118   Microsoft Corporation          -            -
+Microsoft Teams Meeting Add-in for Micros...  1.26.21803         Microsoft                      30/09/2026   34
+Microsoft Visual C++ 2022 X64 Additional ...  14.50.35719        Microsoft Corporation          30/09/2026   11.6
+Microsoft Visual C++ 2022 X64 Minimum Run...  14.50.35719        Microsoft Corporation          30/09/2026   2.3
+Microsoft Visual C++ 2022 X86 Additional ...  14.50.35719        Microsoft Corporation          30/09/2026   10.1
+Microsoft Visual C++ 2022 X86 Minimum Run...  14.50.35719        Microsoft Corporation          30/09/2026   2
+Microsoft Visual C++ v14 Redistributable ...  14.50.35719.0      Microsoft Corporation          -            20.7
+Microsoft Visual C++ v14 Redistributable ...  14.50.35719.0      Microsoft Corporation          -            18.2
+Microsoft Windows Application Compatibili...  -                  -                              -            -
+Microsoft Windows Desktop Runtime - 10.0....  80.44.56884        Microsoft Corporation          30/09/2026   94.7
+Microsoft Windows Desktop Runtime - 6.0.3...  6.0.35.34113       Microsoft Corporation          -            211.6
+Microsoft Windows Desktop Runtime - 8.0.2...  8.0.25.35812       Microsoft Corporation          -            216.8
+Microsoft Windows Desktop Runtime - 9.0.7...  72.28.35985        Microsoft Corporation          18/05/2026   94.7
+Microsoft Windows Desktop Runtime 10.0.11...  10.0.11.50000      Microsoft Corporation          30/09/2026   286.8
+Office 16 Click-to-Run Extensibility Comp...  16.0.20430.20092   Microsoft Corporation          30/09/2026   31.4
+PDFgear 2.1.20                                2.1.20             PDFgear                        30/09/2026   393.9
+Realtek Audio Driver                          6.0.9954.2         Realtek Semiconductor Corp.    30/09/2026   439.9
+UltraViewer version 6.6.124                   6.6.124            DucFabulous                    30/06/2026   11.8
+Windows Subsystem for Linux                   2.5.10.0           Microsoft Corporation          11/04/2026   838.3
+
+======================================================================
+  END OF REPORT
+  Generated on Thursday, 01 October 2026, 14:48:32
+======================================================================
+

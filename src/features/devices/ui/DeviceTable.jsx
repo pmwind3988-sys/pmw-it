@@ -587,7 +587,7 @@ export default function DeviceTable({
                 return (
                   <Fragment key={rowKey}>
                     <tr className={rowClass || undefined}>
-                      <td className="dt-identity">
+                      <td className={`dt-identity${menuOpenHere ? ' dt-menu-open' : ''}`}>
                         <div className="dt-name">
                           {canRemove && (
                           <input

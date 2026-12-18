@@ -371,6 +371,8 @@
 }
 .dtf-sub:first-child { margin-top: 0; }
 .dt-menu.dt-menu-up { top: auto; bottom: calc(100% + 4px); }
+/* Every frozen name cell is its own layer, so later rows would paint over an open menu: lift its row's cell. */
+.dt-frozen td.dt-identity.dt-menu-open { z-index: 4; }
 
 /* Columns: start from a set, then tick any column on or off. Sits at the right of the bar, so it opens leftward. */
 .dcm-trigger {

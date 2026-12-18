@@ -1,4 +1,6 @@
-import { CHECKLIST_ITEMS, REQUESTABLE_ITEMS, fieldsFor } from '../checklistForm.js';
+import {
+  REQUESTABLE_ITEMS, cleanItemName, fieldsFor, listedName, orderChecked,
+} from '../checklistForm.js';
 import { entityChoices, departmentChoices, departmentFits } from '../formOptions.js';
 import { parseFormDate } from '../toChecklistItem.js';
 import { LINK_STATUS } from './linkSchema.js';
@@ -76,12 +78,14 @@ export function linkState(link, now = Date.now()) {
 
 function cleanItems(rows) {
   return (Array.isArray(rows) ? rows : [])
-    .filter((row) => REQUESTABLE_ITEMS.includes(row?.item))
+    // Any named item: the list is what the form offers, not a limit (a Wi-Fi adapter).
+    .filter((row) => cleanItemName(row?.item))
     .slice(0, MAX_ITEM_LINES)
     .map((row) => {
       const quantity = Math.floor(Number(row.quantity));
+      const name = cleanItemName(row.item);
       return {
-        item: row.item,
+        item: listedName(name, REQUESTABLE_ITEMS) ?? name,
         quantity: Number.isFinite(quantity) ? Math.min(999, Math.max(1, quantity)) : 1,
       };
     });
@@ -121,7 +125,7 @@ export function cleanSubmission(values = {}, options = null) {
     entity,
     department: cleanDepartment(options, entity, values.department),
     formDate: parseFormDate(day) === null ? '' : day,
-    checkedItems: CHECKLIST_ITEMS.filter((item) => checked.includes(item)),
+    checkedItems: orderChecked(checked),
     items: cleanItems(values.items),
     serialNumbers: text(values.serialNumbers, LONG),
     otherRemarks: text(values.otherRemarks, LONG),

@@ -100,6 +100,29 @@ describe('submitting a link', () => {
     expect(JSON.parse(link.Submitted).signature).toBeUndefined();
   });
 
+  it('signs a request for something the form does not list, and an IN with an item added by name', async () => {
+    const request = toLinkItem({
+      code: CODE,
+      formMode: INDIVIDUAL,
+      preset: {
+        employeeName: 'Amir Hakim', employeeNo: 'E-1042', position: 'Engineer', entity: 'PMW',
+        department: 'Engineering', formDate: '2026-10-05', items: [],
+      },
+      editable: ['items'],
+      expiresOn: new Date(NOW + 3 * DAY).toISOString(),
+    }, { createdByName: 'IT Desk', createdByEmail: 'it@pmw.test' });
+    const graph = createFakeGraph({ links: [request] });
+    const api = createLinkApi({ graph, now: () => NOW, log: { error: vi.fn(), warn: vi.fn() } });
+    const signed = await api.submit(CODE, { values: { items: [{ item: 'Wi-Fi adapter', quantity: 1 }], acknowledged: true, signature } });
+    expect(signed.status).toBe(200);
+    expect(graph.checklists[0].fields.RequestedItems).toBe('Wi-Fi adapter x 1');
+
+    const { api: inApi, graph: inGraph } = setup({ Editable: JSON.stringify(['checkedItems']) });
+    const ticked = await inApi.submit(CODE, answer({ checkedItems: ['Laptop', 'Wi-Fi adapter'] }));
+    expect(ticked.status).toBe(200);
+    expect(inGraph.checklists[0].fields.AssetMatrix).toBe('Laptop\nWi-Fi adapter');
+  });
+
   it('then shows the signed copy, with its signature, on the same link', async () => {
     const { api } = setup();
     await api.submit(CODE, answer());
@@ -405,13 +428,13 @@ describe('a till receipt, signed end to end', () => {
     });
   }
 
-  it('lets the employee name an item when nothing handed out fits a request line', async () => {
+  it('lists a handed-out dock on the request under its own name', async () => {
     const graph = createFakeGraph({
       links: [tillLink(INDIVIDUAL, [{ category: 'Dock', name: 'Dell WD19', serial: '', qty: 1 }], { kind: 'issue', ids: [7] })],
       handovers: { 7: {} },
     });
     const api = createLinkApi({ graph, now: () => NOW, log: { error: vi.fn(), warn: vi.fn() } });
     const opened = await api.get(CODE);
-    expect(opened.body.editable).toContain('items');
+    expect(opened.body.values.items).toEqual([{ item: 'Dock (Dell WD19)', quantity: 1 }]);
   });
 });

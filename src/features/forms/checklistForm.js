@@ -75,6 +75,37 @@ export const REQUESTABLE_ITEMS = [
   'Locker Key',
 ];
 
+/**
+ * Anything else can be named too -- a Wi-Fi adapter, a docking station. The
+ * lists above are the boxes the form offers; they are not a limit on what can
+ * be handed over, and a handover of something unlisted must still be signable.
+ */
+export const MAX_ITEM_NAME = 80;
+export const MAX_OTHER_ITEMS = 10;
+
+export const cleanItemName = (value) =>
+  String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_ITEM_NAME);
+
+const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
+
+/** A listed item named the way the list spells it, or null for one of the employee's own. */
+export const listedName = (name, list = CHECKLIST_ITEMS) => list.find((item) => sameName(item, name)) ?? null;
+
+/**
+ * The ticked items of an IN/OUT checklist, tidied: the listed ones in the
+ * form's order, then up to MAX_OTHER_ITEMS others as typed, with no repeats.
+ */
+export function orderChecked(values) {
+  const names = (Array.isArray(values) ? values : []).map(cleanItemName).filter(Boolean);
+  const known = CHECKLIST_ITEMS.filter((item) => names.some((name) => sameName(name, item)));
+  const others = [];
+  for (const name of names) {
+    if (listedName(name) || others.some((other) => sameName(other, name))) continue;
+    if (others.length < MAX_OTHER_ITEMS) others.push(name);
+  }
+  return [...known, ...others];
+}
+
 export const modeLabel = (value) =>
   FORM_MODES.find((mode) => mode.value === value)?.label ?? value ?? '';
 

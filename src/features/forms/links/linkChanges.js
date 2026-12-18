@@ -1,7 +1,7 @@
 import { LINK_STATUS } from './linkSchema.js';
 import { linkState, cleanPreset, editableFields, isBlankValue } from './linkRules.js';
 import {
-  fieldsFor, FORM_MODES, IN, OUT, INDIVIDUAL, CHECKLIST_ITEMS, isRequest, modeLabel,
+  fieldsFor, FORM_MODES, IN, OUT, INDIVIDUAL, isRequest, modeLabel, orderChecked,
 } from '../checklistForm.js';
 import { validateChecklist } from '../validate.js';
 import { toChecklistItem } from '../toChecklistItem.js';
@@ -147,9 +147,10 @@ const itemLine = (row) => `${row.item}${Number(row.quantity) > 1 ? ` x${row.quan
 /**
  * The pre-filled values carried from one form type to another. Everything
  * but the items is shared. IN and OUT tick a list where a request names items
- * and quantities, so ticks become one of each, and a requested item the
- * checklist has no box for (a desktop, a cable) is kept as a line in Other
- * remarks rather than dropped. "Employee can edit" on the items follows them.
+ * and quantities, so ticks become one of each, and every requested item
+ * becomes a tick -- one with no box of its own (a desktop, a Wi-Fi adapter)
+ * is ticked under its own name. A quantity above one has no place on a tick,
+ * so that line is also kept in Other remarks. "Employee can edit" on the items follows them.
  */
 export function switchFormMode(values, editable, toMode) {
   const fromRequest = isRequest(values.formMode);
@@ -165,8 +166,10 @@ export function switchFormMode(values, editable, toMode) {
     open = open.map((field) => (field === 'checkedItems' ? 'items' : field));
   } else if (fromRequest && !toRequest) {
     const rows = (values.items ?? []).filter((row) => String(row?.item ?? '').trim());
-    next.checkedItems = [...new Set(rows.map((row) => row.item).filter((item) => CHECKLIST_ITEMS.includes(item)))];
-    const homeless = rows.filter((row) => !CHECKLIST_ITEMS.includes(row.item)).map(itemLine);
+    // Every item keeps a tick, the checklist's own or one of its own name; only
+    // a quantity above one has nowhere to go, so that line also goes to remarks.
+    next.checkedItems = orderChecked(rows.map((row) => row.item));
+    const homeless = rows.filter((row) => Number(row.quantity) > 1).map(itemLine);
     if (homeless.length) {
       next.otherRemarks = [values.otherRemarks, ...homeless].filter((line) => String(line ?? '').trim()).join('\n');
       moved.push(...homeless);

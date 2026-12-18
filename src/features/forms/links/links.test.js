@@ -126,15 +126,26 @@ describe('the state of a link', () => {
 });
 
 describe('cleaning what the browser sent', () => {
-  it('drops options the form never offered', () => {
+  it('drops an entity the form never offered', () => {
+    expect(cleanSubmission({ entity: 'NOPE' }).entity).toBe('');
+  });
+
+  it('keeps items the lists do not offer, named by the employee', () => {
     const clean = cleanSubmission({
-      entity: 'NOPE',
-      checkedItems: ['Laptop', 'Rocket'],
-      items: [{ item: 'Mouse', quantity: '2' }, { item: 'Tank', quantity: 1 }],
+      checkedItems: ['wifi adapter', 'laptop', '  Wi-Fi   Adapter ', 'WIFI ADAPTER', ''],
+      items: [{ item: 'mouse', quantity: '2' }, { item: '  USB Wi-Fi adapter ', quantity: 1 }, { item: '   ', quantity: 3 }],
     });
-    expect(clean.entity).toBe('');
-    expect(clean.checkedItems).toEqual(['Laptop']);
-    expect(clean.items).toEqual([{ item: 'Mouse', quantity: 2 }]);
+    // Listed ones in the form's order and spelling, then the others, no repeats.
+    expect(clean.checkedItems).toEqual(['Laptop', 'wifi adapter', 'Wi-Fi Adapter']);
+    expect(clean.items).toEqual([{ item: 'Mouse', quantity: 2 }, { item: 'USB Wi-Fi adapter', quantity: 1 }]);
+  });
+
+  it('bounds the names and number of other items', () => {
+    const clean = cleanSubmission({
+      checkedItems: [...Array.from({ length: 15 }, (_, i) => `Thing ${i}`), 'z'.repeat(300)],
+    });
+    expect(clean.checkedItems).toHaveLength(10);
+    expect(cleanSubmission({ checkedItems: ['z'.repeat(300)] }).checkedItems[0]).toHaveLength(80);
   });
 
   it('bounds quantities and lengths', () => {

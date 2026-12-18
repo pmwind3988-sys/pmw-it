@@ -124,6 +124,7 @@ pmw-it/
 | The form controls themselves | `src/components/form/` |
 | What the checklist writes to SharePoint | `src/features/forms/toChecklistItem.js` |
 | The "Employee acknowledgement" on IN / INDIVIDUAL REQUEST (wording, the required tick, where it prints) | `ACKNOWLEDGEMENT` / `needsAcknowledgement` in `src/features/forms/checklistForm.js`, `validate.js`, `components/checklist/ChecklistAcknowledgement.jsx`, `ChecklistRecord.jsx`, `server/checklistEmail.js` |
+| Items the checklist does not list (a Wi-Fi adapter): named by hand on IN/OUT ("Add item") or as "Other (type it)" on a request, kept by the server (cleaned, max 80 chars, 10 others) | `cleanItemName` / `orderChecked` / `listedName` in `src/features/forms/checklistForm.js`, `components/checklist/ItemChoices.jsx`, `cleanSubmission` in `links/linkRules.js` |
 | What an employee may change on a shared link, and what the server believes | `src/features/forms/links/linkRules.js` |
 | The link code | `src/features/forms/links/linkCode.js` |
 | The shared-link list's columns | `src/features/forms/links/linkSchema.js` |
@@ -772,7 +773,9 @@ link's values: name and directory title (title left editable), categories
 ticked or listed where the checklist has a place (`checklistItemFor`: Laptop,
 Mouse, Monitor, Keyboard; Phone → Phone & Simcard; Desktop and HDMI/VGA cables
 on a request only), every serial one line each in the serial box, and anything
-with no place in Other remarks. Employee no., entity and department stay blank
+with no box listed under its own name ("Docking Station (Dell WD19S)"), ticked
+on IN/OUT or as a request line -- never in remarks, or a request of only a
+Wi-Fi adapter would have no item to sign for. Employee no., entity and department stay blank
 so the employee fills them. The link carries `handovers: { kind, ids }` (column
 `Handovers`), from `commitHandover().handoverIds` / `commitReturn().returnedIds`,
 and when the employee signs, the SERVER (`attachToHandovers` in

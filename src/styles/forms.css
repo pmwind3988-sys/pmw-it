@@ -1062,3 +1062,9 @@
   .cl-email-add { flex-wrap: wrap; }
   .cl-email-add .ui-btn { flex: 1 1 100%; }
 }
+
+/* Items the checklist does not list (components/checklist/ItemChoices.jsx). */
+.ff-items-other { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ff-other-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ff-other-add .ff-input { flex: 1 1 220px; min-width: 0; }
+.ff-itemrow .ff-input:not(.ff-select) { flex: 1 1 180px; min-width: 0; }

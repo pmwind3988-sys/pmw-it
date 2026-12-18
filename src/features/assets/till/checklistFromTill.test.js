@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { IN, OUT, INDIVIDUAL } from '../../forms/checklistForm.js';
 import { cleanPreset } from '../../forms/links/linkRules.js';
+import { validateChecklist } from '../../forms/validate.js';
 import { checklistFromTill, checklistItemFor } from './checklistFromTill.js';
 
 const ROWS = [
@@ -24,19 +25,19 @@ describe('checklistItemFor', () => {
 });
 
 describe('checklistFromTill', () => {
-  it('ticks the boxes, writes every serial, and keeps the rest in remarks (IN)', () => {
+  it('ticks the boxes, names what has no box, and writes every serial (IN)', () => {
     const values = checklistFromTill({ formMode: IN, person: PERSON, rows: ROWS, date: '2026-10-07' });
     expect(values).toMatchObject({
       formMode: IN, employeeName: 'Aisyah Rahman', position: 'Finance Executive', formDate: '2026-10-07',
       employeeNo: '', entity: '', department: '',
-      checkedItems: ['Laptop', 'Mouse', 'Phone & Simcard'],
+      checkedItems: ['Laptop', 'Mouse', 'Phone & Simcard', 'Cable (HDMI cable 1.8 m)', 'Docking Station (Dell WD19S)'],
+      otherRemarks: '',
     });
     expect(values.serialNumbers.split('\n')).toEqual([
       'Laptop · Dell Latitude 5450 · S/N 5CG4211XR2',
       'Phone · Samsung Galaxy A52 · S/N R58R12ABCDE',
       'Docking Station · Dell WD19S · S/N WD19S0042',
     ]);
-    expect(values.otherRemarks).toBe('Also handed over:\nHDMI cable 1.8 m\nDell WD19S · S/N WD19S0042');
   });
 
   it('lists item × quantity for an individual request', () => {
@@ -46,14 +47,21 @@ describe('checklistFromTill', () => {
       { item: 'Mouse', quantity: 2 },
       { item: 'Phone & Simcard', quantity: 1 },
       { item: 'HDMI Cable', quantity: 1 },
+      { item: 'Docking Station (Dell WD19S)', quantity: 1 },
     ]);
-    expect(values.otherRemarks).toBe('Also handed over:\nDell WD19S · S/N WD19S0042');
   });
 
-  it('says "returned" on an OUT checklist', () => {
+  it('a request of only a Wi-Fi adapter still has an item to sign for', () => {
+    const values = checklistFromTill({
+      formMode: INDIVIDUAL, person: PERSON, rows: [{ category: 'Wifi Adapter', name: 'TP-Link Archer T2U', serial: '', qty: 1 }],
+    });
+    expect(values.items).toEqual([{ item: 'Wifi Adapter (TP-Link Archer T2U)', quantity: 1 }]);
+    expect(validateChecklist({ ...values, acknowledged: true, signature: 'x', employeeNo: '1', entity: 'PMW', department: 'IT' }).items).toBeUndefined();
+  });
+
+  it('names a returned dock on an OUT checklist', () => {
     const values = checklistFromTill({ formMode: OUT, person: PERSON, rows: [ROWS[4]] });
-    expect(values.otherRemarks.startsWith('Also returned:')).toBe(true);
-    expect(values.checkedItems).toEqual([]);
+    expect(values.checkedItems).toEqual(['Docking Station (Dell WD19S)']);
   });
 
   it('survives the link’s own clean-up unchanged', () => {

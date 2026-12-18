@@ -200,7 +200,7 @@ describe('the new link columns', () => {
 });
 
 describe('switching the form type of a waiting link', () => {
-  it('turns a request into IN, ticking what IN has a box for and keeping the rest in remarks', () => {
+  it('turns a request into IN, ticking every item and keeping a quantity above one in remarks', () => {
     const { values, editable, moved } = switchFormMode({
       formMode: INDIVIDUAL,
       employeeName: 'Amir',
@@ -209,7 +209,7 @@ describe('switching the form type of a waiting link', () => {
     }, ['items', 'employeeName'], IN);
     expect(values.formMode).toBe(IN);
     expect(values.employeeName).toBe('Amir');
-    expect(values.checkedItems).toEqual(['Laptop']);
+    expect(values.checkedItems).toEqual(['Laptop', 'HDMI Cable']);
     expect(values.otherRemarks).toBe('Desk 4\nHDMI Cable x2');
     expect(moved).toEqual(['HDMI Cable x2']);
     expect(editable).toEqual(['checkedItems', 'employeeName']);

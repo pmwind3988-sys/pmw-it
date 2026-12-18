@@ -41,11 +41,12 @@ describe('the IT Stash at the till', () => {
     expect(values.serialNumbers).toBe('Laptop · Dell Latitude 5420 (PMW-LT-02) · S/N ABC123');
   });
 
-  it('puts a machine of unknown type in the remarks rather than dropping it', () => {
+  it('names a machine of unknown type on the checklist rather than dropping it', () => {
     const row = machineRow({ computerName: 'X1', deviceType: 'Unknown', serialNumber: 'S1' });
     expect(row.category).toBe('Computer');
     const values = checklistFromTill({ formMode: IN, rows: [row] });
-    expect(values.otherRemarks).toContain('X1 · S/N S1');
+    expect(values.checkedItems).toEqual(['Computer (X1)']);
+    expect(values.serialNumbers).toContain('S/N S1');
     expect(machineTitle({})).toBe('Machine');
   });
 });

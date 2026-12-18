@@ -1,5 +1,5 @@
 import {
-  INDIVIDUAL, OUT, CHECKLIST_ITEMS, REQUESTABLE_ITEMS, emptyChecklist, todayValue,
+  INDIVIDUAL, CHECKLIST_ITEMS, REQUESTABLE_ITEMS, emptyChecklist, todayValue, cleanItemName, orderChecked,
 } from '../../forms/checklistForm.js';
 
 /**
@@ -36,6 +36,13 @@ export function checklistItemFor(row, formMode) {
 
 const plural = (n) => (n > 1 ? ` × ${n}` : '');
 
+/** "Docking Station (Dell WD19S)": the till's type, then the model when it says more. */
+function otherItemName(row, name) {
+  const category = String(row?.category ?? '').trim();
+  if (!category || category.toLowerCase() === name.toLowerCase()) return cleanItemName(name);
+  return cleanItemName(`${category} (${name})`);
+}
+
 /**
  * `rows`: [{ category, name, serial, qty }] — what the till handed out or took
  * back. `person`: { name, title }. Returns checklist values, ready for
@@ -51,8 +58,8 @@ export function checklistFromTill({ formMode, person = {}, rows = [], date = tod
   };
 
   const ticked = new Set();
+  const others = [];
   const requested = new Map();
-  const remarks = [];
   const serials = [];
 
   for (const row of rows) {
@@ -63,8 +70,14 @@ export function checklistFromTill({ formMode, person = {}, rows = [], date = tod
 
     if (serial) serials.push(`${row.category || 'Item'} · ${name} · S/N ${serial}`);
 
-    if (!item) {
-      remarks.push(`${name}${plural(qty)}${serial ? ` · S/N ${serial}` : ''}`);
+    // Something the checklist has no box for (a Wi-Fi adapter, a dock) is
+    // listed under its own name, so the checklist still names it and a request
+    // of only that still has an item to sign for.
+    const own = item ? null : otherItemName(row, name);
+    if (own && formMode === INDIVIDUAL) {
+      requested.set(own, (requested.get(own) ?? 0) + qty);
+    } else if (own) {
+      others.push(`${own}${plural(qty)}`);
     } else if (formMode === INDIVIDUAL) {
       requested.set(item, (requested.get(item) ?? 0) + qty);
     } else {
@@ -76,12 +89,9 @@ export function checklistFromTill({ formMode, person = {}, rows = [], date = tod
     values.items = [...requested].map(([item, quantity]) => ({ item, quantity }));
     if (!values.items.length) values.items = emptyChecklist().items;
   } else {
-    values.checkedItems = CHECKLIST_ITEMS.filter((item) => ticked.has(item));
+    values.checkedItems = orderChecked([...CHECKLIST_ITEMS.filter((item) => ticked.has(item)), ...others]);
   }
 
   values.serialNumbers = serials.join('\n');
-  if (remarks.length) {
-    values.otherRemarks = `${formMode === OUT ? 'Also returned' : 'Also handed over'}:\n${remarks.join('\n')}`;
-  }
   return values;
 }

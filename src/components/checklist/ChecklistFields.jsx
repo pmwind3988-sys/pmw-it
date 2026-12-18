@@ -2,11 +2,11 @@ import Field from '../form/Field';
 import {
   TextInput, TextArea, NumberInput, DateInput, SelectInput,
 } from '../form/Inputs';
-import { CheckList } from '../form/Choices';
+import { CheckedItems, RequestItem } from './ItemChoices';
 import RepeatRows from '../form/RepeatRows';
 import { Lock } from '../ui/Icons';
 import {
-  CHECKLIST_ITEMS, REQUESTABLE_ITEMS, isRequest, newItemRow,
+  isRequest, newItemRow,
 } from '../../features/forms/checklistForm';
 import { FIELD_LABELS, describeValue } from '../../features/forms/describe';
 import {
@@ -148,13 +148,7 @@ export default function ChecklistFields({
             addLabel="Add another item"
             renderRow={(row, index, setRow) => (
               <div className="ff-itemrow">
-                <SelectInput
-                  value={row.item}
-                  onChange={(item) => setRow({ ...row, item })}
-                  options={REQUESTABLE_ITEMS}
-                  placeholder="Choose an item…"
-                  aria-label={`Item ${index + 1}`}
-                />
+                <RequestItem row={row} setRow={setRow} index={index} />
                 <NumberInput
                   value={row.quantity}
                   onChange={(quantity) => setRow({ ...row, quantity })}
@@ -163,14 +157,10 @@ export default function ChecklistFields({
               </div>
             )}
           />
-        ), { required: false, help: 'Add a line for each thing needed.', wide: true })
+        ), { required: false, help: 'Add a line for each thing needed. Not in the list? Choose "Other (type it)".', wide: true })
         : field('checkedItems', (
-          <CheckList
-            value={values.checkedItems}
-            onChange={update('checkedItems')}
-            options={CHECKLIST_ITEMS}
-          />
-        ), { required: false, help: 'Tick everything covered by this handover.', wide: true })}
+          <CheckedItems id="checkedItems" value={values.checkedItems} onChange={update('checkedItems')} />
+        ), { required: false, help: 'Tick everything covered by this handover. Anything not listed can be added by name.', wide: true })}
 
       <div className="ff-grid">
         {field('serialNumbers', (

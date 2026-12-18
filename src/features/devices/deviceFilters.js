@@ -72,6 +72,7 @@ const MATCHERS = {
   joined: (device, value) => !isOldScan(device) && labelOf(device.deviceJoin) === value,
   software: (device, value) => hasSoftware(device, value),
   scan: (device, value) => scanKindOf(device.scanVersion) === value,
+  warranty: (device, value) => device.warrantyStatus === value,
   q: (device, value) => {
     const needle = value.toLowerCase();
     return `${device.computerName ?? ''} ${(device.previousNames ?? []).join(' ')} ${device.owner ?? ''} ${device.serialNumber ?? ''} ${device.anydeskId ?? ''}`

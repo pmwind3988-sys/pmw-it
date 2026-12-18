@@ -16,7 +16,7 @@
 export const MULTI_VALUE_KEYS = new Set([
   'gpuList', 'riskReasons', 'microsoftOffice', 'adobeProducts', 'manualFields',
   'antivirusProducts', 'storageDrivesRaw', 'ignoredDrives', 'ramSlotInfoRaw', 'monitorsRaw',
-  'serverFolders', 'serverCredentials', 'emailDataFiles', 'extraFields',
+  'serverFolders', 'serverCredentials', 'emailDataFiles', 'extraFields', 'warrantyOthers',
 ]);
 
 /** Fields whose source separates entries with a comma as well as a newline. */

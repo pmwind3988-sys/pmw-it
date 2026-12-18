@@ -202,6 +202,7 @@ pmw-it/
 | What "needs work" means, a machine's worst part, the Security risk wording | `src/features/devices/health.js` |
 | A masterlist spreadsheet as rough entries (no scan), and the (i) that marks them | `src/features/devices/masterlist/readMasterlist.js`, `importFiles.js`, `ui/RoughMark.jsx`; matching rules in `lifecycle/matchIncoming.js` (`roughMatch`) |
 | The portal font | `@fontsource-variable/inter` and `jetbrains-mono`, imported in `src/main.jsx` and `src/public/checklist.jsx`; `--font-family` / `--font-mono` in `src/index.css` |
+| Warranty: maker + check page per serial, main warranty, Expired / Expires soon (90 days) / In warranty / Not checked | `src/features/devices/warranty/warranty.js`, `sharepoint/warrantyStore.js` (`IT Device Warranties`, one row per DeviceId, its OWN list so an import never blanks it), `useWarranties.js` (joined in `useDevices`), `ui/WarrantyPanel.jsx` (machine page, Specs tab), `ui/WarrantyCell.jsx` (List; "Warranty" column set, `?warranty=`, sort "Warranty ending first"). No automatic lookup: Dell/HP pages block bots and their APIs need a key the user chose not to sign up for (2026-12-18), so IT opens the page and types the dates |
 | Find a machine (name, owner, serial, AnyDesk) | `src/features/devices/finder.js`, `ui/DeviceFinder.jsx` |
 | The List's column sets and + Filter menu | `src/features/devices/columnSets.js`, `filterOptions.js`, `ui/FilterMenu.jsx` |
 | Which buttons spin while work runs | `src/components/ui/Button.jsx` (`loading`), `src/components/ui/Spinner.jsx` |

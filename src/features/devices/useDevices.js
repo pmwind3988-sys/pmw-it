@@ -4,6 +4,8 @@ import { useSharePointToken } from '../../hooks/useRequests';
 import { readAllDevices } from './sharepoint/readDevices';
 import { useStandards } from './useStandards';
 import { regrade } from './derive/regrade';
+import { useWarranties } from './useWarranties';
+import { joinWarranties } from './warranty/warranty';
 
 const SHAREPOINT_SITE_URL =
   import.meta.env.VITE_SHAREPOINT_SITE_URL || 'https://pmwgroupcom.sharepoint.com/sites/IThelpdesk';
@@ -50,5 +52,13 @@ export function useDevices() {
   // regrades every machine on the next render, with no re-scan.
   const graded = useMemo(() => regrade(devices, standards.standard), [devices, standards.standard]);
 
-  return { devices: graded, loading, error, reload, standards };
+  // Warranties live in their own list; joined here so the List, its filters
+  // and the machine page all read the same record.
+  const warranties = useWarranties();
+  const joined = useMemo(() => joinWarranties(graded, warranties.records), [graded, warranties.records]);
+
+  const reloadWarranties = warranties.reload;
+  const reloadAll = useCallback(() => { reload(); reloadWarranties(); }, [reload, reloadWarranties]);
+
+  return { devices: joined, loading, error, reload: reloadAll, standards, warranties };
 }

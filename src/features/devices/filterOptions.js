@@ -2,6 +2,7 @@ import { GRADES, PARTS } from './standards/defaultStandard';
 import { IN_FLEET, labelOf, ramBucket, UNASSIGNED } from './deviceFilters';
 import { securityRiskOf } from './health';
 import { SCAN_LABELS } from './fleetFacts.js';
+import { STATUS_ORDER } from './warranty/warranty.js';
 
 /**
  * What the List view's "+ Filter" menu offers, and how an active filter reads
@@ -29,7 +30,7 @@ const FILTER_LABELS = {
   storage: 'Storage', cpu: 'CPU age', server: 'Server link', q: 'Search',
   attention: 'Needs attention', windows: 'Windows',
   winlicence: 'Windows licence', winact: 'Windows activation', officelic: 'Office copy',
-  joined: 'Joined to', software: 'Has software', scan: 'Scan',
+  joined: 'Joined to', software: 'Has software', scan: 'Scan', warranty: 'Warranty',
 };
 
 /** Flags carry no value worth reading, so their chip is the label alone. */
@@ -144,6 +145,7 @@ export function buildFilterGroups(devices, locationOptions = []) {
         option('scan', 'new', SCAN_LABELS.new),
         option('scan', 'basic', SCAN_LABELS.basic),
         option('scan', 'old', SCAN_LABELS.old),
+        ...STATUS_ORDER.map((status) => option('warranty', status)),
       ],
     },
   ];

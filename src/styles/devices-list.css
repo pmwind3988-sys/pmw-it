@@ -481,3 +481,13 @@
 .rg tbody tr.dt-rescan .dt-identity {
   box-shadow: inset 3px 0 0 #f59e0b;
 }
+
+/* Warranty cells (ui/WarrantyCell.jsx). Tones reuse the grade colours, as the licence cards do. */
+.wc { display: inline-flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+.wc-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.wc-good { background: var(--grade-optimal); color: var(--grade-optimal-ink); }
+.wc-warn { background: var(--grade-attention); color: var(--grade-attention-ink); }
+.wc-bad { background: var(--grade-critical); color: var(--grade-critical-ink); }
+.wc-unknown { background: var(--grade-unknown); color: var(--grade-unknown-ink); }
+.wc-check { font-size: 12px; white-space: nowrap; }
+.wc-days { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }

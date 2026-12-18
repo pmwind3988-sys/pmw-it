@@ -13,6 +13,8 @@ import { formatScalar } from '../formatValue';
 import ValueCell from './ValueCell';
 import RoughMark from './RoughMark';
 import GradeLadder from './GradeLadder';
+import WarrantyCell from './WarrantyCell';
+import { STATUS_ORDER, WARRANTY_KEYS } from '../warranty/warranty';
 import { readShowGrades, writeShowGrades } from '../gradeToggle';
 import { needsRescan, readHighlightRescan, writeHighlightRescan } from '../rescanToggle';
 import FilterMenu from './FilterMenu';
@@ -59,6 +61,7 @@ const SORT_PRESETS = [
   { id: 'worst', label: 'Needs work first', sort: DEFAULT_SORT },
   { id: 'name', label: 'Computer A–Z', sort: { key: NAME_KEY, dir: 'asc' } },
   { id: 'scanned', label: 'Newest scan', sort: { key: 'scannedOn', dir: 'desc' } },
+  { id: 'warranty', label: 'Warranty ending first', sort: { key: 'warrantyEnds', dir: 'asc' } },
 ];
 
 const presetFor = (sort) =>
@@ -211,6 +214,7 @@ export default function DeviceTable({
 
       let compared;
       if (GRADE_KEYS.has(sort.key)) compared = severityOf(left) - severityOf(right);
+      else if (sort.key === 'warrantyStatus') compared = STATUS_ORDER.indexOf(left) - STATUS_ORDER.indexOf(right);
       else if (numeric) compared = left - right;
       else compared = String(left).localeCompare(String(right));
 
@@ -719,6 +723,8 @@ export default function DeviceTable({
                         let content;
                         if (GRADE_KEYS.has(column.key)) {
                           content = <GradeLadder grade={device[column.key]} />;
+                        } else if (WARRANTY_KEYS.has(column.key)) {
+                          content = <WarrantyCell device={device} field={column.key} />;
                         } else if (column.key === 'scannedOn') {
                           content = scannedText(device);
                         } else if (column.key === 'riskLevel' && device.riskLevel) {

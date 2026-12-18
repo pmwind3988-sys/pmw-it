@@ -442,3 +442,22 @@
 }
 .tr-fixed { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--it-canvas); font-size: 14px; color: var(--it-ink); }
 .tr-what { min-height: 20px; margin: 0; font-size: 14px; color: var(--it-ink); }
+
+/* Warranty section (ui/WarrantyPanel.jsx); pills come from .wc-pill in devices-list.css. */
+.wp-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 4px 0 12px; }
+.wp-check { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.wp-check-btn { text-decoration: none; }
+.wp-serial { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+.wp-serial-text { font-family: var(--font-mono); }
+.wp-hint { color: var(--text-secondary); font-size: 13px; margin: 8px 0; }
+.wp-rows { width: 100%; border-collapse: collapse; margin-top: 6px; }
+.wp-rows th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-secondary); padding: 4px 6px; }
+.wp-rows td { padding: 4px 6px; }
+.wp-rows td:first-child, .wp-rows th:first-child { width: 48px; text-align: center; }
+.wp-rows input[type='text'], .wp-rows input[type='date'] { width: 100%; font-size: 16px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: inherit; }
+.wp-remove { background: none; border: 0; color: var(--text-secondary); cursor: pointer; padding: 6px; }
+.wp-add { display: block; text-align: left; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 6px 0; font: inherit; }
+.wp-note { display: flex; flex-direction: column; gap: 4px; font-size: 13px; margin-top: 8px; }
+.wp-note textarea { font-size: 16px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: inherit; }
+.wp-error { color: var(--grade-critical); font-size: 13px; }
+.wp-actions { margin-top: 10px; display: flex; justify-content: flex-end; }

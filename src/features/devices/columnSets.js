@@ -34,6 +34,11 @@ const CALCULATED_COLUMNS = [
   { key: 'officeWarning', label: 'Office warning', value: officeWarningOf },
   { key: 'memoryParts', label: 'Memory part numbers', value: memoryPartsOf },
   { key: 'driveSerialList', label: 'Drive serials', value: driveSerialsOf },
+  // From IT Device Warranties, joined on in useDevices (warranty/warranty.js).
+  { key: 'warrantyStatus', label: 'Warranty' },
+  { key: 'warrantyEnds', label: 'Warranty ends', kind: 'datetime', numeric: true },
+  { key: 'warrantyMain', label: 'Main warranty' },
+  { key: 'warrantyOthers', label: 'Other warranties' },
 ];
 
 /** `rawReport` is the whole report file, one cell of which is taller than the screen. */
@@ -103,6 +108,13 @@ export const COLUMN_SETS = {
       ...IDENTITY,
       'windowsVersion', 'osSupported', 'antivirusStatus', 'licenseStatus', 'riskLevel',
       'riskScore', 'networkRisk', 'scannedOn',
+    ],
+  },
+  warranty: {
+    label: 'Warranty',
+    keys: [
+      ...IDENTITY,
+      'manufacturer', 'serialNumber', 'warrantyStatus', 'warrantyEnds', 'warrantyMain', 'warrantyOthers',
     ],
   },
   licences: {

@@ -49,7 +49,7 @@ const FILTER_KEYS = [
   'risk', 'attention', 'type', 'department', 'os', 'av',
   'storage', 'ram', 'cpu', 'windows', 'stale', 'q',
   'part', 'critical', 'persona', 'license', 'server', 'formfit', 'status', 'location', 'work',
-  'winlicence', 'winact', 'officelic', 'officewarn', 'joined', 'software', 'scan',
+  'winlicence', 'winact', 'officelic', 'officewarn', 'joined', 'software', 'scan', 'warranty',
 ];
 
 /** The two views a person switches between (the To do view was removed 2026-12-01). The URL keys are the old tab keys. */

@@ -31,6 +31,7 @@ import { usersOf } from '../features/devices/lifecycle/usersOf';
 import { GRADE_SLUG } from '../features/devices/standards/gradeColors';
 import LicencePanel from '../features/devices/ui/LicencePanel';
 import PartsPanel from '../features/devices/ui/PartsPanel';
+import WarrantyPanel from '../features/devices/ui/WarrantyPanel';
 import SoftwarePanel from '../features/devices/ui/SoftwarePanel';
 import { scanBadgeOf } from '../features/devices/licenceView';
 import PlaceFill from '../features/devices/ui/PlaceFill';
@@ -128,7 +129,7 @@ function SerialValue({ serial }) {
 /** One machine: its health, its owner and place, and everything the scan read. */
 export default function DeviceDetailPage() {
   const { id } = useParams();
-  const { devices, loading, error, reload, standards } = useDevices();
+  const { devices, loading, error, reload, standards, warranties } = useDevices();
   // The asset-register row that is this same machine, if there is one.
   const { assets } = useAssets();
   const [params, setParams] = useSearchParams();
@@ -526,6 +527,11 @@ export default function DeviceDetailPage() {
                   <SpecList device={device} showTones={showTones} onShowAll={() => chooseTab('details')} />
                   <LicencePanel device={device} />
                   <PartsPanel device={device} />
+                  <WarrantyPanel
+                    key={`${device.id}-${device.warranty?.checkedOn ?? 'none'}`}
+                    device={device}
+                    onSave={warranties.save}
+                  />
                 </>
               )}
 

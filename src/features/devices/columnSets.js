@@ -36,7 +36,8 @@ const CALCULATED_COLUMNS = [
   { key: 'driveSerialList', label: 'Drive serials', value: driveSerialsOf },
   // From IT Device Warranties, joined on in useDevices (warranty/warranty.js).
   { key: 'warrantyStatus', label: 'Warranty' },
-  { key: 'warrantyEnds', label: 'Warranty ends', kind: 'datetime', numeric: true },
+  { key: 'warrantyEnds', label: 'Warranty expiry (main)', kind: 'datetime', numeric: true },
+  { key: 'warrantyDays', label: 'Days left', numeric: true },
   { key: 'warrantyMain', label: 'Main warranty' },
   { key: 'warrantyOthers', label: 'Other warranties' },
 ];
@@ -92,7 +93,7 @@ export const DEFAULT_SET = 'essentials';
 export const COLUMN_SETS = {
   essentials: {
     label: 'Essentials',
-    keys: [...IDENTITY, ...GRADES, 'scannedOn'],
+    keys: [...IDENTITY, ...GRADES, 'warrantyEnds', 'warrantyDays'],
   },
   hardware: {
     label: 'Hardware',
@@ -114,7 +115,7 @@ export const COLUMN_SETS = {
     label: 'Warranty',
     keys: [
       ...IDENTITY,
-      'manufacturer', 'serialNumber', 'warrantyStatus', 'warrantyEnds', 'warrantyMain', 'warrantyOthers',
+      'manufacturer', 'serialNumber', 'warrantyStatus', 'warrantyEnds', 'warrantyDays', 'warrantyMain', 'warrantyOthers',
     ],
   },
   licences: {

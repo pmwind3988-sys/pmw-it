@@ -38,13 +38,9 @@ export default function WarrantyCell({ device, field }) {
   }
   if (field === 'warrantyEnds') {
     if (device.warrantyEnds === null) return '—';
-    return (
-      <span className="wc">
-        {dayText(device.warrantyEnds)}
-        <span className="wc-days">{daysNote(device)}</span>
-      </span>
-    );
+    return dayText(device.warrantyEnds);
   }
+  if (field === 'warrantyDays') return daysNote(device) ?? '\u2014';
   if (field === 'warrantyMain') return device.warrantyMain ?? '—';
   return <ValueCell value={device.warrantyOthers} fieldKey="warrantyOthers" limit={2} />;
 }

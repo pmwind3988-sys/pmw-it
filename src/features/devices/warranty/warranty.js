@@ -121,6 +121,7 @@ export function withWarranty(device, record, now = Date.now()) {
     warranty: record ?? null,
     warrantyStatus: statusOf(entries, now),
     warrantyEnds: main?.endsOn ?? null,
+    warrantyDays: daysLeft(entries, now),
     warrantyMain: main ? `${main.name || 'Warranty'} · ${spanText(main)}` : null,
     warrantyOthers: othersOf(entries).map((e) => `${e.name || 'Warranty'} | ${spanText(e)}`),
   };
@@ -133,4 +134,4 @@ export function joinWarranties(devices, records, now = Date.now()) {
 }
 
 /** The List columns drawn by WarrantyCell rather than as plain values. */
-export const WARRANTY_KEYS = new Set(['warrantyStatus', 'warrantyEnds', 'warrantyMain', 'warrantyOthers']);
+export const WARRANTY_KEYS = new Set(['warrantyStatus', 'warrantyEnds', 'warrantyDays', 'warrantyMain', 'warrantyOthers']);

@@ -73,6 +73,7 @@ const MATCHERS = {
   software: (device, value) => hasSoftware(device, value),
   scan: (device, value) => scanKindOf(device.scanVersion) === value,
   warranty: (device, value) => device.warrantyStatus === value,
+  rental: (device, value) => (value === 'no' ? device.rental !== true : device.rental === true),
   q: (device, value) => {
     const needle = value.toLowerCase();
     return `${device.computerName ?? ''} ${(device.previousNames ?? []).join(' ')} ${device.owner ?? ''} ${device.serialNumber ?? ''} ${device.anydeskId ?? ''}`

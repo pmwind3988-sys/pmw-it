@@ -31,6 +31,7 @@ const FILTER_LABELS = {
   attention: 'Needs attention', windows: 'Windows',
   winlicence: 'Windows licence', winact: 'Windows activation', officelic: 'Office copy',
   joined: 'Joined to', software: 'Has software', scan: 'Scan', warranty: 'Warranty',
+  rental: 'Rental',
 };
 
 /** Flags carry no value worth reading, so their chip is the label alone. */
@@ -59,6 +60,7 @@ export function chipLabel(key, value) {
   if (key === 'risk') return `Security risk: ${RISK_BANDS.includes(value) ? value : securityRiskOf(value)}`;
   if (key === 'os' && value === 'Unsupported') return 'Windows unsupported';
   if (key === 'av' && value === 'Unprotected') return 'No antivirus';
+  if (key === 'rental') return value === 'no' ? 'Not rental' : 'Rental only';
   if (key === 'server' && value === 'Bottleneck') return 'Server over Wi-Fi';
   if (key === 'part') {
     const [part, grade] = String(value).split(':');
@@ -146,6 +148,8 @@ export function buildFilterGroups(devices, locationOptions = []) {
         option('scan', 'basic', SCAN_LABELS.basic),
         option('scan', 'old', SCAN_LABELS.old),
         ...STATUS_ORDER.map((status) => option('warranty', status)),
+        option('rental', 'yes', 'Rental only'),
+        option('rental', 'no', 'Not rental'),
       ],
     },
   ];

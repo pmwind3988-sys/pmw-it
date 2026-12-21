@@ -315,3 +315,75 @@ export async function deleteDevices({
 
   return { removed, failures };
 }
+
+/**
+ * Marks (or unmarks) several machines as rental in one go, from the List's
+ * ticks. Only `Rental` is written, so nothing else on the row moves, and a
+ * machine already in the asked state is skipped. Like deleteDevices it reports
+ * `{ updated, failures }` rather than abandoning the rest for one bad row.
+ */
+export async function setRental({
+  siteUrl, token, devices, rental, changedBy, onProgress,
+}) {
+  const todo = (devices ?? []).filter((device) => device?.id != null && (device.rental === true) !== rental);
+  if (!todo.length) return { updated: [], failures: [] };
+
+  let digest = await getFormDigest(siteUrl, token);
+  let provisioned = false;
+
+  const writeOne = async (device) => {
+    const merge = () => withRetry(() =>
+      spFetch(siteUrl, `${listPath(DEVICE_LIST_NAME)}/items(${device.id})`, {
+        token,
+        digest,
+        method: 'POST',
+        accept: ITEM_ACCEPT,
+        body: { Rental: rental },
+        headers: { 'X-HTTP-Method': 'MERGE', 'IF-MATCH': '*' },
+      }));
+
+    let response = await merge();
+    // A list made before the Rental column existed names it; add it once and retry.
+    if (response.status === 400 && !provisioned) {
+      const reason = await response.text();
+      if (!/does not exist on type/i.test(reason)) throw new Error(`Could not save (400): ${reason}`);
+      provisioned = true;
+      digest = await provisionDeviceColumns(siteUrl, token);
+      response = await merge();
+    } else if (response.status === 400) {
+      response = await merge();
+    }
+    if (!response.ok) throw new Error(`Could not save (${response.status}): ${await response.text()}`);
+
+    await logChanges(siteUrl, token, digest, device, [{
+      fieldName: 'rental',
+      oldValue: device.rental === true ? 'Yes' : 'No',
+      newValue: rental ? 'Yes' : 'No',
+      changeType: 'Updated',
+    }], changedBy);
+    return { ...device, rental };
+  };
+
+  // One at a time first so a missing column is added once, then the rest in parallel.
+  const [first, ...rest] = todo;
+  const results = [];
+  try {
+    results.push({ item: first, value: await writeOne(first) });
+  } catch (error) {
+    results.push({ item: first, error });
+  }
+  onProgress?.(1, todo.length);
+  const others = await runPool(rest, writeOne, {
+    concurrency: 4,
+    onProgress: (done) => onProgress?.(done + 1, todo.length),
+  });
+  results.push(...others);
+
+  const updated = [];
+  const failures = [];
+  for (const result of results) {
+    if (result.error) failures.push({ computerName: result.item?.computerName ?? '', error: result.error.message });
+    else updated.push(result.value);
+  }
+  return { updated, failures };
+}

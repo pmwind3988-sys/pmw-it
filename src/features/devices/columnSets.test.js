@@ -77,7 +77,7 @@ describe('column sets', () => {
 
 describe('licence and serial sets', () => {
   it('sit after Security and before Everything', () => {
-    expect(COLUMN_SET_IDS.slice(-3)).toEqual(['licences', 'serials', 'everything']);
+    expect(COLUMN_SET_IDS.slice(-4)).toEqual(['licences', 'serials', 'rental', 'everything']);
   });
 
   it('draw the licence and serial columns, never the frozen name', () => {

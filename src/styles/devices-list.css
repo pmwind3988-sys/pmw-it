@@ -484,6 +484,18 @@
   box-shadow: inset 3px 0 0 #f59e0b;
 }
 
+/* Rental machines: a tag by the name always; the row tinted when "Rental" highlight is on. */
+.dt-rental-tag {
+  flex: none; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  background: color-mix(in srgb, #6366f1 16%, var(--surface, #fff)); color: #4f46e5;
+}
+.rg tbody tr.dt-rental,
+.rg tbody tr.dt-rental .dt-identity,
+.rg tbody tr.dt-rental .dt-actions {
+  background: color-mix(in srgb, #6366f1 12%, var(--surface, #fff));
+}
+.rg tbody tr.dt-rental .dt-identity { box-shadow: inset 3px 0 0 #6366f1; }
+
 /* Warranty cells (ui/WarrantyCell.jsx). Tones reuse the grade colours, as the licence cards do. */
 .wc { display: inline-flex; flex-direction: column; gap: 2px; align-items: flex-start; }
 .wc-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }

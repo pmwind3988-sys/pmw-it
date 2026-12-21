@@ -14,7 +14,7 @@ const GROUPS = [
     id: 'identity',
     title: 'Identity',
     hint: 'Who has it and where it lives',
-    keys: ['computerName', 'previousNames', 'status','owner', 'ownerSource', 'location', 'department', 'deviceType', 'serialNumber', 'statusChangedOn', 'anydeskId'],
+    keys: ['computerName', 'previousNames', 'status','owner', 'ownerSource', 'location', 'department', 'deviceType', 'serialNumber', 'rental', 'statusChangedOn', 'anydeskId'],
   },
   {
     id: 'risk',

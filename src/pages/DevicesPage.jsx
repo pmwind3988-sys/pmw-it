@@ -22,7 +22,7 @@ import { useDevices } from '../features/devices/useDevices';
 import { useDeviceAdmin } from '../features/devices/useDeviceAdmin';
 import { syncDevices } from '../features/devices/sharepoint/syncDevices';
 import {
-  updateDevice, deleteDevice, deleteDevices, renameDevice,
+  updateDevice, deleteDevice, deleteDevices, renameDevice, setRental,
 } from '../features/devices/sharepoint/updateDevice';
 import RenameDialog from '../features/devices/ui/RenameDialog';
 import { provisionLists } from '../features/devices/sharepoint/provisionLists';
@@ -49,7 +49,7 @@ const FILTER_KEYS = [
   'risk', 'attention', 'type', 'department', 'os', 'av',
   'storage', 'ram', 'cpu', 'windows', 'stale', 'q',
   'part', 'critical', 'persona', 'license', 'server', 'formfit', 'status', 'location', 'work',
-  'winlicence', 'winact', 'officelic', 'officewarn', 'joined', 'software', 'scan', 'warranty',
+  'winlicence', 'winact', 'officelic', 'officewarn', 'joined', 'software', 'scan', 'warranty', 'rental',
 ];
 
 /** The two views a person switches between (the To do view was removed 2026-12-01). The URL keys are the old tab keys. */
@@ -397,6 +397,23 @@ export default function DevicesPage() {
       }
     });
 
+  /** Ticked machines marked (or unmarked) as rental. Names any that would not save. */
+  const handleMarkRental = (chosen, rental, onProgress) =>
+    runRowAction(async (tokenRes) => {
+      const outcome = await setRental({
+        siteUrl: SHAREPOINT_SITE_URL,
+        token: tokenRes.accessToken,
+        devices: chosen,
+        rental,
+        changedBy: tokenRes.account?.username ?? '',
+        onProgress,
+      });
+      if (outcome.failures.length) {
+        const names = outcome.failures.map((failure) => failure.computerName).join(', ');
+        throw new Error(`Could not update ${names}: ${outcome.failures[0].error}`);
+      }
+    });
+
   const openRename = (device) => {
     setRenameError('');
     setRenameFor(device);
@@ -541,6 +558,7 @@ export default function DevicesPage() {
               onSave={handleRowSave}
               onDelete={isAdmin ? handleRowDelete : undefined}
               onDeleteMany={isAdmin ? handleRowDeleteMany : undefined}
+              onMarkRental={handleMarkRental}
               onRename={isAdmin ? openRename : undefined}
               busy={rowBusy}
               locationOptions={locationOptions}

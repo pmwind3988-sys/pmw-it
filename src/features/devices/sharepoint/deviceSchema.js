@@ -33,6 +33,10 @@ export const DEVICE_COLUMNS = [
   text('AnydeskId', 'AnyDesk ID'),
   text('SerialNumber', 'Serial Number'),
   choice('Status', 'Status', STATUSES),
+  // Marked by hand from the List's ticks. A scan never carries it, so an
+  // import's body omits it (toListItem writes a boolean only when one is set)
+  // and never clears it.
+  bool('Rental', 'Rental'),
   date('StatusChangedOn', 'Status Changed On'),
 
   date('ScannedOn', 'Scanned On'),

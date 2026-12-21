@@ -16,6 +16,7 @@ import GradeLadder from './GradeLadder';
 import WarrantyCell from './WarrantyCell';
 import { STATUS_ORDER, WARRANTY_KEYS } from '../warranty/warranty';
 import { readShowGrades, writeShowGrades } from '../gradeToggle';
+import { isRental, readHighlightRental, writeHighlightRental } from '../rental.js';
 import { needsRescan, readHighlightRescan, writeHighlightRescan } from '../rescanToggle';
 import FilterMenu from './FilterMenu';
 import ColumnMenu from './ColumnMenu';
@@ -127,12 +128,19 @@ function download(name, text) {
 }
 
 export default function DeviceTable({
-  devices, filters, onFilterChange, onSave, onDelete, onDeleteMany, onRename, busy,
+  devices, filters, onFilterChange, onSave, onDelete, onDeleteMany, onRename, onMarkRental, busy,
   locationOptions = NO_LOCATIONS,
 }) {
   // Removing is admin-only: without the handlers there are no ticks, no
   // Remove in the row menu and no bulk bar, rather than controls that fail.
   const canRemove = Boolean(onDelete && onDeleteMany);
+  // Ticks are offered whenever the ticked rows can be acted on: removed, or marked rental.
+  const canTick = canRemove || Boolean(onMarkRental);
+  const [highlightRental, setHighlightRental] = useState(readHighlightRental);
+  const toggleRental = () => {
+    setHighlightRental((on) => { writeHighlightRental(!on); return !on; });
+  };
+  const [marking, setMarking] = useState(null);
   const [sort, setSort] = useState(DEFAULT_SORT);
   const [columnKeys, setColumnKeys] = useState(() => keysForSet(readColumnSet()));
   const [showGrades, setShowGrades] = useState(readShowGrades);
@@ -291,6 +299,17 @@ export default function DeviceTable({
     }
   };
 
+  const markChosen = async (rental) => {
+    setMarking({ done: 0, total: chosen.length });
+    try {
+      await onMarkRental(chosen, rental, (done, total) => setMarking({ done, total }));
+    } finally {
+      setMarking(null);
+      setSelected(new Set());
+    }
+  };
+  const allChosenRental = chosen.length > 0 && chosen.every(isRental);
+
   const activeFilters = Object.entries(filters).filter(([key, value]) =>
     value && key !== 'q' && key !== 'status');
   const hasStatusFilter = Boolean(filters.status);
@@ -338,7 +357,13 @@ export default function DeviceTable({
   };
 
   let selectionBar;
-  if (removing) {
+  if (marking) {
+    selectionBar = (
+      <span className="dt-bulk-count">
+        Updating {marking.done} of {marking.total}…
+      </span>
+    );
+  } else if (removing) {
     selectionBar = (
       <span className="dt-bulk-count">
         Removing {removing.done} of {removing.total}…
@@ -371,6 +396,17 @@ export default function DeviceTable({
     selectionBar = (
       <>
         <span className="dt-bulk-count">{chosen.length} selected</span>
+        {onMarkRental && (
+          <button
+            type="button"
+            className="dt-icon"
+            disabled={busy}
+            onClick={() => { cancelEdit(); markChosen(!allChosenRental); }}
+          >
+            {allChosenRental ? `Not rental (${chosen.length})` : `Mark as rental (${chosen.length})`}
+          </button>
+        )}
+        {canRemove && (
         <button
           type="button"
           className="dt-icon dt-icon-bad"
@@ -380,6 +416,7 @@ export default function DeviceTable({
           <Trash2 size={14} />
           Remove {chosen.length}
         </button>
+        )}
         <button type="button" className="dt-icon" onClick={() => updateSelection(() => new Set())}>
           Clear
         </button>
@@ -507,6 +544,16 @@ export default function DeviceTable({
         <Button
           variant="secondary"
           size="sm"
+          className={highlightRental ? 'dl-toggle-on' : undefined}
+          aria-pressed={highlightRental}
+          title="Highlight rental machines without hiding the others"
+          onClick={toggleRental}
+        >
+          Rental: {highlightRental ? `${rows.filter(isRental).length} highlighted` : 'off'}
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
           icon={Download}
           disabled={rows.length === 0}
           onClick={() => download(
@@ -518,7 +565,7 @@ export default function DeviceTable({
         </Button>
       </div>
 
-      {canRemove && chosen.length > 0 && <div className="dt-bulk">{selectionBar}</div>}
+      {canTick && chosen.length > 0 && <div className="dt-bulk">{selectionBar}</div>}
 
       {rows.length === 0 ? (
         <EmptyState>No devices match these filters.</EmptyState>
@@ -528,7 +575,7 @@ export default function DeviceTable({
             <thead>
               <tr>
                 <th className="dt-identity">
-                  {canRemove && (
+                  {canTick && (
                   <input
                     type="checkbox"
                     className="dt-tick"
@@ -582,6 +629,7 @@ export default function DeviceTable({
                   editing ? 'dt-editing' : '',
                   ticked ? 'dt-selected' : '',
                   highlightRescan && needsRescan(device) ? 'dt-rescan' : '',
+                  highlightRental && isRental(device) ? 'dt-rental' : '',
                 ].filter(Boolean).join(' ');
 
                 return (
@@ -589,7 +637,7 @@ export default function DeviceTable({
                     <tr className={rowClass || undefined}>
                       <td className={`dt-identity${menuOpenHere ? ' dt-menu-open' : ''}`}>
                         <div className="dt-name">
-                          {canRemove && (
+                          {canTick && (
                           <input
                             type="checkbox"
                             className="dt-tick"
@@ -607,6 +655,7 @@ export default function DeviceTable({
                             <span className="dt-link">{name}</span>
                           )}
                           <RoughMark device={device} />
+                          {isRental(device) && <span className="dt-rental-tag" title="Rental machine">Rental</span>}
                           {device.previousNames?.length > 0 && (
                             <span className="dt-was" title={`Previous names: ${device.previousNames.join(', ')}`}>
                               was {device.previousNames.at(-1)}

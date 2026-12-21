@@ -1,4 +1,5 @@
 import { DEVICE_COLUMNS, recordKey } from './sharepoint/deviceSchema';
+import { rentalBrandOf } from './rental.js';
 import { officeWarningOf, memoryPartsOf, driveSerialsOf } from './fleetFacts.js';
 
 /**
@@ -34,6 +35,7 @@ const CALCULATED_COLUMNS = [
   { key: 'officeWarning', label: 'Office warning', value: officeWarningOf },
   { key: 'memoryParts', label: 'Memory part numbers', value: memoryPartsOf },
   { key: 'driveSerialList', label: 'Drive serials', value: driveSerialsOf },
+  { key: 'rentalBrand', label: 'Brand', value: rentalBrandOf },
   // From IT Device Warranties, joined on in useDevices (warranty/warranty.js).
   { key: 'warrantyStatus', label: 'Warranty' },
   { key: 'warrantyEnds', label: 'Warranty expiry (main)', kind: 'datetime', numeric: true },
@@ -132,6 +134,11 @@ export const COLUMN_SETS = {
       ...IDENTITY,
       'manufacturer', 'productNumber', 'serialNumber', 'memoryParts', 'driveSerialList',
     ],
+  },
+  // Serial 2nd and brand 3rd, right after the frozen computer name.
+  rental: {
+    label: 'Rental',
+    keys: ['serialNumber', 'rentalBrand', 'rental', ...IDENTITY],
   },
   everything: {
     label: `Everything (${ALL_COLUMNS.length - 1})`,

@@ -139,24 +139,33 @@ export function groupByOrder(rows) {
   const byOrder = new Map();
   for (const device of rows) {
     const order = String(device.rentalOrder ?? '').trim();
-    if (!byOrder.has(order)) byOrder.set(order, { order, rows: [], start: null, company: '' });
-    const group = byOrder.get(order);
+    // No order number but a Period date: grouped by that date instead of Unassigned.
+    const period = order ? '' : inputFromDay(device.rentalPeriod);
+    const key = order ? `order:${order}` : (period ? `period:${period}` : UNASSIGNED_ORDER);
+    if (!byOrder.has(key)) {
+      byOrder.set(key, {
+        key, order, period: period ? device.rentalPeriod : null, rows: [], start: null, company: '',
+      });
+    }
+    const group = byOrder.get(key);
     group.rows.push(device);
     if (!group.company) group.company = String(device.rentalCompany ?? '').trim();
     const start = device.rentalStart;
     if (typeof start === 'number' && Number.isFinite(start) && (group.start === null || start < group.start)) group.start = start;
   }
-  const named = [...byOrder.values()].filter((g) => g.order !== UNASSIGNED_ORDER);
+  const named = [...byOrder.values()].filter((g) => g.key !== UNASSIGNED_ORDER);
+  // A Period-only group with no contract start is placed by its Period date.
+  for (const g of named) if (g.start === null && g.period !== null) g.start = g.period;
   named.sort((a, b) => {
     if (a.start !== null && b.start !== null && a.start !== b.start) return a.start - b.start;
     if ((a.start === null) !== (b.start === null)) return a.start === null ? 1 : -1;
-    return a.order.localeCompare(b.order, undefined, { numeric: true });
+    return a.key.localeCompare(b.key, undefined, { numeric: true });
   });
   const ordered = byOrder.has(UNASSIGNED_ORDER) ? [...named, byOrder.get(UNASSIGNED_ORDER)] : named;
   const out = [];
   const groups = [];
   for (const group of ordered) {
-    groups.push({ order: group.order, company: group.company, start: group.start, count: group.rows.length, firstIndex: out.length });
+    groups.push({ key: group.key, order: group.order, period: group.period, company: group.company, start: group.start, count: group.rows.length, firstIndex: out.length });
     out.push(...group.rows);
   }
   return { rows: out, groups };

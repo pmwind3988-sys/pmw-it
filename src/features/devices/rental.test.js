@@ -61,6 +61,15 @@ describe('groupByOrder', () => {
     expect(rows.map((r) => r.computerName)).toEqual(['C', 'F', 'A', 'D', 'E', 'B']);
     expect(groups[1]).toMatchObject({ start: 100, count: 2, firstIndex: 2 });
   });
+  it('groups machines with only a Period date by that date, placed by it', () => {
+    const p = dayFromInput('2026-01-05');
+    const { groups } = groupByOrder([
+      { rentalOrder: 'PO-1', rentalStart: dayFromInput('2026-03-01') },
+      { rentalPeriod: p }, { rentalPeriod: p }, {},
+    ]);
+    expect(groups.map((g) => [g.order, g.period, g.count])).toEqual([['', p, 2], ['PO-1', null, 1], ['', null, 1]]);
+    expect(groups.at(-1).key).toBe('');
+  });
   it('names an order by the first company any of its machines carries', () => {
     const { groups } = groupByOrder([{ rentalOrder: 'A' }, { rentalOrder: 'A', rentalCompany: ' Acme ' }]);
     expect(groups[0].company).toBe('Acme');

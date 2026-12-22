@@ -254,7 +254,7 @@ export default function DeviceTable({
     const out = [];
     for (const group of groupByOrder(rows).groups) {
       out.push({ orderHead: group });
-      if (isOpen(group.order)) out.push(...rows.slice(group.firstIndex, group.firstIndex + group.count));
+      if (isOpen(group.key)) out.push(...rows.slice(group.firstIndex, group.firstIndex + group.count));
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -674,14 +674,14 @@ export default function DeviceTable({
               {paged.rows.map((device, rowIndex) => {
                 if (device.orderHead) {
                   const group = device.orderHead;
-                  const open = isOpen(group.order);
+                  const open = isOpen(group.key);
                   return (
-                    <tr key={`order:${group.order}`} className="dt-order-head">
+                    <tr key={`group:${group.key}`} className="dt-order-head">
                       <td colSpan={columns.length + 1}>
                         <button type="button" className="dt-order-toggle" aria-expanded={open}
-                          onClick={() => toggleOrder(group.order)}>
+                          onClick={() => toggleOrder(group.key)}>
                           <span aria-hidden="true">{open ? '▾' : '▸'}</span>
-                          <span className="dt-order-name">{group.order ? `Order ${group.order}` : 'Unassigned'}</span>
+                          <span className="dt-order-name">{group.order ? `Order ${group.order}` : (group.period ? `Period ${formatMYT(group.period, 'date')}` : 'Unassigned')}</span>
                           {group.company && <span className="dt-order-company">{group.company}</span>}
                           <span className="dt-order-meta">
                             {group.count} machine{group.count === 1 ? '' : 's'}

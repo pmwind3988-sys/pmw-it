@@ -513,3 +513,8 @@
 }
 .dt-order-name { font-weight: 700; font-family: var(--font-mono); margin-right: 10px; }
 .dt-order-meta { color: var(--text-muted, #6b7280); }
+.dt-order-toggle {
+  display: inline-flex; align-items: baseline; gap: 8px; padding: 0; border: 0;
+  background: none; color: inherit; font: inherit; cursor: pointer;
+}
+.dt-order-toggle:focus-visible { outline: 2px solid var(--accent, #6366f1); outline-offset: 2px; }

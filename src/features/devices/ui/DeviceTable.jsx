@@ -148,10 +148,17 @@ export default function DeviceTable({
   const [rentalError, setRentalError] = useState('');
   const [rentalSaving, setRentalSaving] = useState(false);
   const [sort, setSort] = useState(DEFAULT_SORT);
-  const [columnSetId, setColumnSetId] = useState(readColumnSet);
   const [columnKeys, setColumnKeys] = useState(() => keysForSet(readColumnSet()));
-  // The Rental set groups rows by order number: oldest contract start first, Unassigned last.
-  const byOrder = columnSetId === 'rental';
+  // "Rental only" groups rows by order number: oldest contract start first,
+  // Unassigned last. Orders open when clicked; Unassigned is open until folded.
+  const byOrder = filters.rental === 'yes';
+  const [toggledOrders, setToggledOrders] = useState(() => new Set());
+  const isOpen = (order) => (order === '' ? !toggledOrders.has(order) : toggledOrders.has(order));
+  const toggleOrder = (order) => setToggledOrders((current) => {
+    const next = new Set(current);
+    if (next.has(order)) next.delete(order); else next.add(order);
+    return next;
+  });
   const [showGrades, setShowGrades] = useState(readShowGrades);
   const toggleGrades = () => {
     setShowGrades((on) => { writeShowGrades(!on); return !on; });
@@ -241,13 +248,17 @@ export default function DeviceTable({
     });
     return byOrder ? groupByOrder(sorted).rows : sorted;
   }, [devices, effectiveFilters, sort, byOrder]);
-  const orderGroups = useMemo(() => {
-    if (!byOrder) return null;
-    const groups = new Map();
-    for (const group of groupByOrder(rows).groups) groups.set(group.order, group);
-    return groups;
-  }, [rows, byOrder]);
-  const orderOf = (device) => String(device?.rentalOrder ?? '').trim();
+  // What the pages count: with grouping, a heading per order and only the open orders' machines.
+  const listed = useMemo(() => {
+    if (!byOrder) return rows;
+    const out = [];
+    for (const group of groupByOrder(rows).groups) {
+      out.push({ orderHead: group });
+      if (isOpen(group.order)) out.push(...rows.slice(group.firstIndex, group.firstIndex + group.count));
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, byOrder, toggledOrders]);
 
   /**
    * A tick can never reach off screen. Both readings below are scoped to the
@@ -275,14 +286,15 @@ export default function DeviceTable({
   const of = `${JSON.stringify(effectiveFilters)}|${sort.key}|${sort.dir}|${pageSize}`;
   const page = at.of === of ? at.page : 1;
   const setPage = (next) => setAt({ of, page: next });
-  const paged = useMemo(() => paginate(rows, page, pageSize), [rows, page, pageSize]);
+  const paged = useMemo(() => paginate(listed, page, pageSize), [listed, page, pageSize]);
+  const pageDevices = useMemo(() => paged.rows.filter((row) => !row.orderHead), [paged]);
 
   // Ticks are scoped to the FILTER, not to the page: one ticked on page 1 is
   // still ticked on page 2, and "Remove 12" still cannot mean a machine the
   // filters are hiding. The header box works a page at a time, because that is
   // what somebody pressing it is looking at.
   const chosen = useMemo(() => selectedDevices(selected, rows), [selected, rows]);
-  const headBox = headerState(selected, paged.rows);
+  const headBox = headerState(selected, pageDevices);
 
   // Closes a row's ⋯ menu on an outside press or Escape. Listeners exist only while one is open.
   useEffect(() => {
@@ -379,7 +391,6 @@ export default function DeviceTable({
   // puts the list back on the last set chosen.
   const chooseColumnSet = (next) => {
     writeColumnSet(next);
-    setColumnSetId(next);
     setColumnKeys(keysForSet(next));
   };
 
@@ -629,7 +640,7 @@ export default function DeviceTable({
                       // cannot be expressed as a prop.
                       if (box) box.indeterminate = headBox === 'some';
                     }}
-                    onChange={() => updateSelection((current) => toggleAll(current, paged.rows))}
+                    onChange={() => updateSelection((current) => toggleAll(current, pageDevices))}
                     aria-label="Select every device on this page"
                   />
                   )}
@@ -661,6 +672,25 @@ export default function DeviceTable({
             </thead>
             <tbody>
               {paged.rows.map((device, rowIndex) => {
+                if (device.orderHead) {
+                  const group = device.orderHead;
+                  const open = isOpen(group.order);
+                  return (
+                    <tr key={`order:${group.order}`} className="dt-order-head">
+                      <td colSpan={columns.length + 1}>
+                        <button type="button" className="dt-order-toggle" aria-expanded={open}
+                          onClick={() => toggleOrder(group.order)}>
+                          <span aria-hidden="true">{open ? '▾' : '▸'}</span>
+                          <span className="dt-order-name">{group.order ? `Order ${group.order}` : 'Unassigned'}</span>
+                          <span className="dt-order-meta">
+                            {group.count} machine{group.count === 1 ? '' : 's'}
+                            {group.start ? ` · contract from ${formatMYT(group.start, 'date')}` : ''}
+                          </span>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                }
                 const rowKey = rowKeyOf(device);
                 const editing = editingId === device.id && device.id != null;
                 const ticked = isSelectable(device) && selected.has(device.id);
@@ -675,22 +705,8 @@ export default function DeviceTable({
                   highlightRental && isRental(device) ? 'dt-rental' : '',
                 ].filter(Boolean).join(' ');
 
-                const group = orderGroups && (rowIndex === 0 || orderOf(paged.rows[rowIndex - 1]) !== orderOf(device))
-                  ? orderGroups.get(orderOf(device)) : null;
-
                 return (
                   <Fragment key={rowKey}>
-                    {group && (
-                      <tr className="dt-order-head">
-                        <td colSpan={columns.length + 1}>
-                          <span className="dt-order-name">{group.order ? `Order ${group.order}` : 'Unassigned'}</span>
-                          <span className="dt-order-meta">
-                            {group.count} machine{group.count === 1 ? '' : 's'}
-                            {group.start ? ` · contract from ${formatMYT(group.start, 'date')}` : ''}
-                          </span>
-                        </td>
-                      </tr>
-                    )}
                     <tr className={rowClass || undefined}>
                       <td className={`dt-identity${menuOpenHere ? ' dt-menu-open' : ''}`}>
                         <div className="dt-name">

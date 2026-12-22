@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyFilters, ramBucket, isStale, labelOf, IN_FLEET } from './deviceFilters.js';
+import { applyFilters, ramBucket, isStale, labelOf, IN_FLEET, NOT_RETIRED, defaultStatusOf } from './deviceFilters.js';
 
 const rows = [
   {
@@ -254,5 +254,15 @@ describe('licence, software and scan filters', () => {
     expect(ids({ scan: 'new' })).toEqual([1]);
     expect(ids({ scan: 'basic' })).toEqual([2]);
     expect(ids({ scan: 'old' })).toEqual([3, 4]);
+  });
+});
+
+describe('the default status', () => {
+  it('counts the IT Stash under Rental only, never a retired machine, and nowhere else', () => {
+    expect(defaultStatusOf({ rental: 'yes' })).toBe(NOT_RETIRED);
+    expect(defaultStatusOf({ rental: 'no' })).toBe(IN_FLEET);
+    expect(defaultStatusOf({})).toBe(IN_FLEET);
+    const machines = [{ status: null }, { status: 'In repair' }, { status: 'Spare' }, { status: 'Retired' }];
+    expect(applyFilters(machines, { status: NOT_RETIRED })).toEqual(machines.slice(0, 3));
   });
 });

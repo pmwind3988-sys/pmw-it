@@ -1,4 +1,4 @@
-import { statusOf, inFleet } from './lifecycle/status.js';
+import { statusOf, inFleet, RETIRED } from './lifecycle/status.js';
 import { cleanLocation } from './map/locations.js';
 import { needsWork, securityRiskOf } from './health.js';
 import { hasSoftware, isOldScan, scanKindOf } from './fleetFacts.js';
@@ -6,6 +6,15 @@ import { hasSoftware, isOldScan, scanKindOf } from './fleetFacts.js';
 const STALE_MS = 180 * 86_400_000;
 
 export const IN_FLEET = 'In fleet';
+
+/** In use, in repair or in the IT Stash: everything still held, retired machines aside. */
+export const NOT_RETIRED = 'Not retired';
+
+/**
+ * The status the List uses when nobody has chosen one. Rental only counts the
+ * IT Stash too: a rented machine is paid for whether or not anybody has it.
+ */
+export const defaultStatusOf = (filters) => (filters.rental === 'yes' ? NOT_RETIRED : IN_FLEET);
 
 export function ramBucket(installedRamGB) {
   return typeof installedRamGB === 'number' ? `${installedRamGB} GB` : 'Unknown';
@@ -61,7 +70,11 @@ const MATCHERS = {
     : device.serverDependent === true),
   formfit: (device) => device.formFactorMatches === false,
   stale: (device) => isStale(device),
-  status: (device, value) => (value === IN_FLEET ? inFleet(device) : statusOf(device) === value),
+  status: (device, value) => {
+    if (value === IN_FLEET) return inFleet(device);
+    if (value === NOT_RETIRED) return statusOf(device) !== RETIRED;
+    return statusOf(device) === value;
+  },
   location: (device, value) => labelOf(cleanLocation(device.location)) === value,
   // Licence facts. An old scan never said whether Windows is activated or the
   // machine joined, so it matches neither "Not activated" nor "Not joined".

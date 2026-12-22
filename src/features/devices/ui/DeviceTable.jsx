@@ -24,7 +24,8 @@ import { needsRescan, readHighlightRescan, writeHighlightRescan } from '../resca
 import FilterMenu from './FilterMenu';
 import ColumnMenu from './ColumnMenu';
 import DeviceExportMenu from './DeviceExportMenu';
-import { applyFilters, IN_FLEET } from '../deviceFilters';
+import { applyFilters, defaultStatusOf } from '../deviceFilters';
+import { SPARE, statusOf } from '../lifecycle/status';
 import { buildFilterGroups, chipLabel } from '../filterOptions';
 import {
   ALL_COLUMNS, DEFAULT_SET, columnsForKeys, keysForSet, parseColumnSet, toggleColumn, valueOfColumn,
@@ -119,6 +120,8 @@ function valueForSort(device, key) {
   return device[key];
 }
 
+const inStash = (device) => statusOf(device) === SPARE;
+
 const byName = (a, b) =>
   String(a.computerName ?? '').localeCompare(String(b.computerName ?? ''));
 
@@ -180,12 +183,13 @@ export default function DeviceTable({
     [columnKeys, showGrades],
   );
 
-  // The status filter has ONE default: In use or in repair. Everything else
+  // The status filter has ONE default: In use or in repair, plus the IT Stash
+  // under Rental only (defaultStatusOf). Everything else
   // the menu can ask for is an explicit choice, and 'All' lifts the status
   // filter altogether.
   const effectiveFilters = useMemo(() => ({
     ...filters,
-    status: filters.status === 'All' ? '' : (filters.status || IN_FLEET),
+    status: filters.status === 'All' ? '' : (filters.status || defaultStatusOf(filters)),
   }), [filters]);
 
   const groups = useMemo(
@@ -246,7 +250,7 @@ export default function DeviceTable({
     const out = [];
     for (const group of groupByOrder(rows).groups) {
       const machines = rows.slice(group.firstIndex, group.firstIndex + group.count);
-      out.push({ orderHead: { ...group, brands: brandCounts(machines) } });
+      out.push({ orderHead: { ...group, brands: brandCounts(machines), stash: machines.filter(inStash).length } });
       if (isOpen(group.key)) out.push(...machines);
     }
     return out;
@@ -255,6 +259,7 @@ export default function DeviceTable({
 
   // Counted from the rows the filters keep, so it always adds up to the List's own figure.
   const rentalBrands = useMemo(() => (byOrder ? brandCounts(rows) : []), [rows, byOrder]);
+  const rentalStash = useMemo(() => (byOrder ? rows.filter(inStash).length : 0), [rows, byOrder]);
 
   /**
    * A tick can never reach off screen. Both readings below are scoped to the
@@ -474,7 +479,7 @@ export default function DeviceTable({
     );
   }
 
-  const statusValue = filters.status || IN_FLEET;
+  const statusValue = filters.status || defaultStatusOf(filters);
 
   // What an export of the view carries: the frozen name plus the columns on
   // screen, and a line in the file saying which filters it was made under.
@@ -629,6 +634,7 @@ export default function DeviceTable({
           <div className="dl-brands-total">
             <dt>Total rental</dt>
             <dd>{rows.length}</dd>
+            {rentalStash > 0 && <dd className="dl-brands-stash">{rentalStash} in IT Stash</dd>}
           </div>
         </dl>
       )}
@@ -700,6 +706,7 @@ export default function DeviceTable({
                           <span className="dt-order-meta">
                             {group.count} machine{group.count === 1 ? '' : 's'}
                             {` · ${group.brands.map((b) => `${b.count} ${b.brand}`).join(', ')}`}
+                            {group.stash > 0 ? ` · ${group.stash} in IT Stash` : ''}
                             {group.start ? ` · contract from ${formatMYT(group.start, 'date')}` : ''}
                           </span>
                         </button>

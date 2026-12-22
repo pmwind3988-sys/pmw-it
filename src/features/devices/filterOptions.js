@@ -1,6 +1,6 @@
 import { rentalOrdersOf } from './rental.js';
 import { GRADES, PARTS } from './standards/defaultStandard';
-import { IN_FLEET, labelOf, ramBucket, UNASSIGNED } from './deviceFilters';
+import { IN_FLEET, NOT_RETIRED, labelOf, ramBucket, UNASSIGNED } from './deviceFilters';
 import { securityRiskOf } from './health';
 import { SCAN_LABELS } from './fleetFacts.js';
 import { STATUS_ORDER } from './warranty/warranty.js';
@@ -14,7 +14,9 @@ import { STATUS_ORDER } from './warranty/warranty.js';
  * `filter` key with that `value` -- the same keys `applyFilters` reads.
  */
 
-export const STATUS_LABELS = { [IN_FLEET]: 'In use or in repair', All: 'Everything' };
+export const STATUS_LABELS = {
+  [IN_FLEET]: 'In use or in repair', [NOT_RETIRED]: 'In use, in repair or IT Stash', All: 'Everything',
+};
 
 const FLAG_LABELS = {
   work: 'Needs work',
@@ -94,6 +96,7 @@ export function buildFilterGroups(devices, locationOptions = []) {
         ...sortedUnique(devices.map((d) => labelOf(d.department)))
           .map((d) => option('department', d)),
         option('status', IN_FLEET, STATUS_LABELS[IN_FLEET]),
+        option('status', NOT_RETIRED, STATUS_LABELS[NOT_RETIRED]),
         option('status', 'In use'),
         option('status', 'In repair'),
         option('status', 'Spare'),

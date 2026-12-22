@@ -95,7 +95,7 @@ export const DEFAULT_SET = 'essentials';
 export const COLUMN_SETS = {
   essentials: {
     label: 'Essentials',
-    keys: [...IDENTITY, ...GRADES, 'warrantyEnds', 'warrantyDays'],
+    keys: [...IDENTITY, ...GRADES],
   },
   hardware: {
     label: 'Hardware',

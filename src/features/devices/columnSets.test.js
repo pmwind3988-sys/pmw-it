@@ -26,12 +26,14 @@ describe('column sets', () => {
     }
   });
 
-  it('Essentials is the default and shows the five grades and the main warranty expiry and days left', () => {
+  it('Essentials is the default and shows the five grades, leaving warranty to its own set', () => {
     expect(DEFAULT_SET).toBe('essentials');
     const keys = COLUMN_SETS.essentials.keys;
-    for (const grade of ['gradeCpu', 'gradeRam', 'gradeStorage', 'gradeGraphics', 'gradeWindows', 'warrantyEnds', 'warrantyDays']) {
-      expect(keys).not.toContain('scannedOn');
+    for (const grade of ['gradeCpu', 'gradeRam', 'gradeStorage', 'gradeGraphics', 'gradeWindows']) {
       expect(keys).toContain(grade);
+    }
+    for (const other of ['scannedOn', 'warrantyEnds', 'warrantyDays']) {
+      expect(keys).not.toContain(other);
     }
   });
 
@@ -46,9 +48,9 @@ describe('column sets', () => {
   });
 
   it('showing a column puts it where the full order has it, not after Scanned', () => {
-    const keys = COLUMN_SETS.essentials.keys;
+    const keys = COLUMN_SETS.hardware.keys;
     const next = toggleColumn(keys, 'licenseStatus');
-    expect(next.indexOf('licenseStatus')).toBeLessThan(next.indexOf('warrantyEnds'));
+    expect(next.indexOf('licenseStatus')).toBeLessThan(next.indexOf('scannedOn'));
     expect(next.length).toBe(keys.length + 1);
   });
 

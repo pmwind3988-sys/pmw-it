@@ -37,6 +37,13 @@ export const DEVICE_COLUMNS = [
   // import's body omits it (toListItem writes a boolean only when one is set)
   // and never clears it.
   bool('Rental', 'Rental'),
+  // A rental's paperwork, typed by hand (rental.js RENTAL_FIELDS). Imports
+  // never carry them: dates are written only when set, and RentalOrder is
+  // in HAND_ONLY below so an import's body leaves it alone.
+  text('RentalOrder', 'Rental Order No.'),
+  date('RentalStart', 'Rental Start'),
+  date('RentalEnd', 'Rental End'),
+  date('RentalPeriod', 'Period'),
   date('StatusChangedOn', 'Status Changed On'),
 
   date('ScannedOn', 'Scanned On'),
@@ -225,6 +232,9 @@ const serialise = (value) => {
   return value == null ? '' : String(value);
 };
 
+/** Text columns only ever set by hand: written when the record holds a value, never blanked by a body that lacks one. */
+const HAND_ONLY = new Set(['RentalOrder']);
+
 export function toListItem(device) {
   const item = { Title: device.computerName ?? '' };
 
@@ -237,6 +247,8 @@ export function toListItem(device) {
     if (column.StaticName === 'ExtraFields') {
       value = device.unknownLabels?.length ? JSON.stringify(device.unknownLabels) : null;
     }
+
+    if (HAND_ONLY.has(column.StaticName) && (value === null || value === undefined)) continue;
 
     switch (column.kind) {
       case 'text':

@@ -16,7 +16,10 @@ import GradeLadder from './GradeLadder';
 import WarrantyCell from './WarrantyCell';
 import { STATUS_ORDER, WARRANTY_KEYS } from '../warranty/warranty';
 import { readShowGrades, writeShowGrades } from '../gradeToggle';
-import { isRental, readHighlightRental, writeHighlightRental } from '../rental.js';
+import {
+  isRental, readHighlightRental, writeHighlightRental, RENTAL_DATE_KEYS, rentalOrdersOf,
+} from '../rental.js';
+import RentalDialog from './RentalDialog';
 import { needsRescan, readHighlightRescan, writeHighlightRescan } from '../rescanToggle';
 import FilterMenu from './FilterMenu';
 import ColumnMenu from './ColumnMenu';
@@ -128,7 +131,7 @@ function download(name, text) {
 }
 
 export default function DeviceTable({
-  devices, filters, onFilterChange, onSave, onDelete, onDeleteMany, onRename, onMarkRental, busy,
+  devices, filters, onFilterChange, onSave, onDelete, onDeleteMany, onRename, onMarkRental, onSetRentalDetails, busy,
   locationOptions = NO_LOCATIONS,
 }) {
   // Removing is admin-only: without the handlers there are no ticks, no
@@ -141,6 +144,9 @@ export default function DeviceTable({
     setHighlightRental((on) => { writeHighlightRental(!on); return !on; });
   };
   const [marking, setMarking] = useState(null);
+  const [rentalFor, setRentalFor] = useState(null);
+  const [rentalError, setRentalError] = useState('');
+  const [rentalSaving, setRentalSaving] = useState(false);
   const [sort, setSort] = useState(DEFAULT_SORT);
   const [columnKeys, setColumnKeys] = useState(() => keysForSet(readColumnSet()));
   const [showGrades, setShowGrades] = useState(readShowGrades);
@@ -310,6 +316,20 @@ export default function DeviceTable({
   };
   const allChosenRental = chosen.length > 0 && chosen.every(isRental);
 
+  const saveRentalDetails = async (changes) => {
+    setRentalSaving(true);
+    setRentalError('');
+    try {
+      await onSetRentalDetails(rentalFor, changes);
+      setRentalFor(null);
+      setSelected(new Set());
+    } catch (error) {
+      setRentalError(error?.message ?? String(error));
+    } finally {
+      setRentalSaving(false);
+    }
+  };
+
   const activeFilters = Object.entries(filters).filter(([key, value]) =>
     value && key !== 'q' && key !== 'status');
   const hasStatusFilter = Boolean(filters.status);
@@ -404,6 +424,17 @@ export default function DeviceTable({
             onClick={() => { cancelEdit(); markChosen(!allChosenRental); }}
           >
             {allChosenRental ? `Not rental (${chosen.length})` : `Mark as rental (${chosen.length})`}
+          </button>
+        )}
+        {onSetRentalDetails && (
+          <button
+            type="button"
+            className="dt-icon"
+            disabled={busy}
+            title="Order no., contract start and end, Period"
+            onClick={() => { cancelEdit(); setRentalError(''); setRentalFor(chosen); }}
+          >
+            Rental details…
           </button>
         )}
         {canRemove && (
@@ -774,6 +805,8 @@ export default function DeviceTable({
                           content = <GradeLadder grade={device[column.key]} />;
                         } else if (WARRANTY_KEYS.has(column.key)) {
                           content = <WarrantyCell device={device} field={column.key} />;
+                        } else if (RENTAL_DATE_KEYS.has(column.key)) {
+                          content = device[column.key] ? formatMYT(device[column.key], 'date') : '';
                         } else if (column.key === 'scannedOn') {
                           content = scannedText(device);
                         } else if (column.key === 'riskLevel' && device.riskLevel) {
@@ -844,6 +877,16 @@ export default function DeviceTable({
           size={pageSize}
           onSize={setPageSize}
           label={`devices · sorted: ${sortLabelOf(sort)}`}
+        />
+      )}
+      {rentalFor && (
+        <RentalDialog
+          devices={rentalFor}
+          orders={rentalOrdersOf(devices)}
+          busy={rentalSaving}
+          error={rentalError}
+          onSave={saveRentalDetails}
+          onClose={() => setRentalFor(null)}
         />
       )}
     </Card>

@@ -7,6 +7,7 @@ import { formatMYT } from '../../../utils/malaysiaTime.js';
 import { cleanLocation } from '../map/locations.js';
 import { provisionDeviceColumns } from './provisionLists.js';
 import { withPreviousName } from '../previousNames.js';
+import { planRentalWrite, RENTAL_FIELDS } from '../rental.js';
 
 /**
  * The only fields the register lets somebody retype. They are exactly the ones
@@ -317,33 +318,37 @@ export async function deleteDevices({
 }
 
 /**
- * Marks (or unmarks) several machines as rental in one go, from the List's
- * ticks. Only `Rental` is written, so nothing else on the row moves, and a
- * machine already in the asked state is skipped. Like deleteDevices it reports
+ * Marks (or unmarks) several machines as rental, and/or sets their order
+ * number, contract dates and Period, in one go from the List's ticks. Only the
+ * fields in `changes` that differ are written (planRentalWrite), so nothing
+ * else on the row moves and a machine already right is skipped. Reports
  * `{ updated, failures }` rather than abandoning the rest for one bad row.
  */
-export async function setRental({
-  siteUrl, token, devices, rental, changedBy, onProgress,
+export async function setRentalDetails({
+  siteUrl, token, devices, changes, changedBy, onProgress,
 }) {
-  const todo = (devices ?? []).filter((device) => device?.id != null && (device.rental === true) !== rental);
+  const todo = (devices ?? [])
+    .filter((device) => device?.id != null)
+    .map((device) => ({ device, plan: planRentalWrite(device, changes) }))
+    .filter((entry) => entry.plan);
   if (!todo.length) return { updated: [], failures: [] };
 
   let digest = await getFormDigest(siteUrl, token);
   let provisioned = false;
 
-  const writeOne = async (device) => {
+  const writeOne = async ({ device, plan }) => {
     const merge = () => withRetry(() =>
       spFetch(siteUrl, `${listPath(DEVICE_LIST_NAME)}/items(${device.id})`, {
         token,
         digest,
         method: 'POST',
         accept: ITEM_ACCEPT,
-        body: { Rental: rental },
+        body: plan.body,
         headers: { 'X-HTTP-Method': 'MERGE', 'IF-MATCH': '*' },
       }));
 
     let response = await merge();
-    // A list made before the Rental column existed names it; add it once and retry.
+    // A list made before these columns existed names one; add them once and retry.
     if (response.status === 400 && !provisioned) {
       const reason = await response.text();
       if (!/does not exist on type/i.test(reason)) throw new Error(`Could not save (400): ${reason}`);
@@ -355,13 +360,11 @@ export async function setRental({
     }
     if (!response.ok) throw new Error(`Could not save (${response.status}): ${await response.text()}`);
 
-    await logChanges(siteUrl, token, digest, device, [{
-      fieldName: 'rental',
-      oldValue: device.rental === true ? 'Yes' : 'No',
-      newValue: rental ? 'Yes' : 'No',
-      changeType: 'Updated',
-    }], changedBy);
-    return { ...device, rental };
+    await logChanges(siteUrl, token, digest, device, plan.log, changedBy);
+    const next = { ...device };
+    if ('rental' in changes) next.rental = changes.rental;
+    for (const field of RENTAL_FIELDS) if (field.key in changes) next[field.key] = changes[field.key];
+    return next;
   };
 
   // One at a time first so a missing column is added once, then the rest in parallel.
@@ -382,8 +385,11 @@ export async function setRental({
   const updated = [];
   const failures = [];
   for (const result of results) {
-    if (result.error) failures.push({ computerName: result.item?.computerName ?? '', error: result.error.message });
+    if (result.error) failures.push({ computerName: result.item?.device?.computerName ?? '', error: result.error.message });
     else updated.push(result.value);
   }
   return { updated, failures };
 }
+
+/** Marks (or unmarks) several machines as rental. */
+export const setRental = ({ rental, ...rest }) => setRentalDetails({ ...rest, changes: { rental } });

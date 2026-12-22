@@ -154,3 +154,13 @@ describe('lifecycle columns', () => {
     expect(item.Location).toBe('F1');
   });
 });
+
+describe('rental paperwork on an import body', () => {
+  it('leaves the order number and contract dates out when the record has none', () => {
+    const item = toListItem({ computerName: 'PC1' });
+    expect('RentalOrder' in item).toBe(false);
+    expect('RentalStart' in item).toBe(false);
+    expect('RentalPeriod' in item).toBe(false);
+    expect(toListItem({ computerName: 'PC1', rentalOrder: 'PO-7' }).RentalOrder).toBe('PO-7');
+  });
+});

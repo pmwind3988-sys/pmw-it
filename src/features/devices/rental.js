@@ -28,3 +28,98 @@ export function rentalBrandOf(device) {
   if (vendor === 'hp') return 'HP';
   return 'OTHERS';
 }
+
+/**
+ * A rental machine's paperwork, typed by hand and never touched by an import:
+ * the order it came on (one order = many machines, one number), its contract
+ * start and end, and the Period date on its label.
+ */
+export const RENTAL_FIELDS = [
+  { key: 'rentalOrder', column: 'RentalOrder', label: 'Order no.', kind: 'text' },
+  { key: 'rentalStart', column: 'RentalStart', label: 'Contract start', kind: 'date' },
+  { key: 'rentalEnd', column: 'RentalEnd', label: 'Contract end', kind: 'date' },
+  { key: 'rentalPeriod', column: 'RentalPeriod', label: 'Period', kind: 'date' },
+];
+export const RENTAL_DATE_KEYS = new Set(['rentalStart', 'rentalEnd', 'rentalPeriod']);
+
+/** 'YYYY-MM-DD' from a date input → epoch ms at LOCAL noon (UTC midnight is the day before in Malaysia). */
+export function dayFromInput(text) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(text ?? '').trim());
+  if (!match) return null;
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12).getTime();
+}
+
+/** Epoch ms → 'YYYY-MM-DD' for a date input; '' when none. */
+export function inputFromDay(ms) {
+  if (typeof ms !== 'number' || !Number.isFinite(ms)) return '';
+  const d = new Date(ms);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+const same = (key, a, b) => (RENTAL_DATE_KEYS.has(key)
+  ? inputFromDay(a) === inputFromDay(b)
+  : String(a ?? '').trim() === String(b ?? '').trim());
+
+/** The value every one of `devices` shares for `key`, or undefined when they differ. */
+export function sharedValue(devices, key) {
+  if (!devices.length) return undefined;
+  const first = devices[0][key] ?? null;
+  return devices.every((device) => same(key, device[key] ?? null, first)) ? first : undefined;
+}
+
+/** A contract end before its start is the one thing refused. */
+export function rentalProblem(changes, device = {}) {
+  const start = 'rentalStart' in changes ? changes.rentalStart : device.rentalStart;
+  const end = 'rentalEnd' in changes ? changes.rentalEnd : device.rentalEnd;
+  if (typeof start === 'number' && typeof end === 'number' && end < start) {
+    return 'The contract ends before it starts.';
+  }
+  return null;
+}
+
+/**
+ * What one machine's row needs for `changes` (any of rental + RENTAL_FIELDS):
+ * the SharePoint body and the change-log lines, only for fields that differ.
+ * Null when nothing would change.
+ */
+export function planRentalWrite(device, changes) {
+  const body = {};
+  const log = [];
+  if ('rental' in changes && (device.rental === true) !== changes.rental) {
+    body.Rental = changes.rental;
+    log.push({ fieldName: 'rental', oldValue: device.rental === true ? 'Yes' : 'No', newValue: changes.rental ? 'Yes' : 'No' });
+  }
+  for (const field of RENTAL_FIELDS) {
+    if (!(field.key in changes)) continue;
+    const next = changes[field.key];
+    if (same(field.key, device[field.key] ?? null, next ?? null)) continue;
+    const show = (value) => (field.kind === 'date' ? inputFromDay(value) : String(value ?? '').trim());
+    if (field.kind === 'date') {
+      body[field.column] = typeof next === 'number' ? new Date(next).toISOString() : null;
+    } else {
+      body[field.column] = String(next ?? '').trim();
+    }
+    log.push({ fieldName: field.key, oldValue: show(device[field.key]), newValue: show(next) });
+  }
+  if (!log.length) return null;
+  return {
+    body,
+    log: log.map((line) => {
+      let changeType = 'Updated';
+      if (!line.oldValue || line.oldValue === 'No') changeType = 'Added';
+      else if (!line.newValue) changeType = 'Removed';
+      return { ...line, changeType };
+    }),
+  };
+}
+
+/** Every order number in use, sorted, for the filter and the dialog's suggestions. */
+export function rentalOrdersOf(devices) {
+  const orders = new Set();
+  for (const device of devices ?? []) {
+    const order = String(device.rentalOrder ?? '').trim();
+    if (order) orders.add(order);
+  }
+  return [...orders].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}

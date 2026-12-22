@@ -1,3 +1,4 @@
+import { rentalOrdersOf } from './rental.js';
 import { GRADES, PARTS } from './standards/defaultStandard';
 import { IN_FLEET, labelOf, ramBucket, UNASSIGNED } from './deviceFilters';
 import { securityRiskOf } from './health';
@@ -31,7 +32,7 @@ const FILTER_LABELS = {
   attention: 'Needs attention', windows: 'Windows',
   winlicence: 'Windows licence', winact: 'Windows activation', officelic: 'Office copy',
   joined: 'Joined to', software: 'Has software', scan: 'Scan', warranty: 'Warranty',
-  rental: 'Rental',
+  rental: 'Rental', rentalOrder: 'Order',
 };
 
 /** Flags carry no value worth reading, so their chip is the label alone. */
@@ -60,6 +61,7 @@ export function chipLabel(key, value) {
   if (key === 'risk') return `Security risk: ${RISK_BANDS.includes(value) ? value : securityRiskOf(value)}`;
   if (key === 'os' && value === 'Unsupported') return 'Windows unsupported';
   if (key === 'av' && value === 'Unprotected') return 'No antivirus';
+  if (key === 'rentalOrder') return `Order ${value}`;
   if (key === 'rental') return value === 'no' ? 'Not rental' : 'Rental only';
   if (key === 'server' && value === 'Bottleneck') return 'Server over Wi-Fi';
   if (key === 'part') {
@@ -150,6 +152,7 @@ export function buildFilterGroups(devices, locationOptions = []) {
         ...STATUS_ORDER.map((status) => option('warranty', status)),
         option('rental', 'yes', 'Rental only'),
         option('rental', 'no', 'Not rental'),
+        ...rentalOrdersOf(devices).map((order) => option('rentalOrder', order, `Order ${order}`)),
       ],
     },
   ];

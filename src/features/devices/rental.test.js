@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { isRental, rentalBrandOf } from './rental.js';
+import {
+  isRental, rentalBrandOf, dayFromInput, inputFromDay, planRentalWrite, rentalProblem, sharedValue, rentalOrdersOf,
+} from './rental.js';
 
 describe('rental', () => {
   it('is rental only when marked true', () => {
@@ -12,5 +14,39 @@ describe('rental', () => {
     expect(rentalBrandOf({ manufacturer: 'HP', computerModel: 'HP ProBook 440' })).toBe('HP');
     expect(rentalBrandOf({ manufacturer: 'LENOVO' })).toBe('OTHERS');
     expect(rentalBrandOf({})).toBe('OTHERS');
+  });
+});
+
+describe('rental paperwork', () => {
+  const day = dayFromInput('2026-09-01');
+  it('stores a picked day at local noon and reads it back', () => {
+    expect(new Date(day).getHours()).toBe(12);
+    expect(inputFromDay(day)).toBe('2026-09-01');
+    expect(dayFromInput('')).toBeNull();
+    expect(inputFromDay(null)).toBe('');
+  });
+  it('writes only the fields that change', () => {
+    const device = { rental: true, rentalOrder: 'PO-1', rentalStart: day };
+    expect(planRentalWrite(device, { rentalOrder: ' PO-1 ', rentalStart: day })).toBeNull();
+    const plan = planRentalWrite(device, { rentalOrder: 'PO-2', rentalPeriod: day });
+    expect(plan.body).toEqual({ RentalOrder: 'PO-2', RentalPeriod: new Date(day).toISOString() });
+    expect(plan.log.map((l) => l.changeType)).toEqual(['Updated', 'Added']);
+  });
+  it('clears a date with null and an order with an empty string', () => {
+    const plan = planRentalWrite({ rentalOrder: 'PO-1', rentalEnd: day }, { rentalOrder: '', rentalEnd: null });
+    expect(plan.body).toEqual({ RentalOrder: '', RentalEnd: null });
+    expect(plan.log.every((l) => l.changeType === 'Removed')).toBe(true);
+  });
+  it('marks as rental alongside the paperwork', () => {
+    expect(planRentalWrite({}, { rental: true, rentalOrder: 'A' }).body).toEqual({ Rental: true, RentalOrder: 'A' });
+  });
+  it('refuses an end before the start, using the stored start', () => {
+    expect(rentalProblem({ rentalEnd: day - 86400000 }, { rentalStart: day })).toMatch(/ends before/);
+    expect(rentalProblem({ rentalEnd: day }, { rentalStart: day })).toBeNull();
+  });
+  it('finds a shared value and lists orders', () => {
+    expect(sharedValue([{ rentalOrder: 'A' }, { rentalOrder: 'A' }], 'rentalOrder')).toBe('A');
+    expect(sharedValue([{ rentalOrder: 'A' }, {}], 'rentalOrder')).toBeUndefined();
+    expect(rentalOrdersOf([{ rentalOrder: 'PO-10' }, { rentalOrder: 'PO-2' }, { rentalOrder: 'PO-2' }, {}])).toEqual(['PO-2', 'PO-10']);
   });
 });

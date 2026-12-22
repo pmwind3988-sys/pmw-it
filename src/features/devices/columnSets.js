@@ -138,7 +138,7 @@ export const COLUMN_SETS = {
   // Serial 2nd and brand 3rd, right after the frozen computer name.
   rental: {
     label: 'Rental',
-    keys: ['serialNumber', 'rentalBrand', 'rental', ...IDENTITY],
+    keys: ['serialNumber', 'rentalBrand', 'rentalOrder', 'rentalPeriod', 'rentalStart', 'rentalEnd', 'rental', ...IDENTITY],
   },
   everything: {
     label: `Everything (${ALL_COLUMNS.length - 1})`,

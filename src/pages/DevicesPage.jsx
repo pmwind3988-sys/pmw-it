@@ -22,7 +22,7 @@ import { useDevices } from '../features/devices/useDevices';
 import { useDeviceAdmin } from '../features/devices/useDeviceAdmin';
 import { syncDevices } from '../features/devices/sharepoint/syncDevices';
 import {
-  updateDevice, deleteDevice, deleteDevices, renameDevice, setRental,
+  updateDevice, deleteDevice, deleteDevices, renameDevice, setRental, setRentalDetails,
 } from '../features/devices/sharepoint/updateDevice';
 import RenameDialog from '../features/devices/ui/RenameDialog';
 import { provisionLists } from '../features/devices/sharepoint/provisionLists';
@@ -49,7 +49,7 @@ const FILTER_KEYS = [
   'risk', 'attention', 'type', 'department', 'os', 'av',
   'storage', 'ram', 'cpu', 'windows', 'stale', 'q',
   'part', 'critical', 'persona', 'license', 'server', 'formfit', 'status', 'location', 'work',
-  'winlicence', 'winact', 'officelic', 'officewarn', 'joined', 'software', 'scan', 'warranty', 'rental',
+  'winlicence', 'winact', 'officelic', 'officewarn', 'joined', 'software', 'scan', 'warranty', 'rental', 'rentalOrder',
 ];
 
 /** The two views a person switches between (the To do view was removed 2026-12-01). The URL keys are the old tab keys. */
@@ -414,6 +414,22 @@ export default function DevicesPage() {
       }
     });
 
+  /** Order no., contract dates and Period written onto the ticked machines. */
+  const handleRentalDetails = (chosen, changes) =>
+    runRowAction(async (tokenRes) => {
+      const outcome = await setRentalDetails({
+        siteUrl: SHAREPOINT_SITE_URL,
+        token: tokenRes.accessToken,
+        devices: chosen,
+        changes,
+        changedBy: tokenRes.account?.username ?? '',
+      });
+      if (outcome.failures.length) {
+        const names = outcome.failures.map((failure) => failure.computerName).join(', ');
+        throw new Error(`Could not update ${names}: ${outcome.failures[0].error}`);
+      }
+    });
+
   const openRename = (device) => {
     setRenameError('');
     setRenameFor(device);
@@ -559,6 +575,7 @@ export default function DevicesPage() {
               onDelete={isAdmin ? handleRowDelete : undefined}
               onDeleteMany={isAdmin ? handleRowDeleteMany : undefined}
               onMarkRental={handleMarkRental}
+              onSetRentalDetails={handleRentalDetails}
               onRename={isAdmin ? openRename : undefined}
               busy={rowBusy}
               locationOptions={locationOptions}

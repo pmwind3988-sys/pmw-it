@@ -682,6 +682,7 @@ export default function DeviceTable({
                           onClick={() => toggleOrder(group.order)}>
                           <span aria-hidden="true">{open ? '▾' : '▸'}</span>
                           <span className="dt-order-name">{group.order ? `Order ${group.order}` : 'Unassigned'}</span>
+                          {group.company && <span className="dt-order-company">{group.company}</span>}
                           <span className="dt-order-meta">
                             {group.count} machine{group.count === 1 ? '' : 's'}
                             {group.start ? ` · contract from ${formatMYT(group.start, 'date')}` : ''}
@@ -925,6 +926,7 @@ export default function DeviceTable({
         <RentalDialog
           devices={rentalFor}
           orders={rentalOrdersOf(devices)}
+          companies={rentalOrdersOf(devices, 'rentalCompany')}
           busy={rentalSaving}
           error={rentalError}
           onSave={saveRentalDetails}

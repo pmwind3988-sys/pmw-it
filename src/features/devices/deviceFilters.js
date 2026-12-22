@@ -77,7 +77,7 @@ const MATCHERS = {
   rental: (device, value) => (value === 'no' ? device.rental !== true : device.rental === true),
   q: (device, value) => {
     const needle = value.toLowerCase();
-    return `${device.computerName ?? ''} ${(device.previousNames ?? []).join(' ')} ${device.owner ?? ''} ${device.serialNumber ?? ''} ${device.anydeskId ?? ''} ${device.rentalOrder ?? ''}`
+    return `${device.computerName ?? ''} ${(device.previousNames ?? []).join(' ')} ${device.owner ?? ''} ${device.serialNumber ?? ''} ${device.anydeskId ?? ''} ${device.rentalOrder ?? ''} ${device.rentalCompany ?? ''}`
       .toLowerCase().includes(needle);
   },
 };

@@ -11,7 +11,7 @@ import {
  * setting the order number on ten machines never wipes their ten Periods.
  */
 export default function RentalDialog({
-  devices, orders, busy, error, onSave, onClose,
+  devices, orders, companies = [], busy, error, onSave, onClose,
 }) {
   const id = useId();
   const [values, setValues] = useState(() => Object.fromEntries(RENTAL_FIELDS.map((field) => {
@@ -63,6 +63,9 @@ export default function RentalDialog({
         <datalist id={`${id}-orders`}>
           {orders.map((order) => <option key={order} value={order} />)}
         </datalist>
+        <datalist id={`${id}-companies`}>
+          {companies.map((company) => <option key={company} value={company} />)}
+        </datalist>
         {RENTAL_FIELDS.map((field) => (
           <label key={field.key} className="rn-field" htmlFor={`${id}-${field.key}`}>
             {field.label}
@@ -71,7 +74,7 @@ export default function RentalDialog({
               className="rn-input"
               type={field.kind === 'date' ? 'date' : 'text'}
               value={values[field.key]}
-              list={field.key === 'rentalOrder' ? `${id}-orders` : undefined}
+              list={{ rentalOrder: `${id}-orders`, rentalCompany: `${id}-companies` }[field.key]}
               placeholder={mixed(field.key) && !touched.has(field.key) ? 'Different on each' : undefined}
               autoComplete="off"
               spellCheck={false}

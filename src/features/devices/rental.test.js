@@ -61,4 +61,8 @@ describe('groupByOrder', () => {
     expect(rows.map((r) => r.computerName)).toEqual(['C', 'F', 'A', 'D', 'E', 'B']);
     expect(groups[1]).toMatchObject({ start: 100, count: 2, firstIndex: 2 });
   });
+  it('names an order by the first company any of its machines carries', () => {
+    const { groups } = groupByOrder([{ rentalOrder: 'A' }, { rentalOrder: 'A', rentalCompany: ' Acme ' }]);
+    expect(groups[0].company).toBe('Acme');
+  });
 });

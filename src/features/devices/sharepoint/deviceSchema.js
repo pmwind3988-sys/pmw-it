@@ -41,6 +41,7 @@ export const DEVICE_COLUMNS = [
   // never carry them: dates are written only when set, and RentalOrder is
   // in HAND_ONLY below so an import's body leaves it alone.
   text('RentalOrder', 'Rental Order No.'),
+  text('RentalCompany', 'Rental Company'),
   date('RentalStart', 'Rental Start'),
   date('RentalEnd', 'Rental End'),
   date('RentalPeriod', 'Period'),
@@ -233,7 +234,7 @@ const serialise = (value) => {
 };
 
 /** Text columns only ever set by hand: written when the record holds a value, never blanked by a body that lacks one. */
-const HAND_ONLY = new Set(['RentalOrder']);
+const HAND_ONLY = new Set(['RentalOrder', 'RentalCompany']);
 
 export function toListItem(device) {
   const item = { Title: device.computerName ?? '' };

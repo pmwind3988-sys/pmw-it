@@ -36,6 +36,7 @@ export function rentalBrandOf(device) {
  */
 export const RENTAL_FIELDS = [
   { key: 'rentalOrder', column: 'RentalOrder', label: 'Order no.', kind: 'text' },
+  { key: 'rentalCompany', column: 'RentalCompany', label: 'Company', kind: 'text' },
   { key: 'rentalStart', column: 'RentalStart', label: 'Contract start', kind: 'date' },
   { key: 'rentalEnd', column: 'RentalEnd', label: 'Contract end', kind: 'date' },
   { key: 'rentalPeriod', column: 'RentalPeriod', label: 'Period', kind: 'date' },
@@ -114,11 +115,11 @@ export function planRentalWrite(device, changes) {
   };
 }
 
-/** Every order number in use, sorted, for the filter and the dialog's suggestions. */
-export function rentalOrdersOf(devices) {
+/** Every order number (or, with `key`, any rental text field) in use, sorted, for the filter and the dialog's suggestions. */
+export function rentalOrdersOf(devices, key = 'rentalOrder') {
   const orders = new Set();
   for (const device of devices ?? []) {
-    const order = String(device.rentalOrder ?? '').trim();
+    const order = String(device[key] ?? '').trim();
     if (order) orders.add(order);
   }
   return [...orders].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
@@ -138,9 +139,10 @@ export function groupByOrder(rows) {
   const byOrder = new Map();
   for (const device of rows) {
     const order = String(device.rentalOrder ?? '').trim();
-    if (!byOrder.has(order)) byOrder.set(order, { order, rows: [], start: null });
+    if (!byOrder.has(order)) byOrder.set(order, { order, rows: [], start: null, company: '' });
     const group = byOrder.get(order);
     group.rows.push(device);
+    if (!group.company) group.company = String(device.rentalCompany ?? '').trim();
     const start = device.rentalStart;
     if (typeof start === 'number' && Number.isFinite(start) && (group.start === null || start < group.start)) group.start = start;
   }
@@ -154,7 +156,7 @@ export function groupByOrder(rows) {
   const out = [];
   const groups = [];
   for (const group of ordered) {
-    groups.push({ order: group.order, start: group.start, count: group.rows.length, firstIndex: out.length });
+    groups.push({ order: group.order, company: group.company, start: group.start, count: group.rows.length, firstIndex: out.length });
     out.push(...group.rows);
   }
   return { rows: out, groups };

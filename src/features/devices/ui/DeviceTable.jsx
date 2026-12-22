@@ -17,7 +17,7 @@ import WarrantyCell from './WarrantyCell';
 import { STATUS_ORDER, WARRANTY_KEYS } from '../warranty/warranty';
 import { readShowGrades, writeShowGrades } from '../gradeToggle';
 import {
-  isRental, readHighlightRental, writeHighlightRental, RENTAL_DATE_KEYS, rentalOrdersOf,
+  isRental, readHighlightRental, writeHighlightRental, RENTAL_DATE_KEYS, rentalOrdersOf, groupByOrder,
 } from '../rental.js';
 import RentalDialog from './RentalDialog';
 import { needsRescan, readHighlightRescan, writeHighlightRescan } from '../rescanToggle';
@@ -148,7 +148,10 @@ export default function DeviceTable({
   const [rentalError, setRentalError] = useState('');
   const [rentalSaving, setRentalSaving] = useState(false);
   const [sort, setSort] = useState(DEFAULT_SORT);
+  const [columnSetId, setColumnSetId] = useState(readColumnSet);
   const [columnKeys, setColumnKeys] = useState(() => keysForSet(readColumnSet()));
+  // The Rental set groups rows by order number: oldest contract start first, Unassigned last.
+  const byOrder = columnSetId === 'rental';
   const [showGrades, setShowGrades] = useState(readShowGrades);
   const toggleGrades = () => {
     setShowGrades((on) => { writeShowGrades(!on); return !on; });
@@ -217,7 +220,7 @@ export default function DeviceTable({
     const column = ALL_COLUMNS.find((c) => c.key === sort.key);
     const numeric = sort.key === 'worst' || sort.key === 'scannedOn' || Boolean(column?.numeric);
 
-    return [...filtered].sort((a, b) => {
+    const sorted = [...filtered].sort((a, b) => {
       const left = valueForSort(a, sort.key);
       const right = valueForSort(b, sort.key);
 
@@ -236,7 +239,15 @@ export default function DeviceTable({
       if (compared === 0) return byName(a, b);
       return sort.dir === 'asc' ? compared : -compared;
     });
-  }, [devices, effectiveFilters, sort]);
+    return byOrder ? groupByOrder(sorted).rows : sorted;
+  }, [devices, effectiveFilters, sort, byOrder]);
+  const orderGroups = useMemo(() => {
+    if (!byOrder) return null;
+    const groups = new Map();
+    for (const group of groupByOrder(rows).groups) groups.set(group.order, group);
+    return groups;
+  }, [rows, byOrder]);
+  const orderOf = (device) => String(device?.rentalOrder ?? '').trim();
 
   /**
    * A tick can never reach off screen. Both readings below are scoped to the
@@ -368,6 +379,7 @@ export default function DeviceTable({
   // puts the list back on the last set chosen.
   const chooseColumnSet = (next) => {
     writeColumnSet(next);
+    setColumnSetId(next);
     setColumnKeys(keysForSet(next));
   };
 
@@ -663,8 +675,22 @@ export default function DeviceTable({
                   highlightRental && isRental(device) ? 'dt-rental' : '',
                 ].filter(Boolean).join(' ');
 
+                const group = orderGroups && (rowIndex === 0 || orderOf(paged.rows[rowIndex - 1]) !== orderOf(device))
+                  ? orderGroups.get(orderOf(device)) : null;
+
                 return (
                   <Fragment key={rowKey}>
+                    {group && (
+                      <tr className="dt-order-head">
+                        <td colSpan={columns.length + 1}>
+                          <span className="dt-order-name">{group.order ? `Order ${group.order}` : 'Unassigned'}</span>
+                          <span className="dt-order-meta">
+                            {group.count} machine{group.count === 1 ? '' : 's'}
+                            {group.start ? ` · contract from ${formatMYT(group.start, 'date')}` : ''}
+                          </span>
+                        </td>
+                      </tr>
+                    )}
                     <tr className={rowClass || undefined}>
                       <td className={`dt-identity${menuOpenHere ? ' dt-menu-open' : ''}`}>
                         <div className="dt-name">

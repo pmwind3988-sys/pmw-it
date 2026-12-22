@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  isRental, rentalBrandOf, dayFromInput, inputFromDay, planRentalWrite, rentalProblem, sharedValue, rentalOrdersOf,
+  isRental, rentalBrandOf, dayFromInput, inputFromDay, planRentalWrite, rentalProblem, sharedValue, rentalOrdersOf, groupByOrder,
 } from './rental.js';
 
 describe('rental', () => {
@@ -48,5 +48,17 @@ describe('rental paperwork', () => {
     expect(sharedValue([{ rentalOrder: 'A' }, { rentalOrder: 'A' }], 'rentalOrder')).toBe('A');
     expect(sharedValue([{ rentalOrder: 'A' }, {}], 'rentalOrder')).toBeUndefined();
     expect(rentalOrdersOf([{ rentalOrder: 'PO-10' }, { rentalOrder: 'PO-2' }, { rentalOrder: 'PO-2' }, {}])).toEqual(['PO-2', 'PO-10']);
+  });
+});
+
+describe('groupByOrder', () => {
+  const d = (name, order, start) => ({ computerName: name, rentalOrder: order, rentalStart: start });
+  it('puts the oldest contract start first and unassigned last, keeping the sort inside', () => {
+    const { rows, groups } = groupByOrder([
+      d('A', 'PO-2', 200), d('B', null), d('C', 'PO-1', 300), d('D', 'PO-2', 100), d('E', 'PO-3'), d('F', 'PO-1', 50),
+    ]);
+    expect(groups.map((g) => g.order)).toEqual(['PO-1', 'PO-2', 'PO-3', '']);
+    expect(rows.map((r) => r.computerName)).toEqual(['C', 'F', 'A', 'D', 'E', 'B']);
+    expect(groups[1]).toMatchObject({ start: 100, count: 2, firstIndex: 2 });
   });
 });

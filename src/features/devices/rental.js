@@ -123,3 +123,39 @@ export function rentalOrdersOf(devices) {
   }
   return [...orders].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 }
+
+export const UNASSIGNED_ORDER = '';
+
+/**
+ * The List's rows in rental-order groups: one group per order number, the
+ * order whose EARLIEST contract start is oldest first (an order with no start
+ * after those with one, by number), and every machine with no order number
+ * last, under "Unassigned". Inside a group the List's own sort is kept.
+ * Returns `{ rows, groups }`: `rows` regrouped, `groups` keyed by order with
+ * its first row's index, count and earliest start.
+ */
+export function groupByOrder(rows) {
+  const byOrder = new Map();
+  for (const device of rows) {
+    const order = String(device.rentalOrder ?? '').trim();
+    if (!byOrder.has(order)) byOrder.set(order, { order, rows: [], start: null });
+    const group = byOrder.get(order);
+    group.rows.push(device);
+    const start = device.rentalStart;
+    if (typeof start === 'number' && Number.isFinite(start) && (group.start === null || start < group.start)) group.start = start;
+  }
+  const named = [...byOrder.values()].filter((g) => g.order !== UNASSIGNED_ORDER);
+  named.sort((a, b) => {
+    if (a.start !== null && b.start !== null && a.start !== b.start) return a.start - b.start;
+    if ((a.start === null) !== (b.start === null)) return a.start === null ? 1 : -1;
+    return a.order.localeCompare(b.order, undefined, { numeric: true });
+  });
+  const ordered = byOrder.has(UNASSIGNED_ORDER) ? [...named, byOrder.get(UNASSIGNED_ORDER)] : named;
+  const out = [];
+  const groups = [];
+  for (const group of ordered) {
+    groups.push({ order: group.order, start: group.start, count: group.rows.length, firstIndex: out.length });
+    out.push(...group.rows);
+  }
+  return { rows: out, groups };
+}

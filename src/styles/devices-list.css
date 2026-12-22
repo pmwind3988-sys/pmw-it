@@ -505,3 +505,11 @@
 .wc-unknown { background: var(--grade-unknown); color: var(--grade-unknown-ink); }
 .wc-check { font-size: 12px; white-space: nowrap; }
 .wc-days { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+
+/* Rental set: one heading row per order number (rental.js groupByOrder). */
+.rg tbody tr.dt-order-head td {
+  position: sticky; left: 0; padding: 10px 12px 6px; background: var(--surface, #fff);
+  border-top: 2px solid var(--border, #e5e7eb); font-size: 13px;
+}
+.dt-order-name { font-weight: 700; font-family: var(--font-mono); margin-right: 10px; }
+.dt-order-meta { color: var(--text-muted, #6b7280); }

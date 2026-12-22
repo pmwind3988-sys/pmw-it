@@ -29,6 +29,13 @@ export function rentalBrandOf(device) {
   return 'OTHERS';
 }
 
+/** How many of these machines are each brand, in RENTAL_BRANDS order; a brand with none is left out. */
+export function brandCounts(devices) {
+  return RENTAL_BRANDS
+    .map((brand) => ({ brand, count: devices.filter((device) => rentalBrandOf(device) === brand).length }))
+    .filter((entry) => entry.count > 0);
+}
+
 /**
  * A rental machine's paperwork, typed by hand and never touched by an import:
  * the order it came on (one order = many machines, one number), its contract

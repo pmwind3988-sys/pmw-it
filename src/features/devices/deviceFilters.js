@@ -90,16 +90,3 @@ export function applyFilters(devices, params) {
       return matcher ? matcher(device, value) : true;
     }));
 }
-
-const cell = (value) => {
-  if (value === null || value === undefined) return '';
-  const text = Array.isArray(value) ? value.join('; ') : String(value);
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-};
-
-export function toCsv(devices, columns) {
-  const header = columns.map((column) => cell(column.label)).join(',');
-  const body = devices.map((device) =>
-    columns.map((column) => cell(column.value ? column.value(device) : device[column.key])).join(','));
-  return [header, ...body].join('\r\n');
-}

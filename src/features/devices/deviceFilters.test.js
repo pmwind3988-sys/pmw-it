@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyFilters, toCsv, ramBucket, isStale, labelOf, IN_FLEET } from './deviceFilters.js';
+import { applyFilters, ramBucket, isStale, labelOf, IN_FLEET } from './deviceFilters.js';
 
 const rows = [
   {
@@ -117,25 +117,6 @@ describe('applyFilters', () => {
 
   it('ignores an unrecognised filter key rather than returning nothing', () => {
     expect(applyFilters(rows, { nonsense: 'x' })).toHaveLength(4);
-  });
-});
-
-describe('toCsv', () => {
-  it('writes a header row and quotes what needs quoting', () => {
-    const csv = toCsv(
-      [{ computerName: 'A, Ltd', owner: 'He said "hi"' }],
-      [{ key: 'computerName', label: 'Computer' }, { key: 'owner', label: 'Owner' }],
-    );
-    expect(csv).toBe('Computer,Owner\r\n"A, Ltd","He said ""hi"""');
-  });
-
-  it('renders a null as an empty cell', () => {
-    expect(toCsv([{ owner: null }], [{ key: 'owner', label: 'Owner' }])).toBe('Owner\r\n');
-  });
-
-  it('joins an array cell with semicolons', () => {
-    expect(toCsv([{ gpuList: ['Intel', 'NVIDIA'] }], [{ key: 'gpuList', label: 'GPU' }]))
-      .toBe('GPU\r\nIntel; NVIDIA');
   });
 });
 

@@ -3,8 +3,8 @@ import { rentalBrandOf } from './rental.js';
 import { officeWarningOf, memoryPartsOf, driveSerialsOf } from './fleetFacts.js';
 
 /**
- * Which columns the device list shows, and the every-column list the CSV
- * export always writes. Pure, so the sets can be tested without a table.
+ * Which columns the device list shows, and the every-column list the
+ * "Everything" export writes. Pure, so the sets can be tested without a table.
  *
  * The list reads as a person reads a machine: who has it and where first, then
  * how healthy each part is, then the detail behind it. The schema's own order

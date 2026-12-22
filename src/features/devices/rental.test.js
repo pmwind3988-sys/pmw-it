@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  isRental, rentalBrandOf, dayFromInput, inputFromDay, planRentalWrite, rentalProblem, sharedValue, rentalOrdersOf, groupByOrder,
+  isRental, rentalBrandOf, dayFromInput, inputFromDay, planRentalWrite, rentalProblem, sharedValue, rentalOrdersOf, groupByOrder, brandCounts,
 } from './rental.js';
 
 describe('rental', () => {
@@ -73,5 +73,17 @@ describe('groupByOrder', () => {
   it('names an order by the first company any of its machines carries', () => {
     const { groups } = groupByOrder([{ rentalOrder: 'A' }, { rentalOrder: 'A', rentalCompany: ' Acme ' }]);
     expect(groups[0].company).toBe('Acme');
+  });
+});
+
+describe('brandCounts', () => {
+  it('counts each brand, Dell then HP then the rest, and leaves out a brand with none', () => {
+    const dell = { manufacturer: 'Dell Inc.' };
+    const hp = { manufacturer: 'HP' };
+    expect(brandCounts([hp, dell, hp, { manufacturer: 'LENOVO' }, {}])).toEqual([
+      { brand: 'DELL', count: 1 }, { brand: 'HP', count: 2 }, { brand: 'OTHERS', count: 2 },
+    ]);
+    expect(brandCounts([hp])).toEqual([{ brand: 'HP', count: 1 }]);
+    expect(brandCounts([])).toEqual([]);
   });
 });

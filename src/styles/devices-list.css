@@ -520,3 +520,26 @@
 .dt-order-toggle:focus-visible { outline: 2px solid var(--accent, #6366f1); outline-offset: 2px; }
 .dt-order-company { font-weight: 600; margin-right: 10px; }
 .dt-order-company { font-weight: 600; margin-right: 10px; }
+
+/* Export: what the list shows now, or everything, each as Excel or CSV. */
+.dx-menu { gap: 0; padding: 4px 14px; max-width: calc(100vw - 48px); }
+.dx-scope { display: flex; flex-direction: column; gap: 2px; padding: 12px 0; font-size: 14px; }
+.dx-scope + .dx-scope { border-top: 1px solid var(--it-line); }
+.dx-scope > span { font-size: 12px; color: var(--it-ink-soft); }
+.dx-formats { display: flex; gap: 8px; margin-top: 8px; }
+@media (max-width: 640px) {
+  /* The button can sit anywhere on its line, so the menu spans the toolbar instead. */
+  .dl-filterbar { position: relative; }
+  .dl-filterbar .pl-export { position: static; }
+  .dl-filterbar .dx-menu { right: 0; left: 0; min-width: 0; max-width: none; }
+}
+
+/* Rental only: how many of the machines shown are each brand. */
+.dl-brands { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; padding: 4px 2px; }
+.dl-brands > div { display: flex; align-items: baseline; gap: 8px; }
+.dl-brands dt { font-size: 13px; color: var(--it-ink-soft); }
+.dl-brands dd { margin: 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dl-brands .dl-brands-total { padding-left: 28px; border-left: 1px solid var(--it-line); }
+@media (max-width: 640px) {
+  .dl-brands .dl-brands-total { padding-left: 0; border-left: 0; }
+}

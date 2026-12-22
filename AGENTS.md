@@ -199,13 +199,14 @@ pmw-it/
 | How an import recognises a machine (serial, then name), and the review's "Saves as" choice (new machine / update another; one report per machine, later claims skipped) | `src/features/devices/lifecycle/matchIncoming.js` (`targets`, `NEW_MACHINE`, `DUPLICATE_TARGET`), `ui/ImportTarget.jsx` |
 | "Is this a replacement?" during import | `lifecycle/replacements.js`, `ui/ReplacementPrompt.jsx` |
 | Location out of the scan file name | `derive/deriveLocation.js`, `map/locations.js` |
+| Exporting the List (Excel or CSV; what is in view, or everything) | `export/deviceExport.js` (typed rows, pure, and the CSV), `export/deviceWorkbook.js` (`exceljs`, on demand), `ui/DeviceExportMenu.jsx` |
 | The map's numbers and layout | `map/zones.js`, `map/regions.js` (which site is in which region, the totals), `ui/PlaceBars.jsx`, `map/mapLinks.js` |
 | What "needs work" means, a machine's worst part, the Security risk wording | `src/features/devices/health.js` |
 | A masterlist spreadsheet as rough entries (no scan), and the (i) that marks them | `src/features/devices/masterlist/readMasterlist.js`, `importFiles.js`, `ui/RoughMark.jsx`; matching rules in `lifecycle/matchIncoming.js` (`roughMatch`) |
 | The portal font | `@fontsource-variable/inter` and `jetbrains-mono`, imported in `src/main.jsx` and `src/public/checklist.jsx`; `--font-family` / `--font-mono` in `src/index.css` |
 | Warranty: maker + check page per serial, main warranty, Expired / Expires soon (90 days) / In warranty / Not checked | `src/features/devices/warranty/warranty.js`, `sharepoint/warrantyStore.js` (`IT Device Warranties`, one row per DeviceId, its OWN list so an import never blanks it), `useWarranties.js` (joined in `useDevices`), `ui/WarrantyPanel.jsx` (machine page, Specs tab), `ui/WarrantyCell.jsx` (List; "Warranty" column set, `?warranty=`, sort "Warranty ending first"). No automatic lookup: Dell/HP pages block bots and their APIs need a key the user chose not to sign up for (2026-12-18), so IT opens the page and either types the dates or copies the whole page (Ctrl+A, Ctrl+C) into "Paste from page", which `warranty/readPastedPage.js` reads in the browser (names, optional start, end; start/purchase/ship dates are never an end; nothing found = says so, never guesses) |
 | Rental machines: ticked in the List → "Mark as rental" / "Not rental" (anyone, not admin-only), `Rental` boolean on the device row (imports never write it), the "Rental" column set (serial 2nd, brand DELL/HP/OTHERS 3rd), `?rental=yes\|no`, the "Rental" highlight switch (`deviceHighlightRental`) | `src/features/devices/rental.js`, `setRental` in `sharepoint/updateDevice.js`, `ui/DeviceTable.jsx` |
-| A rental's order no. (one order = many machines), company (`RentalCompany`, hand-only, shown on the order heading), contract start / end and Period date: ticked rows → "Rental details…", set in bulk (a field the ticked machines disagree on is left alone unless typed into; saving marks them rental). Hand-only columns `RentalOrder` (in `HAND_ONLY`, so an import never blanks it), `RentalStart`, `RentalEnd`, `RentalPeriod`; dates at local noon; `?rentalOrder=` filter; shown in the Rental column set; the "Rental only" filter (`?rental=yes`) GROUPS the List by order no. (a heading row per order, the oldest earliest contract start first, the List's sort kept inside, machines with no order no. but a Period date grouped by that date and placed by it, Unassigned last; orders folded until clicked, Unassigned open) | `groupByOrder`, `RENTAL_FIELDS` / `planRentalWrite` in `src/features/devices/rental.js`, `setRentalDetails` in `sharepoint/updateDevice.js`, `ui/RentalDialog.jsx` |
+| A rental's order no. (one order = many machines), company (`RentalCompany`, hand-only, shown on the order heading), contract start / end and Period date: ticked rows → "Rental details…", set in bulk (a field the ticked machines disagree on is left alone unless typed into; saving marks them rental). Hand-only columns `RentalOrder` (in `HAND_ONLY`, so an import never blanks it), `RentalStart`, `RentalEnd`, `RentalPeriod`; dates at local noon; `?rentalOrder=` filter; shown in the Rental column set; the "Rental only" filter (`?rental=yes`) GROUPS the List by order no. (a heading row per order, the oldest earliest contract start first, the List's sort kept inside, machines with no order no. but a Period date grouped by that date and placed by it, Unassigned last; orders folded until clicked, Unassigned open) and shows how many are DELL / HP / OTHERS above the table and on each order heading (`brandCounts`) | `groupByOrder`, `RENTAL_FIELDS` / `planRentalWrite` in `src/features/devices/rental.js`, `setRentalDetails` in `sharepoint/updateDevice.js`, `ui/RentalDialog.jsx` |
 | Find a machine (name, owner, serial, AnyDesk) | `src/features/devices/finder.js`, `ui/DeviceFinder.jsx` |
 | The List's column sets and + Filter menu | `src/features/devices/columnSets.js`, `filterOptions.js`, `ui/FilterMenu.jsx` |
 | Which buttons spin while work runs | `src/components/ui/Button.jsx` (`loading`), `src/components/ui/Spinner.jsx` |
@@ -370,6 +371,15 @@ pressed. A table's FIRST column carries Excel's own "Total" label, so each
 sheet starts with the naming column (Group), never a number. The CSV quotes
 anything starting = + - @ and starts with a byte-order mark for Excel. PDF is the
 browser's print dialog over `GroupsPrint`.
+
+**The List exports in two scopes, from ONE set of rows** (`buildDeviceExport`), as
+Excel or CSV. "What the list shows now" is every page of the filtered rows, in
+the order and columns on screen; "Everything" ignores the filters (spares and
+retired included) and writes `ALL_COLUMNS`. Dates are moved onto the Malaysian
+clock before `exceljs` sees them, because it writes a Date's UTC clock. Headers
+are made unique ignoring capitals ("Drive serials" / "Drive Serials"), or Excel
+"repairs" the file. Installed software and Extra Fields stay on one line; every
+other column wraps and grows its row.
 
 **"+ Estimate" adds machines nobody has listed, without inventing rows.** On any
 layer of Places (a region heading, a site, a department, a department's own

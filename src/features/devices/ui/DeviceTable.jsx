@@ -6,7 +6,7 @@ import Spinner from '../../../components/ui/Spinner';
 import Pager from '../../../components/ui/Pager';
 import { paginate } from '../../../components/ui/paginate';
 import {
-  Download, Search, X, Pencil, Check, AlertTriangle, Trash2, MoreHorizontal, BarChart3, ScanLine,
+  Search, X, Pencil, Check, AlertTriangle, Trash2, MoreHorizontal, BarChart3, ScanLine,
 } from '../../../components/ui/Icons';
 import { formatMYT } from '../../../utils/malaysiaTime';
 import { formatScalar } from '../formatValue';
@@ -17,13 +17,14 @@ import WarrantyCell from './WarrantyCell';
 import { STATUS_ORDER, WARRANTY_KEYS } from '../warranty/warranty';
 import { readShowGrades, writeShowGrades } from '../gradeToggle';
 import {
-  isRental, readHighlightRental, writeHighlightRental, RENTAL_DATE_KEYS, rentalOrdersOf, groupByOrder,
+  isRental, readHighlightRental, writeHighlightRental, RENTAL_DATE_KEYS, rentalOrdersOf, groupByOrder, brandCounts,
 } from '../rental.js';
 import RentalDialog from './RentalDialog';
 import { needsRescan, readHighlightRescan, writeHighlightRescan } from '../rescanToggle';
 import FilterMenu from './FilterMenu';
 import ColumnMenu from './ColumnMenu';
-import { applyFilters, IN_FLEET, toCsv } from '../deviceFilters';
+import DeviceExportMenu from './DeviceExportMenu';
+import { applyFilters, IN_FLEET } from '../deviceFilters';
 import { buildFilterGroups, chipLabel } from '../filterOptions';
 import {
   ALL_COLUMNS, DEFAULT_SET, columnsForKeys, keysForSet, parseColumnSet, toggleColumn, valueOfColumn,
@@ -120,15 +121,6 @@ function valueForSort(device, key) {
 
 const byName = (a, b) =>
   String(a.computerName ?? '').localeCompare(String(b.computerName ?? ''));
-
-function download(name, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8;' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(url);
-}
 
 export default function DeviceTable({
   devices, filters, onFilterChange, onSave, onDelete, onDeleteMany, onRename, onMarkRental, onSetRentalDetails, busy,
@@ -253,12 +245,16 @@ export default function DeviceTable({
     if (!byOrder) return rows;
     const out = [];
     for (const group of groupByOrder(rows).groups) {
-      out.push({ orderHead: group });
-      if (isOpen(group.key)) out.push(...rows.slice(group.firstIndex, group.firstIndex + group.count));
+      const machines = rows.slice(group.firstIndex, group.firstIndex + group.count);
+      out.push({ orderHead: { ...group, brands: brandCounts(machines) } });
+      if (isOpen(group.key)) out.push(...machines);
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, byOrder, toggledOrders]);
+
+  // Counted from the rows the filters keep, so it always adds up to the List's own figure.
+  const rentalBrands = useMemo(() => (byOrder ? brandCounts(rows) : []), [rows, byOrder]);
 
   /**
    * A tick can never reach off screen. Both readings below are scoped to the
@@ -480,6 +476,15 @@ export default function DeviceTable({
 
   const statusValue = filters.status || IN_FLEET;
 
+  // What an export of the view carries: the frozen name plus the columns on
+  // screen, and a line in the file saying which filters it was made under.
+  const viewedColumns = [NAME_COLUMN, ...columns];
+  const filterNote = [
+    statusValue === 'All' ? 'Any status' : chipLabel('status', statusValue),
+    ...activeFilters.map(([key, value]) => chipLabel(key, value)),
+    ...(filters.q ? [`Search: ${filters.q}`] : []),
+  ].join(', ');
+
   return (
     <Card className="rg-card dl-card">
       <div className="dl-search">
@@ -605,19 +610,28 @@ export default function DeviceTable({
         >
           Rental: {highlightRental ? `${rows.filter(isRental).length} highlighted` : 'off'}
         </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          icon={Download}
-          disabled={rows.length === 0}
-          onClick={() => download(
-            'device-list.csv',
-            toCsv(rows.map((device) => ({ ...device, scannedOn: scannedText(device) })), ALL_COLUMNS),
-          )}
-        >
-          CSV
-        </Button>
+        <DeviceExportMenu
+          rows={rows}
+          columns={viewedColumns}
+          devices={devices}
+          filterNote={filterNote}
+        />
       </div>
+
+      {rentalBrands.length > 0 && (
+        <dl className="dl-brands" aria-label="Rental machines by brand">
+          {rentalBrands.map(({ brand, count }) => (
+            <div key={brand}>
+              <dt>{brand}</dt>
+              <dd>{count}</dd>
+            </div>
+          ))}
+          <div className="dl-brands-total">
+            <dt>Total rental</dt>
+            <dd>{rows.length}</dd>
+          </div>
+        </dl>
+      )}
 
       {canTick && chosen.length > 0 && <div className="dt-bulk">{selectionBar}</div>}
 
@@ -685,6 +699,7 @@ export default function DeviceTable({
                           {group.company && <span className="dt-order-company">{group.company}</span>}
                           <span className="dt-order-meta">
                             {group.count} machine{group.count === 1 ? '' : 's'}
+                            {` · ${group.brands.map((b) => `${b.count} ${b.brand}`).join(', ')}`}
                             {group.start ? ` · contract from ${formatMYT(group.start, 'date')}` : ''}
                           </span>
                         </button>

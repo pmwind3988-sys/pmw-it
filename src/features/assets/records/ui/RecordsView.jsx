@@ -9,7 +9,7 @@ import RecordPanel from './RecordPanel';
 import RecordTable from './RecordTable';
 
 /** IN, OUT and Request records in one list. Filters live in the address. */
-export default function RecordsView({ records, filters, loading, error, onReload }) {
+export default function RecordsView({ records, filters, loading, error, onReload, onRemove }) {
   const [, setParams] = useSearchParams();
   const [openKey, setOpenKey] = useState(null);
   const [size, setSize] = useState(50);
@@ -60,7 +60,7 @@ export default function RecordsView({ records, filters, loading, error, onReload
             <RecordTable rows={page.rows} openKey={openKey} onOpen={setOpenKey} />
             <Pager page={page} onPage={(next) => setAt({ of, page: next })} size={size} onSize={setSize} label="records" />
           </div>
-          {open && <RecordPanel record={open} onClose={close} />}
+          {open && <RecordPanel record={open} onClose={close} onRemove={onRemove} />}
         </div>
       )}
     </div>

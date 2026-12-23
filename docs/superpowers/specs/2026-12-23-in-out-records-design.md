@@ -131,3 +131,16 @@ items are old or were never listed there. The Power App stays in use.
 
 File layout under `src/features/assets/records/`, wording, and the phone layout.
 Test-looking rows are copied as they are; IT can delete them in the Power App.
+
+## Added 2026-12-23: a missing OUT
+
+Asked for by the user: some people have an IN and left without an OUT.
+
+- **Add missing OUT** shows only to owners of the IT helpdesk site, the portal's admins.
+- It lists people whose latest IN has no OUT on or after it, matched by employee no.
+  when both have a real one, else by name. Most still work here, so one is chosen at a time.
+- The record is dated the day they left, in the list, filters and exports. That day
+  must fall between their IN and today.
+- It reads "Added by IT" and "Not signed", and its panel says who added it and when, so
+  it cannot be taken for a form the employee signed that day.
+- An admin can remove one again. A refresh never touches them.

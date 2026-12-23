@@ -92,6 +92,13 @@ describe('refreshRecords', () => {
     expect(saved('a').NotInPowerApp).toBe(true);
   });
 
+  it('leaves an OUT that IT added alone', async () => {
+    await run();
+    list.push({ Id: 3, SourceId: 'added:x', RecordType: 'OUT' });
+    expect(await run()).toMatchObject({ unchanged: 2, marked: 0, held: 0 });
+    expect(list[2].NotInPowerApp).toBeUndefined();
+  });
+
   it('writes nothing more after Stop, and marks nothing', async () => {
     await run();
     const controller = new AbortController();

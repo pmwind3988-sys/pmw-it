@@ -194,3 +194,28 @@
   .ior-spin { animation: none; }
   .ior-bar span { transition: none; }
 }
+
+/* ---- admins only: add an OUT for somebody who left without one ---- */
+.ior-dialog-wide { width: 520px; }
+.ior-dialog .ior-note { margin-top: 12px; color: var(--it-ink); font-size: 13px; }
+.ior-out-search, .ior-form input[type='date'], .ior-form textarea {
+  width: 100%; box-sizing: border-box; min-height: 44px; padding: 8px 12px; border: 1px solid var(--it-line); border-radius: 8px;
+  background: var(--it-panel); color: var(--it-ink); font: 400 16px var(--font-family);
+}
+.ior-out-search { margin-top: 14px; }
+[data-theme='dark'] .ior-form input[type='date'] { color-scheme: dark; }
+.ior-people { max-height: 46vh; margin: 10px 0 14px; padding: 0; overflow-y: auto; list-style: none; }
+.ior-people li + li { border-top: 1px solid var(--it-line); }
+.ior-people button {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 10px 8px; border: 0; background: transparent;
+  color: var(--it-ink); font: 400 14px var(--font-family); text-align: left; cursor: pointer;
+}
+.ior-people button:hover { background: var(--it-brand-wash); }
+.ior-people button:focus-visible { outline: 2px solid var(--it-brand); outline-offset: -2px; }
+.ior-form { display: flex; flex-direction: column; gap: 14px; margin: 16px 0; }
+.ior-form > label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
+.ior-form fieldset { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; border: 0; }
+.ior-form legend { margin-bottom: 4px; padding: 0; font-size: 13px; font-weight: 600; }
+.ior-tick { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: 14px; }
+.ior-tick input { width: 18px; height: 18px; }
+.ior-dialog .ior-form-error { margin-bottom: 12px; color: var(--it-danger); }

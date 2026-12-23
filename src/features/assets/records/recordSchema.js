@@ -1,7 +1,10 @@
+import { formatMYT } from '../../../utils/malaysiaTime.js';
 import { TYPES, SOURCES, itemLine, parseItems, serialLines } from './recordModel.js';
 
 /** The copy of the Power App's records, on the IT helpdesk site. */
 export const RECORDS_LIST_NAME = 'IT In Out Records';
+/** Marks a record IT added here itself, which the Power App has never heard of. */
+export const ADDED_PREFIX = 'added:';
 
 const text = (StaticName, Title) => ({ StaticName, Title, kind: 'text' });
 const note = (StaticName, Title) => ({ StaticName, Title, kind: 'note' });
@@ -25,7 +28,20 @@ export const RECORD_COLUMNS = [
   text('ItSignatureUrl', 'IT Signature URL'),
   bool('SignaturePending', 'Signature still to copy'),
   bool('NotInPowerApp', 'No longer in Power App'),
+  text('AddedBy', 'Added by'),
 ];
+
+export const RECORDS_LIST = {
+  title: RECORDS_LIST_NAME,
+  description: 'IN / OUT / Request records copied from the IT Inventory Power App',
+  columns: RECORD_COLUMNS,
+};
+
+/** Who added it and when, from SharePoint's own stamp. The record's date is the day the person left. */
+function addedNote(item) {
+  const at = Date.parse(item.Created ?? '');
+  return `Added by ${item.AddedBy || 'IT'}${Number.isFinite(at) ? ` on ${formatMYT(at, 'date')}` : ''}`;
+}
 
 export const RECORD_VIEWS = [{
   list: RECORDS_LIST_NAME,
@@ -33,7 +49,7 @@ export const RECORD_VIEWS = [{
   title: 'All Items',
   fields: [
     'LinkTitle', 'RecordType', 'RecordDay', 'EmployeeNo', 'Position', 'Entity', 'RecordItems',
-    'SerialNumbers', 'Remarks', 'Signed', 'NotInPowerApp',
+    'SerialNumbers', 'Remarks', 'Signed', 'NotInPowerApp', 'AddedBy',
   ],
   query: '<OrderBy><FieldRef Name="RecordDay" Ascending="FALSE" /></OrderBy>',
 }];
@@ -65,10 +81,12 @@ export function toListItem(record, { signatureUrl = '', itSignatureUrl = '', sig
 }
 
 export function fromListItem(item) {
+  const added = String(item.SourceId ?? '').startsWith(ADDED_PREFIX);
   return {
     key: `app:${item.SourceId}`,
     id: item.Id ?? item.ID,
-    source: SOURCES.APP,
+    source: added ? SOURCES.IT : SOURCES.APP,
+    added,
     sourceId: item.SourceId ?? '',
     version: item.SourceVersion ?? '',
     type: TYPES.includes(item.RecordType) ? item.RecordType : 'Request',
@@ -87,6 +105,6 @@ export function fromListItem(item) {
     itSignatureUrl: item.ItSignatureUrl ?? '',
     signaturePending: item.SignaturePending === true,
     gone: item.NotInPowerApp === true,
-    edited: '',
+    edited: added ? addedNote(item) : '',
   };
 }

@@ -9,7 +9,7 @@ import { MYT_OFFSET_MIN } from '../../../utils/malaysiaTime.js';
  */
 
 export const TYPES = ['IN', 'OUT', 'Request'];
-export const SOURCES = { APP: 'Power App', PORTAL: 'Portal' };
+export const SOURCES = { APP: 'Power App', PORTAL: 'Portal', IT: 'Added by IT' };
 export const TYPE_MEANS = { IN: 'New joiner', OUT: 'Leaving', Request: 'Individual' };
 /** What a request that names no item says, rather than an empty cell. */
 export const NO_ITEM = 'Not stated';

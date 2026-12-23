@@ -8,14 +8,10 @@ import { SETTINGS_COLUMNS } from '../../forms/sharepoint/emailSettings.js';
 import { PowerAppError, readPowerAppRecords, readUserSignature } from './dataverse.js';
 import { planRefresh } from './planRefresh.js';
 import { readCopies, saveLastRefresh } from './readRecords.js';
-import { RECORDS_LIST_NAME, RECORD_COLUMNS, RECORD_VIEWS, toListItem } from './recordSchema.js';
+import { RECORDS_LIST, RECORDS_LIST_NAME, RECORD_VIEWS, toListItem } from './recordSchema.js';
 
 const LISTS = [
-  {
-    title: RECORDS_LIST_NAME,
-    description: 'IN / OUT / Request records copied from the IT Inventory Power App',
-    columns: RECORD_COLUMNS,
-  },
+  RECORDS_LIST,
   { title: SIGNATURE_LIBRARY_NAME, description: 'Signature images from the asset checklists', library: true },
   {
     title: SETTINGS_LIST_NAME,
@@ -70,7 +66,8 @@ export async function refreshRecords({
     }
     throw failure;
   }
-  const existing = await readCopies(siteUrl, token);
+  // An OUT that IT added is not in the Power App, and must not be marked as gone from it.
+  const existing = (await readCopies(siteUrl, token)).filter((copy) => !copy.added);
   if (!incoming.length && existing.length) {
     throw new PowerAppError('The Power App showed your account no records at all, so nothing was changed. Your access to it may have been limited.');
   }

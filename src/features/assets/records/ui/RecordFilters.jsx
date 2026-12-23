@@ -5,7 +5,7 @@ import { TypeIcon } from './TypeBadge';
 const YES_NO = {
   signed: [['yes', 'Signed'], ['no', 'Not signed']],
   serial: [['yes', 'Has serial'], ['no', 'No serial']],
-  source: [['app', 'Power App'], ['portal', 'Portal']],
+  source: [['app', 'Power App'], ['portal', 'Portal'], ['it', 'Added by IT']],
 };
 
 function Pick({ label, value, choices, onChange }) {

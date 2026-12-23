@@ -181,6 +181,7 @@ pmw-it/
 | In / Out records: reading a record from either source | `src/features/assets/records/recordModel.js` |
 | What Refresh from Power App adds, updates, marks or refuses | `records/planRefresh.js` (pure), `refreshRecords.js`; the Azure setup is `docs/in-out-records-setup.md` |
 | Reading the Power App's table, and what a refusal says | `records/dataverse.js`, `useDataverseToken.js` |
+| "Add missing OUT" (site owners only): who has an IN and no OUT, saving and removing one | `records/missingOut.js` (pure), `addedOut.js`, `ui/MissingOutDialog.jsx` |
 | The Export menu shared by the List and the In / Out records | `src/features/devices/ui/ExportMenu.jsx`; rows in `records/recordExport.js` |
 | Handover SharePoint schema | `src/features/assets/sharepoint/handoverSchema.js` |
 | The handover and return writes | `src/features/assets/sharepoint/writeHandover.js` |
@@ -984,6 +985,10 @@ register, a stock count or the dashboard. Four rules to keep:
   clear-out. Nothing is ever deleted.
 - A signature that fails leaves the record saved with `SignaturePending`, and the
   next refresh fetches it.
+- An OUT that IT adds for somebody who left without one is DATED the day they left,
+  everywhere it shows, and stays marked "Added by IT", unsigned, with who added it
+  and when in its panel and the export's Note. SharePoint's own `Created` is never
+  rewritten. Its id starts `added:`, which a refresh skips.
 
 **The two forms are different things.** `/it-boarding-form` is HR or a manager
 raising an onboarding or offboarding EVENT — a request, feeding `IT Request

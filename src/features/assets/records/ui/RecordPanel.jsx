@@ -1,5 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Button from '../../../../components/ui/Button';
+import { useConfirm } from '../../../../components/ui/useConfirm';
 import { useSharePointImage } from '../../ui/useSharePointImage';
 import { SHAREPOINT_SITE_URL } from '../../useAssets';
 import { dayText, itemTexts } from '../recordModel';
@@ -26,13 +28,44 @@ const Field = ({ label, children }) => (
   </div>
 );
 
+/** A record IT added by mistake can go again. It lands in the site's recycle bin. */
+function RemoveAdded({ record, onRemove }) {
+  const { ask, dialog } = useConfirm();
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState('');
+
+  const remove = async () => {
+    if (!await ask({
+      title: 'Remove this OUT record?',
+      body: `${record.name}, ${dayText(record.day)}. It goes to the recycle bin of the IT helpdesk site.`,
+    })) return;
+    setError('');
+    setWorking(true);
+    try {
+      await onRemove(record);
+    } catch (failure) {
+      setError(failure.message);
+      setWorking(false);
+    }
+  };
+
+  return (
+    <div>
+      <Button variant="secondary" size="sm" loading={working} onClick={remove}>Remove this record</Button>
+      {error && <p className="ior-note" role="alert">{error}</p>}
+      {/* Out of the panel, which would otherwise hold it below the page's header. */}
+      {dialog && createPortal(dialog, document.body)}
+    </div>
+  );
+}
+
 /** One record in full: beside the list, or a sheet from the bottom on a phone. */
-export default function RecordPanel({ record, onClose }) {
+export default function RecordPanel({ record, onClose, onRemove }) {
   const heading = useRef(null);
 
   useEffect(() => { heading.current?.focus(); }, [record.key]);
   useEffect(() => {
-    const onKey = (event) => { if (event.key === 'Escape') onClose(); };
+    const onKey = (event) => { if (event.key === 'Escape' && !document.querySelector('.ui-confirm')) onClose(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
@@ -69,6 +102,7 @@ export default function RecordPanel({ record, onClose }) {
           empty={record.signed ? 'Signed. The picture is not copied yet, Refresh will try again' : 'Not signed'}
         />
         {record.itSignatureUrl && <Signature stored={record.itSignatureUrl} label="IT's signature" empty="" />}
+        {record.added && onRemove && <RemoveAdded key={record.key} record={record} onRemove={onRemove} />}
       </aside>
     </>
   );

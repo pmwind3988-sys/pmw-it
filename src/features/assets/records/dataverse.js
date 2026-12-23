@@ -14,7 +14,7 @@ const FIELDS = [
   'laptop', 'mouse', 'monitor', 'keyboard', 'speaker', 'earphone', 'phonesimcard', 'lockerkey',
   'itemrequest1', 'itemrequest2', 'itemrequest3', 'quantity1', 'quantity2', 'quantity3',
   'serialnumbers', 'remarks', 'itsignature', 'usersignatureid',
-].map((name) => `cr336_${name}`);
+].map((name) => `cr336_${name}`).concat('versionnumber'); // Without it no change is ever noticed.
 
 /** Said in words somebody can act on; `message` is shown as it is. */
 export class PowerAppError extends Error {}

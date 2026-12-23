@@ -15,12 +15,24 @@ let uploads;
 let signatures;
 let refuse;
 
+/** Dataverse leaves out whatever `$select` does not name, so a forgotten column has to go missing here too. */
+async function onlyAskedFor(response, at) {
+  const data = await response.json();
+  const asked = new Set(/\$select=([^&]+)/.exec(at)[1].split(','));
+  if (Array.isArray(data.value)) {
+    data.value = data.value.map((row) => Object.fromEntries(
+      Object.entries(row).filter(([key]) => asked.has(key.split('@')[0])),
+    ));
+  }
+  return json(data, response.status);
+}
+
 /** Just enough of Dataverse and SharePoint to run a whole refresh. */
 async function fakeFetch(url, { method = 'GET', headers = {}, body } = {}) {
   const at = decodeURIComponent(url);
   if (at.startsWith('https://org07dd3269')) {
     if (at.includes('/$value')) return signatures(at);
-    return app();
+    return onlyAskedFor(await app(), at);
   }
   if (at.includes('RootFolder')) return json({ d: { ServerRelativeUrl: '/sites/it/Signatures' } });
   if (at.includes('/Files/add')) {
@@ -64,6 +76,22 @@ describe('refreshRecords', () => {
     expect(await run()).toMatchObject({ added: 0, updated: 0, unchanged: 2 });
     expect(list).toHaveLength(2);
     expect(settings).toHaveLength(1);
+  });
+
+  it('brings over a date corrected in the Power App', async () => {
+    await run();
+    app = () => json({ value: [
+      appRow({ id: 'a', version: 2, usersignatureid: 's', datesubmitted: '2026-12-15T08:33:00Z' }), appRow({ id: 'b', name: 'Other' }),
+    ] });
+    expect(await run()).toMatchObject({ added: 0, updated: 1, unchanged: 1 });
+    expect(saved('a').RecordDay).toBe('2026-12-15');
+  });
+
+  it('catches up copies saved without a version', async () => {
+    await run();
+    for (const row of list) row.SourceVersion = null;
+    expect(await run()).toMatchObject({ updated: 2, unchanged: 0 });
+    expect(await run()).toMatchObject({ updated: 0, unchanged: 2 });
   });
 
   it('saves a record whose signature failed, names it, and fetches the signature next time', async () => {

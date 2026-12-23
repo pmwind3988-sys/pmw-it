@@ -20,7 +20,7 @@ export function planRefresh(incoming, existing) {
     seen.add(record.sourceId);
     const copy = copies.get(record.sourceId);
     if (!copy) add.push({ record, copy: null });
-    else if (copy.version !== record.version || copy.gone || copy.signaturePending) update.push({ record, copy });
+    else if (!record.version || copy.version !== record.version || copy.gone || copy.signaturePending) update.push({ record, copy });
     else unchanged += 1;
   }
 

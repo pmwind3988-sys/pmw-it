@@ -5,6 +5,9 @@ import { XLSX_TYPE } from './groupWorkbook.js';
  * banded rows), each column as wide as its content, long text wrapped with the
  * row grown to fit, and the header and computer name frozen like the List's.
  * The spreadsheet library is loaded only when somebody exports.
+ *
+ * Another list can use it too: `exported.sheet` names the sheet and
+ * `exported.frozenColumns` how many columns stay put.
  */
 
 const FORMATS = { date: 'dd/mm/yyyy', datetime: 'dd/mm/yyyy hh:mm' };
@@ -49,22 +52,23 @@ export function heightOf(values, columns, widths) {
 
 export async function deviceWorkbook(exported) {
   const { default: ExcelJS } = await import('exceljs');
-  const { columns } = exported;
+  const { columns, sheet = 'Devices', frozenColumns = 1 } = exported;
+  const firstFree = `${String.fromCharCode(65 + frozenColumns)}${HEADER_ROW + 1}`;
   const rows = exported.rows.map((row) => row.map(excelValue));
 
   const wb = new ExcelJS.Workbook();
   wb.creator = 'PMW IT Service Portal';
   wb.created = exported.madeOn;
-  const ws = wb.addWorksheet('Devices', {
-    views: [{ state: 'frozen', xSplit: 1, ySplit: HEADER_ROW, topLeftCell: `B${HEADER_ROW + 1}`, activeCell: `B${HEADER_ROW + 1}` }],
+  const ws = wb.addWorksheet(sheet, {
+    views: [{ state: 'frozen', xSplit: frozenColumns, ySplit: HEADER_ROW, topLeftCell: firstFree, activeCell: firstFree }],
     pageSetup: {
       orientation: 'landscape', paperSize: 9,
       ...(columns.length <= ONE_PAGE_COLUMNS ? { fitToPage: true, fitToWidth: 1, fitToHeight: 0 } : {}),
       margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 },
       printTitlesRow: `${HEADER_ROW}:${HEADER_ROW}`,
-      printTitlesColumn: 'A:A',
+      printTitlesColumn: `A:${String.fromCharCode(64 + frozenColumns)}`,
     },
-    headerFooter: { oddFooter: '&LDevice list&RPage &P of &N' },
+    headerFooter: { oddFooter: `&L${sheet === 'Devices' ? 'Device list' : sheet}&RPage &P of &N` },
   });
 
   ws.getCell('A1').value = exported.title;
@@ -76,7 +80,7 @@ export async function deviceWorkbook(exported) {
   widths.forEach((width, i) => { ws.getColumn(i + 1).width = width; });
 
   ws.addTable({
-    name: 'DevicesTable',
+    name: `${sheet.replace(/\W/g, '')}Table`,
     ref: `A${HEADER_ROW}`,
     headerRow: true,
     totalsRow: false,

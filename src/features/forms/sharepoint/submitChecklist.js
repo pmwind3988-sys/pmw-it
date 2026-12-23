@@ -53,7 +53,7 @@ export function dataUrlToBytes(dataUrl) {
   return bytes;
 }
 
-async function signatureFolder(siteUrl, token) {
+export async function signatureFolder(siteUrl, token) {
   const path = `${listPath(SIGNATURE_LIBRARY_NAME)}/RootFolder?$select=ServerRelativeUrl`;
   const response = await spFetch(siteUrl, path, { token });
   if (!response.ok) throw new Error(`Could not find the signature library (${response.status})`);
@@ -66,8 +66,10 @@ async function signatureFolder(siteUrl, token) {
 
 async function uploadSignature(siteUrl, token, digest, folder, dataUrl, fileName) {
   const bytes = dataUrlToBytes(dataUrl);
-  if (!bytes) return '';
+  return bytes ? uploadSignatureFile(siteUrl, token, digest, folder, bytes, fileName) : '';
+}
 
+export async function uploadSignatureFile(siteUrl, token, digest, folder, bytes, fileName) {
   const path = `/_api/web/GetFolderByServerRelativeUrl('${encodeURIComponent(folder)}')`
     + `/Files/add(url='${encodeURIComponent(fileName)}',overwrite=true)`;
 

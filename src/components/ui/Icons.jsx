@@ -430,3 +430,11 @@ export const Info = make('Info', (
     <path d="M12 16v-4M12 8h.01" />
   </>
 ));
+
+export const ArrowIn = make('ArrowIn', <path d="M4 12h16M14 6l6 6-6 6" />);
+
+export const ArrowOut = make('ArrowOut', <path d="M20 12H4M10 6l-6 6 6 6" />);
+
+export const Hand = make('Hand', (
+  <path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+));

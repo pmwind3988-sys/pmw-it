@@ -1,12 +1,20 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import Button from '../components/ui/Button';
 import { ErrorBanner, EmptyState } from '../components/ui/Surfaces';
 import { Users, Clock, ScanLine, Pencil } from '../components/ui/Icons';
 import { useHandovers } from '../features/assets/useHandovers';
 import { peopleWithItems } from '../features/assets/handover/availability';
+import HoldingTabs from '../features/assets/records/ui/HoldingTabs';
+import RecordsPage from '../features/assets/records/ui/RecordsPage';
 import { initialsOf } from '../utils/initials';
+
+/** "Who has what": who holds something now, or (`?view=records`) the IN / OUT paperwork. */
+export default function AssetPeoplePage() {
+  const [params] = useSearchParams();
+  return params.get('view') === 'records' ? <RecordsPage /> : <HoldingNow />;
+}
 
 /**
  * Everyone holding something.
@@ -14,7 +22,7 @@ import { initialsOf } from '../utils/initials';
  * Whoever is overdue comes first, then whoever holds the most — the order in
  * which somebody scanning this list would want to act on it.
  */
-export default function AssetPeoplePage() {
+function HoldingNow() {
   const navigate = useNavigate();
   const { handovers, loading, error, reload } = useHandovers();
   const [query, setQuery] = useState('');
@@ -39,6 +47,7 @@ export default function AssetPeoplePage() {
         <Button icon={ScanLine} onClick={() => navigate('/assets/till?mode=out')}>Open till</Button>
       )}
     >
+      <HoldingTabs view="holding" />
       {error && <ErrorBanner message={error} onRetry={reload} />}
       {loading && <div className="spinner" />}
 

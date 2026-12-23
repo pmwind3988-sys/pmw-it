@@ -90,6 +90,7 @@ pmw-it/
 | `/assets/:id` | One item in full, editable and removable, with who holds it and its handover history |
 | `/assets/handover` | Pick a person, fill a basket by search or camera, hand it over |
 | `/assets/people` | Everyone currently holding something, overdue first |
+| `/assets/people?view=records` | In / Out records: IN, OUT and Request paperwork from the "IT Inventory" Power App, mixed with the portal's own signed checklists. Filters in the address (`q`, `type`, `from`, `to`, `entity`, `item`, `position`, `signed`, `serial`, `source`) |
 | `/assets/people/:email` | One person, everything they hold, and returning it |
 | `/assets/till` | The till: stock in / hand out / take back / count on one screen (`?mode=in\|out\|back\|count`). Scan or type onto a receipt, one button to finish |
 | `/semantic-analysis` | Drop a Microsoft Forms export and land on a finished screen. It reads the file name for the subject, parks the form's bookkeeping columns, charts the rest, reads the written answers with a local model, sorts them into categories (internet, SAP, digitization, paperwork…) and charts those too. Tapping any mark filters the response list below — email, submitted, department, then every answer — and a response opens in full. Nothing is uploaded and nothing is saved: no SharePoint, no IndexedDB. Charts export as PNG, responses as CSV. Lazy route; `/data-studio` redirects here. |
@@ -177,6 +178,10 @@ pmw-it/
 | Entering the unlabelled backlog (catch-up count) | `src/features/assets/till/count.js`, `till/ui/CountPanel.jsx` |
 | The till page and its sheets | `src/pages/AssetTillPage.jsx`, `src/features/assets/till/ui/`, `src/styles/till.css` |
 | Finding a person in the directory | `src/features/assets/people/peopleSearch.js` |
+| In / Out records: reading a record from either source | `src/features/assets/records/recordModel.js` |
+| What Refresh from Power App adds, updates, marks or refuses | `records/planRefresh.js` (pure), `refreshRecords.js`; the Azure setup is `docs/in-out-records-setup.md` |
+| Reading the Power App's table, and what a refusal says | `records/dataverse.js`, `useDataverseToken.js` |
+| The Export menu shared by the List and the In / Out records | `src/features/devices/ui/ExportMenu.jsx`; rows in `records/recordExport.js` |
 | Handover SharePoint schema | `src/features/assets/sharepoint/handoverSchema.js` |
 | The handover and return writes | `src/features/assets/sharepoint/writeHandover.js` |
 | Asset SharePoint schema and views | `src/features/assets/sharepoint/assetSchema.js`, `assetViews.js` |
@@ -964,6 +969,21 @@ EVERY column, which is right when a whole record is being saved and catastrophic
 when it is not: a handover setting `quantityOut` through it would blank the
 serial number, supplier and photo of every item it touched. Partial writes go
 through `toUpdateItem`, in both `assetSchema.js` and `handoverSchema.js`.
+
+**In / Out records are paperwork, tied to nothing.** The Power App is still in
+use, so Refresh COPIES its records into `IT In Out Records` and can be repeated:
+matched on the Power App's record id only (employee numbers there include "-" and
+"INTERN"), rewritten only when its version changed. They never touch the asset
+register, a stock count or the dashboard. Four rules to keep:
+- The Dataverse token does NOT go through `useSession().acquireToken`: that guard
+  reads "consent required" as a dead session and would sign the person out.
+- A date is its UTC calendar day, kept as text. The app stored some times as
+  Malaysian clock time labelled UTC; converting would move them a day.
+- Only a complete read may mark a record "No longer in Power App", and not when
+  most of the list is missing at once (`held`): that is a limited role, not a
+  clear-out. Nothing is ever deleted.
+- A signature that fails leaves the record saved with `SignaturePending`, and the
+  next refresh fetches it.
 
 **The two forms are different things.** `/it-boarding-form` is HR or a manager
 raising an onboarding or offboarding EVENT — a request, feeding `IT Request

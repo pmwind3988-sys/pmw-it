@@ -31,6 +31,7 @@ import './styles/devices-list.css';
 import './styles/devices-machine.css';
 import './styles/semantic.css';
 import './styles/assets.css';
+import './styles/records.css';
 import './styles/till.css';
 import './styles/forms.css';
 

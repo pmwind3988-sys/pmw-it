@@ -1,0 +1,196 @@
+/* In / Out records: the second tab of "Who has what". */
+
+:root {
+  --ior-in: #2fc411;
+  --ior-out: #ff1010;
+  --ior-request: #8390a5;
+  --ior-in-row: #eafbe5;
+  --ior-out-row: #ffeaea;
+  --ior-open-row: #c9e2fa;
+  --ior-link: #005a9f;
+}
+[data-theme='dark'] {
+  --ior-in-row: #14301a;
+  --ior-out-row: #3a181b;
+  --ior-open-row: #17405f;
+  --ior-link: #7cc0f7;
+}
+
+.ior-tabs { display: flex; gap: 24px; margin-bottom: 16px; border-bottom: 1px solid var(--it-line); }
+.ior-tabs a {
+  display: flex; align-items: center; min-height: 44px; margin-bottom: -1px; border-bottom: 3px solid transparent;
+  color: var(--it-ink-soft); font-size: 14px; font-weight: 500; text-decoration: none;
+}
+.ior-tabs a:hover { color: var(--it-ink); }
+.ior-tabs a[aria-current] { border-bottom-color: var(--it-brand); color: var(--it-ink); font-weight: 600; }
+
+.ior { display: flex; flex-direction: column; gap: 14px; color: var(--it-ink); }
+
+/* ---- search, type and the filters ---- */
+.ior-searchrow, .ior-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ior-search {
+  flex: 1 1 260px; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px;
+  box-sizing: border-box; border: 1px solid var(--it-line); border-radius: 8px; background: var(--it-panel); color: var(--it-ink-soft);
+}
+.ior-search:focus-within { border-color: var(--it-brand); outline: 2px solid var(--it-brand); outline-offset: -1px; }
+.ior-search input {
+  flex: 1; min-width: 0; min-height: 42px; padding: 0; border: 0; outline: 0; background: transparent;
+  color: var(--it-ink); font: 400 16px var(--font-family);
+}
+.ior-types { display: flex; overflow: hidden; border: 1px solid var(--it-line); border-radius: 8px; background: var(--it-panel); }
+.ior-types button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0;
+  background: transparent; color: var(--it-ink); font: 600 13px var(--font-family); white-space: nowrap; cursor: pointer;
+}
+.ior-types button:hover { background: var(--it-brand-wash); }
+.ior-types button[aria-pressed='true'] { background: var(--it-nav-top); color: #fff; }
+.ior-types button:focus-visible { outline: 2px solid var(--it-brand); outline-offset: -3px; }
+
+.ior-pick {
+  min-height: 44px; max-width: 220px; padding: 0 12px; box-sizing: border-box; border: 1px dashed var(--it-ink-soft); border-radius: 8px;
+  background: var(--it-panel); color: var(--it-ink); font: 500 13px var(--font-family); cursor: pointer;
+}
+.ior-pick-on { border: 1px solid var(--it-brand); background: var(--it-brand-wash); font-weight: 600; }
+.ior-dates { display: inline-flex; align-items: center; gap: 8px; max-width: none; cursor: default; }
+.ior-dates label { display: inline-flex; align-items: center; gap: 6px; }
+.ior-dates input {
+  border: 0; background: transparent; color: inherit; font: 500 13px var(--font-family); min-height: 40px;
+}
+[data-theme='dark'] .ior-dates input { color-scheme: dark; }
+.ior-clear {
+  min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--ior-link);
+  font: 600 13px var(--font-family); cursor: pointer;
+}
+.ior-count { margin-left: auto; font-size: 13px; color: var(--it-ink-soft); }
+
+/* ---- the badge: every one the same size, whatever the word ---- */
+.ior-type { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; width: 98px; }
+.ior-badge {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; box-sizing: border-box; width: 98px; height: 28px;
+  border-radius: 999px; color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+}
+.ior-badge-in { background: var(--ior-in); }
+.ior-badge-out { background: var(--ior-out); }
+.ior-badge-request { background: var(--ior-request); }
+.ior-means { font-size: 12px; color: var(--it-ink-soft); }
+
+/* ---- the list, and the opened record beside it ---- */
+.ior-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.ior-body-open { grid-template-columns: minmax(0, 1fr) 320px; }
+.ior-list { min-width: 0; }
+.ior-tablewrap { overflow-x: auto; border: 1px solid var(--it-line); border-radius: 12px; background: var(--it-panel); }
+.ior-table { width: 100%; min-width: 820px; border-collapse: separate; border-spacing: 0; font-size: 13px; line-height: 1.45; }
+.ior-body-open .ior-table { min-width: 700px; }
+.ior-table th {
+  padding: 10px 12px; background: var(--it-thead); border-bottom: 1px solid var(--it-line);
+  color: var(--it-ink); font-size: 12px; font-weight: 600; text-align: left; white-space: nowrap;
+}
+.ior-table td { padding: 11px 12px; vertical-align: top; border-bottom: 1px solid var(--it-line); overflow-wrap: anywhere; }
+.ior-table td.ior-c-type { width: 98px; padding-top: 7px; padding-bottom: 7px; }
+.ior-table td.ior-c-date { white-space: nowrap; }
+.ior-table td.ior-c-entity { overflow-wrap: normal; }
+.ior-table tr:last-child td { border-bottom: 0; }
+.ior-row-in td { background: var(--ior-in-row); }
+.ior-row-out td { background: var(--ior-out-row); }
+.ior-table tr.ior-row-open td { background: var(--ior-open-row); }
+.ior-row-in .ior-sub, .ior-row-out .ior-sub, .ior-row-open .ior-sub,
+.ior-row-in .ior-means, .ior-row-out .ior-means, .ior-row-open .ior-means { color: color-mix(in srgb, var(--it-ink) 72%, transparent); }
+.ior-name {
+  padding: 0; border: 0; background: transparent; color: var(--ior-link); font: 600 13px var(--font-family);
+  text-align: left; cursor: pointer;
+}
+.ior-name:hover { text-decoration: underline; }
+.ior-sub { font-size: 12px; color: var(--it-ink-soft); }
+.ior-none { color: var(--it-ink-soft); }
+.ior-mono { font-family: var(--font-mono); font-size: 12px; }
+
+.ior-panel {
+  position: sticky; top: 80px; box-sizing: border-box; max-height: calc(100vh - 100px); overflow-y: auto; padding: 18px;
+  display: flex; flex-direction: column; gap: 14px; border: 1px solid var(--it-line); border-radius: 12px;
+  background: var(--it-panel); font-size: 13px; overflow-wrap: anywhere;
+}
+.ior-panel-back { display: none; }
+.ior-panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.ior-panel h2 { margin: 0; font-size: 17px; outline: none; }
+.ior-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ior-label { margin-bottom: 2px; font-size: 12px; color: var(--it-ink-soft); }
+.ior-lines { white-space: pre-line; }
+.ior-note { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--it-accent-wash); font-size: 12.5px; }
+/* White in both themes: the ink in the picture is dark and its ground is clear. */
+.ior-signature {
+  display: flex; align-items: center; justify-content: center; min-height: 92px; padding: 8px; box-sizing: border-box;
+  border: 1px solid var(--it-line); border-radius: 8px; color: var(--it-ink-soft); text-align: center;
+}
+.ior-signature:has(img) { background: #fff; }
+.ior-signature img { max-width: 100%; max-height: 120px; }
+
+/* ---- the refresh dialog ---- */
+.ior-dialog {
+  width: 440px; max-width: calc(100vw - 32px); box-sizing: border-box; margin: auto; padding: 26px; border: 1px solid var(--it-line);
+  border-radius: 14px; background: var(--it-panel); color: var(--it-ink); box-shadow: 0 24px 60px rgba(15, 23, 42, .35);
+}
+.ior-dialog::backdrop { background: rgba(16, 24, 40, .5); }
+[data-theme='dark'] .ior-dialog::backdrop { background: rgba(0, 0, 0, .72); }
+.ior-dialog-head { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+.ior-dialog h2 { margin: 0 0 3px; font-size: 18px; }
+.ior-dialog p { margin: 0; font-size: 14px; color: var(--it-ink-soft); }
+.ior-dialog .ior-dialog-note { margin-bottom: 14px; font-size: 13px; line-height: 1.5; }
+.ior-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.ior-spin {
+  flex: none; width: 40px; height: 40px; box-sizing: border-box; border: 4px solid var(--it-line); border-top-color: var(--it-brand);
+  border-radius: 50%; animation: spin .9s linear infinite;
+}
+.ior-bar { height: 8px; margin-bottom: 18px; overflow: hidden; border-radius: 4px; background: var(--it-line); }
+.ior-bar span { display: block; height: 100%; border-radius: 4px; background: var(--it-brand); transition: width .2s ease; }
+.ior-mark {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--it-good-wash); color: var(--it-good);
+}
+.ior-mark-warn { background: var(--it-accent-wash); color: var(--it-accent); }
+.ior-failures { margin: 0 0 12px; padding-left: 20px; font-size: 13px; }
+
+/* ---- narrower than a desk: the record becomes a sheet from the bottom ---- */
+@media (max-width: 1100px) {
+  .ior-body-open { grid-template-columns: minmax(0, 1fr); }
+  .ior-panel-back { display: block; position: fixed; inset: 0; z-index: 90; padding: 0; border: 0; background: rgba(15, 23, 42, .5); }
+  .ior-panel {
+    position: fixed; inset: auto 0 0; z-index: 91; max-height: 85vh; border-radius: 16px 16px 0 0;
+    padding-bottom: max(18px, env(safe-area-inset-bottom)); overscroll-behavior: contain;
+  }
+}
+
+/* ---- a phone: seven columns do not fit, so each record is a card ---- */
+@media (max-width: 700px) {
+  .ior-types { width: 100%; }
+  .ior-types button { flex: 1 1 auto; justify-content: center; padding: 0 6px; gap: 4px; font-size: 12.5px; }
+  .ior-dates { width: 100%; flex-direction: column; align-items: stretch; gap: 0; padding: 4px 12px; }
+  .ior-dates label { justify-content: space-between; }
+  .ior-dates input { font-size: 16px; }
+  .ior-pick:not(.ior-dates) { flex: 1 1 calc(50% - 10px); max-width: none; font-size: 16px; }
+  .ior-table, .ior-body-open .ior-table { min-width: 0; display: block; }
+  .ior-table thead { display: none; }
+  .ior-table tbody { display: block; }
+  .ior-table tr {
+    display: grid; grid-template-columns: 98px minmax(0, 1fr); gap: 2px 14px; padding: 12px; border-bottom: 1px solid var(--it-line);
+  }
+  .ior-table tr:last-child { border-bottom: 0; }
+  .ior-table td, .ior-table td.ior-c-type { padding: 0; border: 0; width: auto; }
+  .ior-table tr td { background: transparent; }
+  .ior-table tr.ior-row-in { background: var(--ior-in-row); }
+  .ior-table tr.ior-row-out { background: var(--ior-out-row); }
+  .ior-table tr.ior-row-open { background: var(--ior-open-row); }
+  .ior-table tr.ior-row-open td { background: transparent; }
+  .ior-c-type { grid-area: 1 / 1 / span 3; }
+  .ior-c-person { grid-area: 1 / 2; }
+  .ior-c-items { grid-area: 2 / 2; }
+  .ior-c-serial { grid-area: 3 / 2; }
+  .ior-c-date { grid-area: 4 / 1; font-size: 12px; text-align: center; }
+  .ior-c-source { grid-area: 4 / 2; font-size: 12px; }
+  .ior-c-entity, .ior-table td.ior-none { display: none; }
+  .ior-name { min-height: 32px; font-size: 15px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ior-spin { animation: none; }
+  .ior-bar span { transition: none; }
+}

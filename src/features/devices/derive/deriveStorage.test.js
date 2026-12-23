@@ -105,3 +105,40 @@ describe('deriveStorage \u2014 IT flash drive', () => {
     ]);
   });
 });
+
+describe('deriveStorage — any drive plugged in over USB', () => {
+  const SSD = 'Apacer AS340 240GB | SSD | 224 GB';
+  const INTERNAL = 'Apacer AS340 240GB | S/N A1 | SATA | Firmware 1';
+
+  it('leaves out a drive the scan says is on USB, whatever its name', () => {
+    const result = deriveStorage(
+      [SSD, 'Seagate Expansion | Unspecified | 1863 GB'],
+      [INTERNAL, 'Seagate Expansion | S/N B2 | USB | Firmware 0'],
+    );
+    expect(result).toMatchObject({
+      storageType: 'SSD only', driveCount: 1, hasHdd: false, storageTotalGB: 224,
+      ignoredDrives: ['Seagate Expansion | 1863 GB'],
+    });
+  });
+
+  it('still counts a spinning disk fitted inside the machine', () => {
+    const result = deriveStorage(
+      [SSD, 'WDC WD10EZEX-08WN4A0 | HDD | 932 GB'],
+      [INTERNAL, 'WDC WD10EZEX-08WN4A0 | S/N B2 | SATA | Firmware 0'],
+    );
+    expect(result).toMatchObject({ storageType: 'Mixed', driveCount: 2, ignoredDrives: null });
+  });
+
+  it('tells two drives of one model apart by their order', () => {
+    const result = deriveStorage(
+      ['TWIN | HDD | 932 GB', 'TWIN | HDD | 500 GB'],
+      ['TWIN | S/N A1 | SATA | Firmware 1', 'TWIN | S/N B2 | USB | Firmware 1'],
+    );
+    expect(result).toMatchObject({ driveCount: 1, storageTotalGB: 932, ignoredDrives: ['TWIN | 500 GB'] });
+  });
+
+  it('reads the "USB Device" Windows adds to a name when there is no bus to go by', () => {
+    const result = deriveStorage([SSD, 'WDC WD10 JPVX-60JC3T1 USB Device | Unspecified | 932 GB']);
+    expect(result).toMatchObject({ storageType: 'SSD only', driveCount: 1 });
+  });
+});

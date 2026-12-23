@@ -73,6 +73,19 @@ export const DEVICE_VIEWS = [
       + '<OrderBy><FieldRef Name="InstalledRamGB" Ascending="TRUE" /></OrderBy>',
   },
   {
+    list: DEVICE_LIST_NAME,
+    title: 'Rental',
+    // The machines IT rents, marked from the portal's List. Serial 2nd and the
+    // maker 3rd, as the portal's Rental column set has them.
+    fields: [
+      NAME, 'SerialNumber', 'Manufacturer', 'ComputerModel', 'Owner', 'Department',
+      'Location', 'Status',
+    ],
+    query:
+      '<Where><Eq><FieldRef Name="Rental" /><Value Type="Boolean">1</Value></Eq></Where>'
+      + '<OrderBy><FieldRef Name="Title" Ascending="TRUE" /></OrderBy>',
+  },
+  {
     list: CHANGE_LIST_NAME,
     isDefault: true,
     title: 'All Items',

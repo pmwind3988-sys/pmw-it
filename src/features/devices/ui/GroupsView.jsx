@@ -87,8 +87,9 @@ export default function GroupsView({
       ...restPieces.filter((p) => p.count).sort((a, b) => b.count - a.count).map((p) => ({
         key: p.row.key, name: pieceName(p.row.member), count: p.count, to: hrefOf(p.row.member),
       })),
-      ...view.rest.stash.map((st) => ({
-        key: `stash-${st.region}`, name: `IT Stash ${st.region}`, count: st.count, to: mapHref({ place: PLACES.STASH, region: st.region }),
+      // A stash's estimates are part of its piece, like everywhere else in this view.
+      ...view.rest.stash.map((st) => ({ st, count: withEstimates(st).count })).filter((x) => x.count).map(({ st, count }) => ({
+        key: `stash-${st.region}`, name: `IT Stash ${st.region}`, count, to: mapHref({ place: PLACES.STASH, region: st.region }),
       })),
       ...(view.rest.noLocation.count ? [{
         key: 'nolocation', name: 'No location', count: view.rest.noLocation.count, to: mapHref({ place: PLACES.NO_LOCATION }),

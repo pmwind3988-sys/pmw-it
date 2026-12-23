@@ -49,15 +49,22 @@ export default function WorldMap({
       })),
     };
   };
-  const stashRow = (r) => ({
-    key: `stash-${r.name}`,
-    kind: 'stash',
-    name: 'IT Stash',
-    sub: r.stash ? `ready to hand out · ${typeLine(r.stashTypes)}` : 'empty',
-    count: r.stash,
-    share: shareOf(r.stash, whole),
-    to: mapHref({ place: PLACES.STASH, region: r.name }),
-  });
+  const stashRow = (r) => {
+    // A region's IT Stash can carry "+ Estimate" spares too; they count in the region, not in any site.
+    const layer = { region: r.name, place: 'stash' };
+    const estimate = est(layer);
+    return {
+      key: `stash-${r.name}`,
+      kind: 'stash',
+      name: 'IT Stash',
+      sub: r.stash ? `ready to hand out · ${typeLine(r.stashTypes)}` : (estimate.count ? 'estimated only' : 'empty'),
+      count: r.stash,
+      estimate,
+      layer,
+      share: shareOf(r.stash + estimate.count, whole),
+      to: mapHref({ place: PLACES.STASH, region: r.name }),
+    };
+  };
   // A site named like its region (WINABUMI in Winabumi) folds away: its
   // departments become the region's own rows, so there is no Winabumi › WINABUMI step.
   const departmentRows = (tile, regionOfSite) => {

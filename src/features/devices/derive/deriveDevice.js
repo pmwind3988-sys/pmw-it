@@ -23,7 +23,7 @@ export function deriveDevice({ text, fileName, lastModified, knownLocations }) {
 
   const identity = deriveIdentity(fields, fileName, { knownLocations });
   const ram = deriveRam(fields['RAM Slot Info'] ?? [], fields['Total RAM'] ?? []);
-  const storage = deriveStorage(fields['Storage Drives'] ?? []);
+  const storage = deriveStorage(fields['Storage Drives'] ?? [], fields['Drive Serials'] ?? []);
   const cpu = deriveCpu(fields.Processor ?? [], ram.ramType);
   const health = deriveHealth(fields);
   const hardware = deriveHardwareIds(fields);

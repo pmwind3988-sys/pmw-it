@@ -1,6 +1,7 @@
 import { deriveStorage } from './deriveStorage.js';
 import { riskScore } from './riskScore.js';
 import { enrichFit } from './enrichFit.js';
+import { linesOf } from '../parse/parts.js';
 import { parseReport } from '../parse/parseReport.js';
 import { deriveHardwareIds } from './deriveHardwareIds.js';
 import { deriveLicensing } from './deriveLicensing.js';
@@ -19,7 +20,7 @@ import { deriveScanInfo, scanRank } from './deriveScanInfo.js';
  *
  * The raw drive list is the evidence and it is stored beside the summary. So
  * rather than wait for a re-scan, the summary is recomputed from those raw
- * lines on the way out of SharePoint, applying today's `isItToolDrive` rules to
+ * lines on the way out of SharePoint, applying today's `externalFlags` rules to
  * yesterday's rows. The row self-corrects the moment it is opened.
  *
  * The persona verdict is laid over the row on the same trip, and for the same
@@ -99,14 +100,11 @@ export function refixStored(stored) {
   const record = stored ? rereadNewScan(stored) : stored;
   if (!record?.storageDrivesRaw) return enrichFit(record);
 
-  const lines = String(record.storageDrivesRaw)
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean);
+  const lines = linesOf(record.storageDrivesRaw);
 
   if (!lines.length) return enrichFit(record);
 
-  const storage = deriveStorage(lines);
+  const storage = deriveStorage(lines, linesOf(record.driveSerialsRaw));
   if (!storageChanged(record, storage)) return enrichFit(record);
 
   // The spinning-disk charge and its reason both hang off `hasHdd`, so a drive

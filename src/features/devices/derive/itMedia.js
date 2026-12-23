@@ -1,3 +1,7 @@
+import { cleanValue } from '../parse/placeholders.js';
+import { splitParts } from '../parse/parts.js';
+import { parseDriveSerials } from './deriveHardwareIds.js';
+
 /**
  * Disks that belong to IT, not to the machine being scanned.
  *
@@ -12,6 +16,10 @@
  *
  * Matching is on the exact model string, not on "WDC" or on the size, so a
  * genuine 1 TB Western Digital disk inside a desktop still counts.
+ *
+ * The list is for reports that say nothing about how a drive is connected. A
+ * version 2 scan does say, in `Drive Serials`, and there any drive on USB is
+ * left out whatever it is called: see `externalFlags`.
  */
 export const IT_TOOL_DRIVES = [
   'WDC WD10 JPVX-60JC3T1',
@@ -24,5 +32,32 @@ const normalise = (model) => String(model ?? '').replace(/\s+/g, ' ').trim().toL
 
 const KNOWN = new Set(IT_TOOL_DRIVES.map(normalise));
 
-/** True for a disk IT carries — a drive to report but never to count. */
-export const isItToolDrive = (model) => KNOWN.has(normalise(model));
+/** Windows' older drive list ends the name of anything on USB with this. */
+const USB_SUFFIX = / usb device$/;
+
+/** True for a disk IT carries, or one whose own name says it is on USB — a
+ *  drive to report but never to count. */
+export const isItToolDrive = (model) => {
+  const name = normalise(model);
+  return KNOWN.has(name) || USB_SUFFIX.test(name);
+};
+
+/**
+ * For each `Storage Drives` line, whether that drive is plugged in rather than
+ * fitted inside. The connection is only in `Drive Serials`, which the scan
+ * writes from the same list in the same order, so the two are joined on the
+ * model, and the second drive of a model with the second entry of it.
+ */
+export function externalFlags(driveLines, serialLines = []) {
+  const buses = new Map();
+  for (const { model, bus } of parseDriveSerials(serialLines)) {
+    const name = normalise(model);
+    buses.set(name, [...(buses.get(name) ?? []), bus]);
+  }
+
+  return driveLines.map((line) => {
+    const model = cleanValue(splitParts(line)[0]);
+    const bus = buses.get(normalise(model))?.shift();
+    return /^usb$/i.test(bus ?? '') || isItToolDrive(model);
+  });
+}

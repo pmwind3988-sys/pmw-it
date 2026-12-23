@@ -153,3 +153,23 @@ describe('estimate-label pieces', () => {
     expect(view.overlaps).toContainEqual({ group: 'Company Z', member: { label: 'Company Z' }, kind: 'estimate', countsIn: 'F1' });
   });
 });
+
+describe('stash estimates in groups', () => {
+  const estimates = [
+    { region: 'Perak', place: 'stash', label: 'Old laptops', laptops: 6, desktops: 0 },
+    { region: 'Winabumi', place: 'stash', label: '', laptops: 2, desktops: 0 },
+  ];
+
+  it('stay with their stash in the rest, even when a whole-region group exists', () => {
+    const view = groupView(DEVICES, [{ name: 'All Perak', members: [{ region: 'Perak' }] }], estimates);
+    expect(view.groups[0].estimates).toEqual([]);
+    expect(view.rest.stash.find((s) => s.region === 'Perak').estimates).toHaveLength(1);
+    expect(view.rest.stash.find((s) => s.region === 'Winabumi').estimates).toHaveLength(1);
+  });
+
+  it('go to a group that names their label', () => {
+    const view = groupView(DEVICES, [{ name: 'Old kit', members: [{ label: 'Old laptops' }] }], estimates);
+    expect(view.groups[0].estimates).toHaveLength(1);
+    expect(view.rest.stash.find((s) => s.region === 'Perak').estimates).toEqual([]);
+  });
+});

@@ -83,7 +83,7 @@ describe('provisionLists — views', () => {
       .filter((c) => c.method === 'POST' && c.url.endsWith('/views'))
       .map((c) => c.body.Title);
 
-    expect(created).toEqual(['Needs attention', 'Upgrade candidates']);
+    expect(created).toEqual(['Needs attention', 'Upgrade candidates', 'Rental']);
     // The built-in view is addressed through /defaultView, never created.
     expect(sp.calls.some((c) => c.url.includes('/defaultView/viewfields'))).toBe(true);
   });
@@ -138,7 +138,7 @@ describe('provisionLists — views', () => {
 
   it('repairs a view somebody has since edited', async () => {
     const sp = fakeSharePoint({
-      existingViews: ['Needs attention', 'Upgrade candidates'],
+      existingViews: ['Needs attention', 'Upgrade candidates', 'Rental'],
       viewFields: { 'default:devices': ['LinkTitle'] },
     });
     vi.stubGlobal('fetch', sp.fetch);

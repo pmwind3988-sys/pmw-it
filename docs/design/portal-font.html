@@ -1,0 +1,202 @@
+<title>Portal Font</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,600;14..32,700;14..32,800&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&family=Public+Sans:wght@400;600;700;800&family=Atkinson+Hyperlegible+Next:wght@400;600;700;800&family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Geist:wght@400;600;700;800&family=Geist+Mono:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a switcher, then one portal mock-up (page head, a list slice, a Places bar) set in the chosen font, then all fonts side by side on the characters that get misread. */
+:root {
+  --bg: #f4f7fb; --panel: #ffffff; --ink: #101828; --ink-soft: #566479; --line: #e3e9f0;
+  --brand: #0078d4; --brand-2: #2e97e8; --wash: #eaf4fd; --on-brand: #ffffff;
+  --sans: 'Segoe UI', system-ui, sans-serif;
+  --mono: Consolas, ui-monospace, monospace;
+  --ui: 'Segoe UI', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0b1017; --panel: #151b24; --ink: #f1f5f9; --ink-soft: #94a3b8; --line: #242d3a; --brand: #2f9bea; --brand-2: #1d6aa5; --wash: #12222f; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0b1017; --panel: #151b24; --ink: #f1f5f9; --ink-soft: #94a3b8; --line: #242d3a; --brand: #2f9bea; --brand-2: #1d6aa5; --wash: #12222f; color-scheme: dark; }
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--ui); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px;
+}
+.wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+header h1 { margin: 0 0 4px; font-size: 28px; }
+header p { margin: 0; color: var(--ink-soft); max-width: 74ch; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; width: fit-content; max-width: 100%; }
+.tabs button { font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-soft); background: none; border: 0; padding: 8px 14px; min-height: 40px; border-radius: 999px; cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); }
+.tabs button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.rec { font-size: 11px; margin-left: 4px; opacity: .9; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.panel-head { padding: 14px 20px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; align-items: baseline; }
+.panel-head h2 { margin: 0; font-size: 17px; }
+.panel-head p { margin: 0; font-size: 14px; color: var(--ink-soft); max-width: 70ch; }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); }
+
+/* ---- the mock-up, set in --sans / --mono ---- */
+.mock { font-family: var(--sans); padding: 20px; display: flex; flex-direction: column; gap: 18px; background: var(--bg); }
+.mock h3 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.01em; }
+.mock .sub { margin: 2px 0 0; font-size: 14px; color: var(--ink-soft); }
+.m-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.m-scroll { overflow-x: auto; }
+.m-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 640px; }
+.m-table th, .m-table td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.m-table th { font-size: 12px; font-weight: 600; color: var(--ink-soft); background: var(--bg); }
+.m-table tr:last-child td { border-bottom: 0; }
+.m-name { color: var(--brand); font-weight: 700; }
+.m-mono { font-family: var(--mono); font-size: 13.5px; }
+.num { font-variant-numeric: tabular-nums; }
+.m-bars { padding: 4px 0; }
+.m-group { display: flex; justify-content: space-between; padding: 8px 16px; background: var(--wash); color: var(--brand); font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.m-row { display: grid; grid-template-columns: 150px 1fr 44px; gap: 12px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--line); }
+.m-row strong { display: block; font-size: 14px; }
+.m-row small { display: block; font-size: 12px; color: var(--ink-soft); }
+.m-bar { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.m-bar i { display: flex; align-items: center; height: 26px; padding-left: 8px; font-style: normal; font-size: 11px; font-weight: 600; color: var(--on-brand); background: var(--brand); border-right: 2px solid var(--panel); white-space: nowrap; overflow: hidden; }
+.m-bar i:nth-child(even) { background: var(--brand-2); }
+.m-bar b { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.m-row .share { text-align: right; font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+.verdict { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; padding: 16px 20px; border-top: 1px solid var(--line); }
+.verdict h3 { margin: 0 0 4px; font-size: 14px; }
+.verdict p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+
+/* ---- side by side ---- */
+.cmp-scroll { overflow-x: auto; }
+.cmp { width: 100%; border-collapse: collapse; min-width: 760px; }
+.cmp th, .cmp td { padding: 12px 16px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.cmp th { font-size: 12px; color: var(--ink-soft); font-weight: 600; }
+.cmp td.label { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.cmp td.label small { display: block; font-weight: 400; color: var(--ink-soft); font-size: 12px; }
+.cmp .glyphs { font-size: 22px; letter-spacing: .04em; }
+.cmp .serial { font-size: 17px; }
+.cmp .figures { font-size: 17px; font-variant-numeric: tabular-nums; }
+.cmp tr:last-child td { border-bottom: 0; }
+
+.sources { font-size: 13px; color: var(--ink-soft); }
+.sources a { color: var(--brand); }
+.sources ul { margin: 6px 0 0; padding-left: 18px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Portal font</h1>
+    <p>The portal asks for Inter but never loads it, so every device draws its own fallback: Segoe UI on Windows, Roboto on Android, San Francisco on iPhone. The fix is to ship one font with the portal itself, so it looks the same everywhere and needs nothing from Google at run time. Pick a font to see the Devices page in it.</p>
+  </header>
+
+  <div class="tabs" role="group" aria-label="Font">
+    <button type="button" data-font="before" aria-pressed="false">Before · Segoe UI fallback</button>
+    <button type="button" data-font="inter" aria-pressed="true">Inter<span class="rec">Recommended</span></button>
+    <button type="button" data-font="plex" aria-pressed="false">IBM Plex Sans</button>
+    <button type="button" data-font="atkinson" aria-pressed="false">Atkinson Hyperlegible Next</button>
+    <button type="button" data-font="public" aria-pressed="false">Public Sans</button>
+    <button type="button" data-font="geist" aria-pressed="false">Geist</button>
+  </div>
+
+  <section class="panel" aria-labelledby="mock-h">
+    <div class="panel-head">
+      <div><div class="eyebrow" id="mock-eyebrow">After</div><h2 id="mock-h">Devices page</h2></div>
+      <p id="pair"></p>
+    </div>
+    <div class="mock" id="mock">
+      <div>
+        <h3>Devices</h3>
+        <p class="sub num">133 in use · 4 in the IT Stash · newest scan 27/11/2026</p>
+      </div>
+      <div class="m-card m-scroll">
+        <table class="m-table">
+          <thead><tr><th>Computer</th><th>Owner</th><th>Location</th><th>Department</th><th>Serial number</th><th>Scanned</th></tr></thead>
+          <tbody>
+            <tr><td class="m-name">AFIZAH-HP</td><td>Afizah</td><td>CORPORATE</td><td>Accounts</td><td class="m-mono">5CD1340BQL</td><td class="num">11/08/2026 03:28 PM</td></tr>
+            <tr><td class="m-name">AMIR-HP</td><td>Amirahmad</td><td>HQ OFFICE</td><td>Engineering</td><td class="m-mono">5CG2O11I0Z</td><td class="num">17/08/2026 09:17 AM</td></tr>
+            <tr><td class="m-name">QC-LAB-01</td><td>Illyana</td><td>F3</td><td>QC</td><td class="m-mono">PF3L1XQ0</td><td class="num">27/11/2026 08:55 AM</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="m-card m-bars">
+        <div class="m-group"><span>Perak</span><span class="num">131 machines · 96%</span></div>
+        <div class="m-row"><div><strong>HQ OFFICE</strong><small>33 laptops · 8 desktops</small></div>
+          <div class="m-bar"><i style="width:26%">HR 11</i><i style="width:19%">Engineering 8</i><i style="width:17%">Procurement 7</i><i style="width:14%">Logistics 6</i><i style="width:10%"></i><b>41</b></div><span class="share">30%</span></div>
+        <div class="m-row"><div><strong>CORPORATE</strong><small>29 laptops · 0 desktops</small></div>
+          <div class="m-bar"><i style="width:33%">Accounts 14</i><i style="width:14%">Treasury 6</i><i style="width:14%"></i><b>29</b></div><span class="share">21%</span></div>
+      </div>
+    </div>
+    <div class="verdict">
+      <div><h3>Good for</h3><p id="good"></p></div>
+      <div><h3>Watch out for</h3><p id="bad"></p></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="cmp-h">
+    <div class="panel-head">
+      <div><div class="eyebrow">Side by side</div><h2 id="cmp-h">The characters that get misread</h2></div>
+      <p>Serial numbers and computer names mix I, l, 1, O and 0. A font that keeps them apart saves a wrong lookup.</p>
+    </div>
+    <div class="cmp-scroll">
+      <table class="cmp">
+        <thead><tr><th>Font</th><th>Lookalikes</th><th>Serial (its mono partner)</th><th>Figures in a column</th></tr></thead>
+        <tbody id="cmp-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="sources">
+    Drawn from:
+    <ul>
+      <li><a href="https://fontalternatives.com/blog/best-fonts-dense-dashboards/" target="_blank" rel="noopener">Font Alternatives, best fonts for dense dashboards</a></li>
+      <li><a href="https://data.europa.eu/apps/data-visualisation-guide/fonts-for-numbers" target="_blank" rel="noopener">data.europa.eu, fonts for numbers</a></li>
+      <li><a href="https://blog.datawrapper.de/fonts-for-data-visualization" target="_blank" rel="noopener">Datawrapper, fonts for charts and tables</a></li>
+      <li><a href="https://fontalternatives.com/blog/best-fonts-legible-numerals-ui/" target="_blank" rel="noopener">Font Alternatives, legible numerals in UI</a></li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const FONTS = {
+  before: { name: 'Segoe UI (today, on Windows)', sans: "'Segoe UI', system-ui, sans-serif", mono: 'Consolas, monospace', pair: 'What this PC draws today because no font is loaded. A phone draws Roboto or San Francisco instead, so the same page looks different on each device.',
+    good: 'Nothing to download, and it looks native on Windows.',
+    bad: 'Different on every device. Capital I and small l look the same, and the serial font changes between Consolas, Menlo and whatever a phone has.' },
+  inter: { name: 'Inter', sans: "'Inter', sans-serif", mono: "'JetBrains Mono', monospace", pair: 'Inter for everything, JetBrains Mono for serials. This is the font the portal already asks for, now actually loaded.',
+    good: 'Made for screens: tall lowercase that reads well small, figures that line up in columns, and it is what the code already names, so nothing else in the layout shifts.',
+    bad: 'Very common, so it looks like many other apps. Capital I and small l are close unless its alternate shapes are switched on (they would be).' },
+  plex: { name: 'IBM Plex Sans', sans: "'IBM Plex Sans', sans-serif", mono: "'IBM Plex Mono', monospace", pair: 'IBM Plex Sans with IBM Plex Mono, a matched family. The till already names Plex Mono for codes.',
+    good: 'A bit more character than Inter while staying businesslike. The sans and mono are one family, and I, l and 1 are clearly different.',
+    bad: 'Slightly wider, so long tables need a little more room. Lowercase is shorter, so it reads smaller at the same size.' },
+  atkinson: { name: 'Atkinson Hyperlegible Next', sans: "'Atkinson Hyperlegible Next', sans-serif", mono: "'Atkinson Hyperlegible Mono', monospace", pair: 'Atkinson Hyperlegible Next with its Mono. Designed by the Braille Institute for low-vision readers.',
+    good: 'The clearest at telling I, l, 1, O and 0 apart, which matters for serial numbers read off a sticker or on the shop floor.',
+    bad: 'Its distinctive shapes look less corporate, and wide tables get wider.' },
+  public: { name: 'Public Sans', sans: "'Public Sans', sans-serif", mono: "'JetBrains Mono', monospace", pair: 'Public Sans, the US government design system font, with JetBrains Mono for serials.',
+    good: 'Neutral and very readable, made for forms and data on public services.',
+    bad: 'Plain to the point of anonymous, and close to Segoe UI, so the change is the hardest to notice.' },
+  geist: { name: 'Geist', sans: "'Geist', sans-serif", mono: "'Geist Mono', monospace", pair: 'Geist with Geist Mono, Vercel\'s matched family.',
+    good: 'Crisp and modern, with a matching mono.',
+    bad: 'Narrow letters make dense tables feel tight, and its style is strongly tied to developer tools.' },
+};
+const order = ['before', 'inter', 'plex', 'atkinson', 'public', 'geist'];
+const mock = document.getElementById('mock');
+function show(key) {
+  const f = FONTS[key];
+  mock.style.setProperty('--sans', f.sans);
+  mock.style.setProperty('--mono', f.mono);
+  document.getElementById('mock-eyebrow').textContent = key === 'before' ? 'Before' : 'After';
+  document.getElementById('mock-h').textContent = `Devices page in ${f.name}`;
+  document.getElementById('pair').textContent = f.pair;
+  document.getElementById('good').textContent = f.good;
+  document.getElementById('bad').textContent = f.bad;
+  document.querySelectorAll('[data-font]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.font === key)));
+}
+document.querySelectorAll('[data-font]').forEach((b) => b.addEventListener('click', () => show(b.dataset.font)));
+
+document.getElementById('cmp-rows').innerHTML = order.map((k) => {
+  const f = FONTS[k];
+  const shortName = k === 'before' ? 'Before' : f.name;
+  return `<tr>
+    <td class="label">${shortName}${k === 'before' ? '<small>Segoe UI fallback</small>' : ''}</td>
+    <td class="glyphs" style="font-family:${f.sans.replace(/"/g, '&quot;')}">Il1| O0o rn m</td>
+    <td class="serial" style="font-family:${f.mono.replace(/"/g, '&quot;')}">5CG2O11I0Z</td>
+    <td class="figures" style="font-family:${f.sans.replace(/"/g, '&quot;')}">131 · 137 · 41 · 08</td>
+  </tr>`;
+}).join('');
+show('inter');
+</script>

@@ -1,5 +1,5 @@
 import { parseDrives } from '../parse/parseValues.js';
-import { isItToolDrive } from './itMedia.js';
+import { externalFlags } from './itMedia.js';
 
 const EMPTY = {
   storageTotalGB: null, driveCount: 0, hasHdd: false, storageType: 'Unknown',
@@ -8,13 +8,16 @@ const EMPTY = {
 const describe = (drive) =>
   [drive.model, drive.sizeGB ? `${drive.sizeGB} GB` : null].filter(Boolean).join(' | ');
 
-export function deriveStorage(driveLines) {
+/** `serialLines` is the `Drive Serials` block, when the report has one. */
+export function deriveStorage(driveLines, serialLines = []) {
   const all = parseDrives(driveLines);
 
-  // The IT extraction disk is reported so the page can say why it is not in
+  const external = externalFlags(driveLines, serialLines);
+
+  // A drive plugged in over USB (IT's own disk, usually) is reported so the page can say why it is not in
   // the totals, and excluded from every figure derived below.
-  const ignored = all.filter((drive) => isItToolDrive(drive.model));
-  const drives = all.filter((drive) => !isItToolDrive(drive.model));
+  const ignored = all.filter((_, index) => external[index]);
+  const drives = all.filter((_, index) => !external[index]);
 
   const ignoredDrives = ignored.length ? ignored.map(describe) : null;
 

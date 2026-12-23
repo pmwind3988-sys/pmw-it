@@ -68,6 +68,9 @@ export default function PlaceBars({ groups, max, label, onEstimate }) {
                     {row.segments?.length || est
                       ? (
                         <span className="pl-bar" style={{ width: barWidth(total) }}>
+                          {!row.segments?.length && row.count > 0 && (
+                            <span className={`pl-seg pl-seg-${row.kind ?? 'plain'}`} style={{ width: piece(row.count) }} aria-hidden="true" />
+                          )}
                           {(row.segments ?? []).map((seg, i) => (
                             <Link
                               key={seg.key}

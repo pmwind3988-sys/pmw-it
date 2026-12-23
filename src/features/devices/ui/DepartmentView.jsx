@@ -41,7 +41,9 @@ export default function DepartmentView({
   const folded = regionNamedAfter(location);
   const upHref = folded ? mapHref({ region: folded }) : parentHref({ location, department, place });
   // A department carries its own "+ Estimate"; a place (stash, no location, retired) does not.
-  const layer = !place && location ? { region: regionOf(location), location, department } : null;
+  let layer = null;
+  if (!place && location) layer = { region: regionOf(location), location, department };
+  else if (place === PLACES.STASH && stashRegion !== ALL_REGIONS) layer = { region: stashRegion, place: 'stash' };
   const estimate = layer ? estimatedAt(estimates, layer) : null;
 
   const groups = place

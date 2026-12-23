@@ -14,6 +14,8 @@ export const ESTIMATE_COLUMNS = [
   { StaticName: 'Region', Title: 'Region', kind: 'text' },
   { StaticName: 'Location', Title: 'Location', kind: 'text' },
   { StaticName: 'Department', Title: 'Department', kind: 'text' },
+  // 'stash' for an estimate on a region's IT Stash; blank for a region, site or department.
+  { StaticName: 'Place', Title: 'Place', kind: 'text' },
   { StaticName: 'Label', Title: 'Label', kind: 'text' },
   { StaticName: 'Laptops', Title: 'Laptops', kind: 'number' },
   { StaticName: 'Desktops', Title: 'PCs', kind: 'number' },
@@ -27,10 +29,12 @@ export function toEstimateItem(estimate, { setBy = '', now = Date.now() } = {}) 
   const label = String(estimate.label ?? '').trim();
   return {
     // Readable in SharePoint itself: "Winabumi › WINABUMI › Sarawak · Company Z".
-    Title: [layer.region, layer.location, layer.department].filter(Boolean).join(' › ') + (label ? ` · ${label}` : ''),
+    Title: (layer.place ? `${layer.region} › IT Stash` : [layer.region, layer.location, layer.department].filter(Boolean).join(' › '))
+      + (label ? ` · ${label}` : ''),
     Region: layer.region,
     Location: layer.location,
     Department: layer.department,
+    Place: layer.place,
     Label: label,
     Laptops: cleanCount(estimate.laptops),
     Desktops: cleanCount(estimate.desktops),
@@ -46,6 +50,7 @@ export function fromEstimateItem(row) {
     region: row.Region ?? '',
     location: row.Location ?? '',
     department: row.Department ?? '',
+    place: row.Place ?? '',
     label: row.Label ?? '',
     laptops: cleanCount(row.Laptops),
     desktops: cleanCount(row.Desktops),

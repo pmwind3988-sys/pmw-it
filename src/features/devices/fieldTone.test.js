@@ -68,6 +68,16 @@ describe('toneForEntry', () => {
       .toBe(null);
   });
 
+  it('leaves any USB drive uncoloured, going by the machine\'s Drive Serials', () => {
+    const usb = 'Seagate Expansion | Unspecified | 1863 GB';
+    const device = {
+      storageDrivesRaw: `KIOXIA | SSD | 477 GB\n${usb}`,
+      driveSerialsRaw: 'KIOXIA | S/N A1 | NVMe | Firmware 1\nSeagate Expansion | S/N B2 | USB | Firmware 0',
+    };
+    expect(toneForEntry('storageDrivesRaw', usb, device)).toBe(null);
+    expect(toneForEntry('storageDrivesRaw', 'KIOXIA | SSD | 477 GB', device)).toBe('ok');
+  });
+
   it('knows which fields are toned entry by entry', () => {
     expect(hasEntryTones('storageDrivesRaw')).toBe(true);
     expect(hasEntryTones('gpuList')).toBe(false);

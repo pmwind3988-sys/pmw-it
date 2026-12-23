@@ -14,18 +14,29 @@ import { cleanLocation } from './locations.js';
 
 const text = (value) => String(value ?? '').trim();
 
-export function layerOf({ region, location, department } = {}) {
+/**
+ * A layer: a region, a site, a department at a site -- or a region's IT STASH
+ * (`place: 'stash'`), which is part of its region but of no site. A stash layer
+ * never carries a site or a department.
+ */
+export function layerOf({ region, location, department, place } = {}) {
+  if (text(place).toLowerCase() === 'stash') return { region: text(region), location: '', department: '', place: 'stash' };
   return {
     region: text(region),
     location: cleanLocation(location ?? '') ?? '',
     department: text(department),
+    place: '',
   };
 }
+
+export const isStashLayer = (layer) => layerOf(layer).place === 'stash';
 
 /** The one key per layer, case-insensitive: "Winabumi|WINABUMI|production". */
 export function layerKey(layer) {
   const l = layerOf(layer);
-  return [l.region.toLowerCase(), l.location.toLowerCase(), l.department.toLowerCase()].join('|');
+  const key = [l.region.toLowerCase(), l.location.toLowerCase(), l.department.toLowerCase()].join('|');
+  // Only a stash layer gets the extra part, so every key saved before stashes had estimates still matches.
+  return l.place ? `${key}|stash` : key;
 }
 
 /**
@@ -34,6 +45,7 @@ export function layerKey(layer) {
  */
 export function layerLabel(layer, { hideLocation = false } = {}) {
   const l = layerOf(layer);
+  if (l.place === 'stash') return `${l.region} › IT Stash`;
   const hide = hideLocation || (l.location && l.location === l.region.toUpperCase());
   return [l.region, hide ? '' : l.location, l.department].filter(Boolean).join(' › ');
 }
@@ -55,8 +67,8 @@ export function estimatesOn(estimates, layer) {
 
 /**
  * Everything estimated at this layer AND below it: a region adds its own and
- * every one of its sites' and departments'; a site adds its own and its
- * departments'; a department only its own.
+ * every one of its sites', departments' and its IT Stash's; a site adds its own
+ * and its departments'; a department only its own; a stash only its own.
  */
 export function estimatedAt(estimates, layer) {
   const want = layerOf(layer);
@@ -65,6 +77,7 @@ export function estimatedAt(estimates, layer) {
   const byLabel = new Map();
   for (const e of estimates) {
     const at = layerOf(e);
+    if (want.place === 'stash' && at.place !== 'stash') continue;
     if (want.region && at.region.toLowerCase() !== want.region.toLowerCase()) continue;
     if (want.location && at.location !== want.location) continue;
     if (want.department && at.department.toLowerCase() !== want.department.toLowerCase()) continue;

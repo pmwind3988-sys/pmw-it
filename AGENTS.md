@@ -391,7 +391,11 @@ and hidden when not. An estimate is never a machine, never a line in the List
 and never a row of its own -- a department or site with only an estimate gets a
 row marked "estimated only" so its number has somewhere to show. Stored in
 `IT Device Estimates` (one row per layer + label; same layer and label
-updates; 0 and 0 removes), provisioned on the first save. Grades, the IT
+updates; 0 and 0 removes), provisioned on the first save. A region's IT STASH is a layer
+too (`place: 'stash'`, the `Place` column): it counts in its stash and its region,
+never in a site, and in the Groups view it stays with its stash in Everything
+else (as the real spares do) unless a group names its label. A stash layer's
+key gets `|stash`; every other key is unchanged, so older rows still match. Grades, the IT
 Stash and the List never read estimates.
 
 **A masterlist is rough entries, never a scan.** A spreadsheet dropped on
@@ -425,8 +429,10 @@ turns an all-SSD laptop into "Mixed", and charges 10 points for a spinning disk
 that is not in it. The drive is still reported, under `ignoredDrives`, so the
 device page can say why the numbers are lower than the report. Match on the
 exact model, never on "WDC" or on the size: a real 1 TB disk inside a desktop
-has to keep counting. Rows already in SharePoint keep their old figures until
-the reports are imported again.
+has to keep counting. A version 2 report says how each drive is
+connected (`Drive Serials`), so there ANY drive on USB is left out whatever its
+name (`externalFlags`); a name ending "USB Device" is too. Rows already in
+SharePoint are corrected as they are read (`refixStored`), with no re-import.
 
 **Every processor lands on one scale: the Intel generation it is contemporary
 with** (`cpuGenerationRank`). A Ryzen badge does not carry its age -- a Ryzen 5
@@ -1057,10 +1063,6 @@ works while the switch is off as long as a group is saved.
   anonymous request's Host header. "Print / Save as PDF" opens the signed copy
   at `?print=1`, which opens the print dialog once.
 
-**What the checklist READS and what it STORES are deliberately different.** The
-form says IN / OUT / INDIVIDUAL REQUEST, as the reference form does; the list
-keeps `In` / `Out` / `Individual Request`, which is what every checklist ever
-signed already holds. The mapping is `FORM_MODES` and lives in one place.
 **Receiving equipment means agreeing to look after it.** IN and INDIVIDUAL
 REQUEST show an "Employee acknowledgement" above the signature (OUT does not):
 five points, then "I have read and agree", which `validateChecklist` requires.
@@ -1073,6 +1075,10 @@ before the column existed would fail to sign. The signed copy, its PDF and the
 signed email print the wording only when `acknowledged` is true, so a checklist
 signed before this existed claims no agreement it never had.
 
+**What the checklist READS and what it STORES are deliberately different.** The
+form says IN / OUT / INDIVIDUAL REQUEST, as the reference form does; the list
+keeps `In` / `Out` / `Individual Request`, which is what every checklist ever
+signed already holds. The mapping is `FORM_MODES` and lives in one place.
 
 **Choice columns are reconciled additively, never destructively.**
 `mergeChoices` in `features/sharepoint/provision.js` adds declared options that

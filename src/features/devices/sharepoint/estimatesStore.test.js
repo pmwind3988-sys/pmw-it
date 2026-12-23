@@ -36,3 +36,16 @@ describe('toEstimateItem and fromEstimateItem', () => {
     expect(fromEstimateItem({ Id: 7, ...item })).toMatchObject({ id: 7, location: 'WINABUMI', label: 'Company Z', laptops: 12, desktops: 0 });
   });
 });
+
+describe('a stash estimate', () => {
+  it('round-trips its place, with a readable title', () => {
+    const item = toEstimateItem({ region: 'Perak', place: 'stash', label: 'Old laptops', laptops: 6 }, { now: 0 });
+    expect(item).toMatchObject({ Title: 'Perak › IT Stash · Old laptops', Place: 'stash', Location: '', Department: '' });
+    expect(fromEstimateItem({ Id: 3, ...item })).toMatchObject({ place: 'stash', region: 'Perak', laptops: 6 });
+  });
+
+  it('is told apart from a whole-region estimate with the same label', () => {
+    const saved = [{ id: 1, region: 'Perak', location: '', department: '', place: '', label: 'Old laptops', laptops: 2, desktops: 0 }];
+    expect(planEstimateSave({ region: 'Perak', place: 'stash', label: 'Old laptops', laptops: 6 }, saved)).toEqual({ action: 'insert' });
+  });
+});

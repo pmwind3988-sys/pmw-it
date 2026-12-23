@@ -12,7 +12,8 @@
  * says nothing.
  */
 
-import { isItToolDrive } from './derive/itMedia.js';
+import { externalFlags } from './derive/itMedia.js';
+import { linesOf } from './parse/parts.js';
 
 const RISK = 'risk';
 const OK = 'ok';
@@ -97,19 +98,20 @@ const ENTRY_TONES = {
   // A drive line is `model | type | size`. `SSD` is the only type the scan
   // states outright; everything else it reports as `Unspecified`, which this
   // project reads as a spinning disk.
-  storageDrivesRaw: (text) => {
-    const [model] = text.split('|').map((part) => part.trim());
-    // IT's own extraction disk is not this machine's problem, and colouring it
+  storageDrivesRaw: (text, device) => {
+    // A plugged-in drive (IT's own disk, usually) is not this machine's problem, and colouring it
     // red would contradict the storage figures, which leave it out.
-    if (isItToolDrive(model)) return null;
+    const lines = device?.storageDrivesRaw ? linesOf(device.storageDrivesRaw) : [text];
+    const external = externalFlags(lines, linesOf(device?.driveSerialsRaw));
+    if (external[lines.indexOf(text.trim())]) return null;
     return /\bssd\b/i.test(text) ? OK : RISK;
   },
 };
 
 /** The tone of ONE entry in a field that holds several — one antivirus
  *  product, one drive — where the field as a whole has no single answer. */
-export function toneForEntry(key, text) {
-  return ENTRY_TONES[key]?.(String(text ?? '')) ?? null;
+export function toneForEntry(key, text, device) {
+  return ENTRY_TONES[key]?.(String(text ?? ''), device) ?? null;
 }
 
 /** Fields whose entries are toned one by one rather than all together. */

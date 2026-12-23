@@ -78,6 +78,7 @@ export default function DeviceMap({ devices, loading, params, standard }) {
 function countListed(devices, layer) {
   const at = String(layer.location ?? '').toUpperCase();
   const dept = String(layer.department ?? '').toLowerCase();
+  if (layer.place === 'stash') return devices.filter((d) => d.status === 'Spare' && regionOf(d.location) === layer.region).length;
   return devices.filter((d) => {
     if (d.status === 'Retired') return false;
     if (at && String(d.location ?? '').trim().toUpperCase() !== at) return false;

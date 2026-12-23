@@ -1,0 +1,280 @@
+<title>Device Grade Pills</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<style>
+/* Layout: one column of comparison panels, each a slice of the device register, Before above After. */
+:root {
+  --bg: #f4f7fb;
+  --panel: #ffffff;
+  --ink: #101828;
+  --ink-soft: #566479;
+  --line: #e3e9f0;
+  --brand: #0078d4;
+  --brand-wash: #e8f2fc;
+  --mix-ink: #101828;      /* what a grade colour is darkened toward for text */
+  --tint: 13%;             /* how much grade colour goes into a pill's fill */
+  --edge: 32%;             /* how much goes into its outline */
+  --text-mix: 62%;         /* how much of the grade colour stays in its text */
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; /* the portal's own stack, src/index.css */
+
+  --grade-critical: #dc2626;
+  --grade-attention: #f59e0b;
+  --grade-moderate: #1a88de;
+  --grade-optimal: #12a150;
+  --grade-unknown: #8a97a8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1017; --panel: #151b24; --ink: #f1f5f9; --ink-soft: #94a3b8; --line: #242d3a;
+    --brand: #2f9bea; --brand-wash: #10233a; --mix-ink: #ffffff;
+    --tint: 20%; --edge: 42%; --text-mix: 58%;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1017; --panel: #151b24; --ink: #f1f5f9; --ink-soft: #94a3b8; --line: #242d3a;
+  --brand: #2f9bea; --brand-wash: #10233a; --mix-ink: #ffffff;
+  --tint: 20%; --edge: 42%; --text-mix: 58%;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+header h1 { font-size: 28px; margin: 0 0 4px; text-wrap: balance; }
+header p { margin: 0; color: var(--ink-soft); max-width: 68ch; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.panel-head h2 { margin: 0; font-size: 17px; }
+.panel-head p { margin: 0; color: var(--ink-soft); font-size: 14px; max-width: 70ch; }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+.eyebrow.after { color: var(--brand); }
+
+/* Option switcher */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; width: fit-content; }
+.tabs button {
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-soft); background: none; border: 0;
+  padding: 8px 16px; min-height: 40px; border-radius: 999px; cursor: pointer;
+}
+.tabs button[aria-pressed="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgb(16 24 40 / .12); }
+.tabs button:focus-visible, input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.rec { font-size: 11px; font-weight: 700; color: var(--brand); margin-left: 4px; }
+
+/* The register slice */
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 720px; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+thead th { font-size: 12px; font-weight: 700; color: var(--ink-soft); background: var(--bg); }
+tbody tr:last-child td { border-bottom: 0; }
+td.pc-name { color: var(--brand); font-weight: 700; }
+td.when { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.box { display: inline-block; width: 16px; height: 16px; border: 1.5px solid var(--line); border-radius: 4px; vertical-align: middle; margin-right: 10px; }
+
+/* ---- BEFORE: what the register draws today ---- */
+.old { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #fff; }
+.old.critical { background: var(--grade-critical); }
+.old.attention { background: var(--grade-attention); color: #101828; }
+.old.moderate { background: var(--grade-moderate); }
+.old.optimal { background: var(--grade-optimal); }
+.old.unknown { background: var(--grade-unknown); color: #101828; }
+
+/* ---- AFTER: every option reads ONE colour per grade, the one IT saved ---- */
+.g { --c: var(--grade-unknown); }
+.g.critical { --c: var(--grade-critical); }
+.g.attention { --c: var(--grade-attention); }
+.g.moderate { --c: var(--grade-moderate); }
+.g.optimal { --c: var(--grade-optimal); }
+.g.unknown { --c: var(--grade-unknown); }
+
+.pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-width: 132px; height: 26px; padding: 0 10px 0 8px;
+  border-radius: 7px; font-size: 12.5px; font-weight: 600; letter-spacing: .005em;
+  background: color-mix(in oklab, var(--c) var(--tint), var(--panel));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) var(--edge), var(--panel));
+  color: color-mix(in oklab, var(--c) var(--text-mix), var(--mix-ink));
+}
+.pill svg { flex: none; width: 14px; height: 14px; }
+.pill .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.g.unknown.pill { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-soft); }
+
+/* Option C: the grade as a rung on a four-step ladder */
+.meter { display: inline-flex; align-items: center; gap: 10px; min-width: 150px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.rungs { display: inline-flex; gap: 2px; }
+.rungs i { display: block; width: 7px; height: 14px; border-radius: 2px; background: var(--line); }
+.rungs i.on { background: var(--c); }
+.g.unknown.meter { color: var(--ink-soft); font-weight: 400; }
+
+[data-opt] { display: none; }
+body[data-show="a"] [data-opt="a"], body[data-show="b"] [data-opt="b"], body[data-show="c"] [data-opt="c"] { display: inline-flex; }
+
+/* Legend + notes */
+.legend { display: flex; flex-wrap: wrap; gap: 10px 14px; padding: 16px 20px; border-top: 1px solid var(--line); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; padding: 20px; }
+.note h3 { margin: 0 0 4px; font-size: 15px; }
+.note p { margin: 0; color: var(--ink-soft); font-size: 14px; }
+
+/* Colour try-out */
+.swatches { display: flex; flex-wrap: wrap; gap: 12px 20px; padding: 16px 20px; align-items: center; }
+.swatches label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-soft); }
+.swatches input[type="color"] { width: 36px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; }
+.swatches button { font: inherit; font-size: 14px; color: var(--brand); background: none; border: 0; min-height: 40px; cursor: pointer; text-decoration: underline; }
+
+.sources { font-size: 13px; color: var(--ink-soft); }
+.sources a { color: var(--brand); }
+.sources ul { margin: 6px 0 0; padding-left: 18px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .pill, .meter, .rungs i { transition: background-color .2s, color .2s, box-shadow .2s; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Device grade pills</h1>
+    <p>The grade pills on the Devices list, today and redesigned. Pick an option to see it in the register. The rows are a sample: the first four are copied from the live list, the last two are made up to show every grade.</p>
+  </header>
+
+  <div class="tabs" role="group" aria-label="Redesign option">
+    <button type="button" data-pick="a" aria-pressed="false">A · Soft tint</button>
+    <button type="button" data-pick="b" aria-pressed="true">B · Tint + shape<span class="rec">Recommended</span></button>
+    <button type="button" data-pick="c" aria-pressed="false">C · Ladder</button>
+  </div>
+
+  <!-- BEFORE -->
+  <section class="panel" aria-labelledby="before-h">
+    <div class="panel-head">
+      <div><div class="eyebrow">Before</div><h2 id="before-h">Solid pills, today</h2></div>
+      <p>Every cell is a saturated block of colour, so a list of mostly fine machines reads loud green and the one red cell doesn't stand out. Colour is the only signal, and pill widths change with the word.</p>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Computer</th><th>CPU</th><th>RAM</th><th>Storage</th><th>Graphics</th><th>Windows</th><th>Scanned</th></tr></thead>
+        <tbody id="before-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- AFTER -->
+  <section class="panel" aria-labelledby="after-h">
+    <div class="panel-head">
+      <div><div class="eyebrow after">After</div><h2 id="after-h">Same rows, redesigned</h2></div>
+      <p id="after-blurb"></p>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Computer</th><th>CPU</th><th>RAM</th><th>Storage</th><th>Graphics</th><th>Windows</th><th>Scanned</th></tr></thead>
+        <tbody id="after-rows"></tbody>
+      </table>
+    </div>
+    <div class="legend" id="legend" aria-label="All five grades"></div>
+  </section>
+
+  <!-- Colours -->
+  <section class="panel" aria-labelledby="colours-h">
+    <div class="panel-head">
+      <div><div class="eyebrow">Your Standards colours</div><h2 id="colours-h">Still works with the colours IT saves</h2></div>
+      <p>IT sets each grade's colour on the Standards tab. The new pills take that one colour and work out the fill, outline and text from it, in light and dark. Change a colour here to check.</p>
+    </div>
+    <div class="swatches">
+      <label><input type="color" id="c-critical" value="#dc2626"> Critical</label>
+      <label><input type="color" id="c-attention" value="#f59e0b"> Needs attention</label>
+      <label><input type="color" id="c-moderate" value="#1a88de"> Moderate</label>
+      <label><input type="color" id="c-optimal" value="#12a150"> Optimal</label>
+      <button type="button" id="reset">Back to the default colours</button>
+    </div>
+  </section>
+
+  <!-- Why -->
+  <section class="panel" aria-labelledby="why-h">
+    <div class="panel-head"><div><div class="eyebrow">What changes for the person reading it</div><h2 id="why-h">Why these choices</h2></div></div>
+    <div class="notes">
+      <div class="note"><h3>The problems stand out</h3><p>A soft fill instead of a solid block keeps a column of Optimal machines quiet, so a Critical or Needs attention cell is the thing the eye lands on.</p></div>
+      <div class="note"><h3>Readable without colour</h3><p>Option B gives each grade its own shape: octagon, triangle, half circle, tick, dashed circle. Someone colour-blind, or reading a black-and-white printout, can still tell them apart.</p></div>
+      <div class="note"><h3>The column lines up</h3><p>Every pill is the same width, so the grade words start in the same place and a column of pills scans like a list.</p></div>
+      <div class="note"><h3>Unknown looks empty</h3><p>When the scan didn't say, the cell has an outline and no fill, so missing information can't be mistaken for a grade.</p></div>
+    </div>
+  </section>
+
+  <div class="sources">
+    Patterns drawn from:
+    <ul>
+      <li><a href="https://www.carbondesignsystem.com/patterns/status-indicator-pattern" target="_blank" rel="noopener">IBM Carbon, status indicators</a>: a shape, a colour and a label for each level.</li>
+      <li><a href="https://ux.redhat.com/elements/tag/guidelines" target="_blank" rel="noopener">Red Hat, tag guidelines</a>: add an icon whenever colour carries the meaning (WCAG 1.4.1).</li>
+      <li><a href="https://spectrum.adobe.com/page/badge" target="_blank" rel="noopener">Adobe Spectrum, badge</a>: use conventional icons and keep the text label.</li>
+      <li><a href="https://vercel.com/design/badge" target="_blank" rel="noopener">Vercel, badge</a>: the soft tinted style.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const GRADES = {
+  critical:  { label: 'Critical',        rung: 1 },
+  attention: { label: 'Needs attention', rung: 2 },
+  moderate:  { label: 'Moderate',        rung: 3 },
+  optimal:   { label: 'Optimal',         rung: 4 },
+  unknown:   { label: 'Unknown',         rung: 0 },
+};
+const ICON = {
+  critical:  '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.2 1.5h5.6l3.7 3.7v5.6l-3.7 3.7H5.2l-3.7-3.7V5.2z" fill="currentColor"/><path d="M8 4.6v4.2" stroke="var(--panel)" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11.2" r="1" fill="var(--panel)"/></svg>',
+  attention: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6 15 14H1z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/><path d="M8 6v3.6" stroke="var(--panel)" stroke-width="1.7" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".95" fill="var(--panel)"/></svg>',
+  moderate:  '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg>',
+  optimal:   '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="m4.8 8.2 2.1 2.1 4.3-4.4" fill="none" stroke="var(--panel)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  unknown:   '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.4 2"/></svg>',
+};
+// First four copied from the live register (Storage / Graphics / Windows); CPU, RAM and the last two rows are examples.
+const ROWS = [
+  ['AFIZAH-HP', ['optimal','optimal','optimal','optimal','optimal'], '11/08/2026 03:28 PM'],
+  ['AFRINA-HP', ['moderate','optimal','optimal','optimal','optimal'], '11/08/2026 03:15 PM'],
+  ['AMIR-HP',   ['optimal','moderate','moderate','optimal','critical'], '17/08/2026 09:17 AM'],
+  ['AZA-HP',    ['optimal','optimal','optimal','optimal','optimal'], '10/08/2026 04:07 PM'],
+  ['STORE-DT2', ['critical','attention','attention','unknown','moderate'], '02/09/2026 10:41 AM'],
+  ['QC-LAB-01', ['attention','optimal','optimal','moderate','optimal'], '27/11/2026 08:55 AM'],
+];
+
+const oldPill = (g) => `<span class="old ${g}">${GRADES[g].label}</span>`;
+const newCell = (g) => {
+  const { label, rung } = GRADES[g];
+  const rungs = [1,2,3,4].map((n) => `<i class="${n <= rung ? 'on' : ''}"></i>`).join('');
+  return `<span class="g ${g} pill" data-opt="a"><span class="dot"></span>${label}</span>`
+       + `<span class="g ${g} pill" data-opt="b">${ICON[g]}${label}</span>`
+       + `<span class="g ${g} meter" data-opt="c"><span class="rungs" aria-hidden="true">${rungs}</span>${label}</span>`;
+};
+const row = (cell) => ([name, grades, when]) =>
+  `<tr><td class="pc-name"><span class="box"></span>${name}</td>${grades.map((g) => `<td>${cell(g)}</td>`).join('')}<td class="when">${when}</td></tr>`;
+
+document.getElementById('before-rows').innerHTML = ROWS.map(row(oldPill)).join('');
+document.getElementById('after-rows').innerHTML = ROWS.map(row(newCell)).join('');
+document.getElementById('legend').innerHTML = Object.keys(GRADES).map(newCell).join('');
+
+const BLURB = {
+  a: 'A pale fill in the grade colour, a darker outline and text, and a small dot. Quiet and modern, but colour is still the only thing that tells the grades apart.',
+  b: 'The same soft fill, with a shape for each grade in place of the dot: octagon for Critical, triangle for Needs attention, half circle for Moderate, tick for Optimal. The grades stay distinct without colour.',
+  c: 'No pill at all: plain text with a four-step ladder beside it. Filled steps show how far up the scale a part is, so you can see the rank at a glance. The quietest of the three, but the ladder needs a moment to learn.',
+};
+function show(opt) {
+  document.body.dataset.show = opt;
+  document.querySelectorAll('[data-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pick === opt)));
+  document.getElementById('after-blurb').textContent = BLURB[opt];
+  try { localStorage.setItem('pill-opt', opt); } catch (e) { /* storage blocked: nothing to remember */ }
+}
+document.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => show(b.dataset.pick)));
+let start = 'b';
+try { start = localStorage.getItem('pill-opt') || 'b'; } catch (e) { /* default */ }
+show(start);
+
+const DEFAULTS = { critical: '#dc2626', attention: '#f59e0b', moderate: '#1a88de', optimal: '#12a150' };
+const root = document.documentElement;
+Object.keys(DEFAULTS).forEach((k) => {
+  document.getElementById('c-' + k).addEventListener('input', (e) => root.style.setProperty('--grade-' + k, e.target.value));
+});
+document.getElementById('reset').addEventListener('click', () => {
+  Object.entries(DEFAULTS).forEach(([k, v]) => { document.getElementById('c-' + k).value = v; root.style.removeProperty('--grade-' + k); });
+});
+</script>

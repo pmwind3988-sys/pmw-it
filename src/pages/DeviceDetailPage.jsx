@@ -509,7 +509,7 @@ export default function DeviceDetailPage() {
                                   kind={field.kind}
                                   tone={showTones ? toneForField(device, field.key) : null}
                                   entryTone={showTones && hasEntryTones(field.key)
-                                    ? (text) => toneForEntry(field.key, text)
+                                    ? (text) => toneForEntry(field.key, text, device)
                                     : undefined}
                                 />)}
                               </dd>

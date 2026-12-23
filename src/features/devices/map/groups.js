@@ -77,6 +77,8 @@ export function holds(member, place) {
 /** Does this piece hold this estimate? A label piece by its label; a place piece by where it was added. */
 export function holdsEstimate(member, estimate) {
   if (isLabelMember(member)) return same(member.label, estimate?.label);
+  // A stash estimate stays with its stash, as the stash's real spares do: no place piece takes it.
+  if (layerOf(estimate).place === 'stash') return false;
   return holds(member, layerOf(estimate));
 }
 
@@ -160,6 +162,7 @@ export function groupView(devices, rawGroups, estimates = [], regions = REGIONS)
   // An estimate goes to the first group with a piece that holds it -- by its label or by where it was
   // added. A later label piece that also holds it is named, so "Company Z" never silently comes up short.
   const estimateOverlaps = new Map();
+  const stashEstimates = new Map(); // region -> stash estimates no label group took
   for (const e of estimates) {
     const place = layerOf(e);
     const hit = claim(groups, e, holdsEstimate);
@@ -171,6 +174,9 @@ export function groupView(devices, rawGroups, estimates = [], regions = REGIONS)
           if (!estimateOverlaps.has(key)) estimateOverlaps.set(key, { group: later.name, member: m, kind: 'estimate', countsIn: hit.group.name });
         }
       }
+    } else if (place.place === 'stash') {
+      if (!stashEstimates.has(place.region)) stashEstimates.set(place.region, []);
+      stashEstimates.get(place.region).push(e);
     } else tallyFor(rest, place.location || `region:${place.region}`).estimates.push(e);
   }
 
@@ -220,10 +226,12 @@ export function groupView(devices, rawGroups, estimates = [], regions = REGIONS)
     return { key: `rest|${key}`, member, name: layerLabel(member), ...summarise(tally) };
   });
 
+  for (const region of stashEstimates.keys()) if (!stash.has(region)) stash.set(region, []);
   const stashRows = [...stash.entries()]
-    .filter(([, list]) => list.length)
+    .filter(([region, list]) => list.length || stashEstimates.has(region))
     .map(([region, list]) => ({
       key: `stash|${region}`, region, count: list.length, ...typesOf(list), machines: list,
+      estimates: stashEstimates.get(region) ?? [],
     }));
 
   const realTotal = devices.filter((d) => inFleet(d) || statusOf(d) === SPARE).length;

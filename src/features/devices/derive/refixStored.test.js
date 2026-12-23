@@ -45,6 +45,19 @@ describe('refixStored — storage summary self-correcting on read', () => {
     expect(fixed.riskScore).toBe(0);
   });
 
+  it('drops a USB drive of any name from a stored row, using its Drive Serials', () => {
+    const fixed = refixStored({
+      storageDrivesRaw: 'Apacer AS340 480GB | SSD | 447 GB\nSeagate Expansion | Unspecified | 1863 GB',
+      driveSerialsRaw: 'Apacer AS340 480GB | S/N A1 | SATA | Firmware 1\nSeagate Expansion | S/N B2 | USB | Firmware 0',
+      storageTotalGB: 2310, driveCount: 2, hasHdd: true, storageType: 'Mixed', scanComplete: true,
+    });
+
+    expect(fixed).toMatchObject({
+      storageType: 'SSD only', driveCount: 1, hasHdd: false, storageTotalGB: 447,
+    });
+    expect(fixed.riskReasons).not.toContain('Mechanical hard disk');
+  });
+
   it('leaves a genuine mixed machine as Mixed', () => {
     const stored = {
       storageDrivesRaw: 'Apacer AS340 480GB | SSD | 447 GB\nWDC WD10 SPZX | Unspecified | 932 GB',

@@ -88,3 +88,24 @@ describe('estimateTag and cleanCount', () => {
     expect(cleanCount('abc')).toBe(0);
   });
 });
+
+describe('estimates on an IT Stash', () => {
+  const withStash = [
+    { region: 'Perak', place: 'stash', label: 'Old laptops', laptops: 6, desktops: 1 },
+    { region: 'Perak', location: 'F1', department: '', label: '', laptops: 2, desktops: 0 },
+  ];
+
+  it('counts in its stash and its region, never in a site', () => {
+    expect(estimatedAt(withStash, { region: 'Perak', place: 'stash' }).count).toBe(7);
+    expect(estimatedAt(withStash, { region: 'Perak' }).count).toBe(9);
+    expect(estimatedAt(withStash, { region: 'Perak', location: 'F1' }).count).toBe(2);
+    expect(estimatedAt(withStash, { region: 'Winabumi', place: 'stash' }).count).toBe(0);
+  });
+
+  it('is its own layer, named for people, and keeps older keys unchanged', () => {
+    expect(layerLabel({ region: 'Perak', place: 'stash' })).toBe('Perak › IT Stash');
+    expect(layerKey({ region: 'Perak', place: 'stash' })).toBe('perak|||stash');
+    expect(layerKey({ region: 'Perak', location: 'F1' })).toBe('perak|f1|');
+    expect(estimatesOn(withStash, { region: 'perak', place: 'stash' }).map((e) => e.label)).toEqual(['Old laptops']);
+  });
+});

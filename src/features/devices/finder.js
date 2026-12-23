@@ -44,6 +44,8 @@ function fieldsOf(device) {
     // Somebody holding a laptop with the old name on a sticker still finds it.
     ...(device.previousNames ?? []).map((name) => ({ tier: TIER.name, label: 'Was named', value: name })),
     { tier: TIER.owner, label: 'Owner', value: device.owner },
+    { tier: TIER.owner, label: 'Employee no.', value: device.employeeNo, squash: true },
+    { tier: TIER.owner, label: 'Email', value: device.detectedEmail },
     { tier: TIER.serial, label: 'Serial number', value: device.serialNumber },
     { tier: TIER.serial, label: 'Product number', value: device.productNumber },
     { tier: TIER.serial, label: 'Motherboard serial', value: device.motherboardSerial },

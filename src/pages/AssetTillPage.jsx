@@ -608,6 +608,7 @@ export default function AssetTillPage() {
           action: ACTIONS.ASSIGN,
           input: {
             owner: basket.person.name,
+            email: basket.person.email || undefined,
             location: device.location,
             note: `Handed out at the till${basket.person.email ? ` to ${basket.person.email}` : ''}`,
           },

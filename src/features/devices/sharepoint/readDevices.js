@@ -1,6 +1,7 @@
 import { spFetch, listPath } from '../../sharepoint/spClient.js';
 import { DEVICE_LIST_NAME, fromListItem } from './deviceSchema.js';
 import { refixStored } from '../derive/refixStored.js';
+import { withDetectedEmail } from '../employee/detectedEmail.js';
 
 const PAGE_SIZE = 500;
 
@@ -31,7 +32,7 @@ export async function readAllDevices(siteUrl, token) {
   // Each row is brought in line with today's exclusion rules as it is read, so
   // a machine scanned before its IT extraction disk was known stops reporting
   // that disk as its own storage without waiting to be scanned again.
-  return rows.map(fromListItem).map(refixStored);
+  return rows.map(fromListItem).map(refixStored).map(withDetectedEmail);
 }
 
 /**
@@ -44,5 +45,5 @@ export async function readDevice(siteUrl, token, id) {
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Could not read that machine (${response.status})`);
   const data = await response.json();
-  return refixStored(fromListItem(data.d ?? data));
+  return withDetectedEmail(refixStored(fromListItem(data.d ?? data)));
 }

@@ -6,6 +6,8 @@ import { useStandards } from './useStandards';
 import { regrade } from './derive/regrade';
 import { useWarranties } from './useWarranties';
 import { joinWarranties } from './warranty/warranty';
+import { useEmployeeDirectory } from './useEmployeeDirectory';
+import { joinEmployees } from './employee/employeeDirectory';
 
 const SHAREPOINT_SITE_URL =
   import.meta.env.VITE_SHAREPOINT_SITE_URL || 'https://pmwgroupcom.sharepoint.com/sites/IThelpdesk';
@@ -55,10 +57,19 @@ export function useDevices() {
   // Warranties live in their own list; joined here so the List, its filters
   // and the machine page all read the same record.
   const warranties = useWarranties();
-  const joined = useMemo(() => joinWarranties(graded, warranties.records), [graded, warranties.records]);
+  const covered = useMemo(() => joinWarranties(graded, warranties.records), [graded, warranties.records]);
+
+  // The owner's employee no., live from HR's directory by the Detected email.
+  const directory = useEmployeeDirectory();
+  const joined = useMemo(() => joinEmployees(covered, directory.people), [covered, directory.people]);
 
   const reloadWarranties = warranties.reload;
-  const reloadAll = useCallback(() => { reload(); reloadWarranties(); }, [reload, reloadWarranties]);
+  const reloadDirectory = directory.reload;
+  const reloadAll = useCallback(() => {
+    reload();
+    reloadWarranties();
+    reloadDirectory();
+  }, [reload, reloadWarranties, reloadDirectory]);
 
-  return { devices: joined, loading, error, reload: reloadAll, standards, warranties };
+  return { devices: joined, loading, error, reload: reloadAll, standards, warranties, directory };
 }

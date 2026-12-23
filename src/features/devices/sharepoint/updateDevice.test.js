@@ -17,7 +17,7 @@ const row = (overrides) => ({
 
 describe('EDITABLE_FIELDS', () => {
   it('covers only the values the import guessed', () => {
-    expect(EDITABLE_FIELDS).toEqual(['owner', 'department', 'deviceType', 'location']);
+    expect(EDITABLE_FIELDS).toEqual(['owner', 'department', 'deviceType', 'location', 'detectedEmail']);
   });
 
   it('does not let anything read out of the scan file be retyped', () => {

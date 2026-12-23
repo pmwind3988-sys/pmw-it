@@ -24,6 +24,9 @@ export const DEVICE_COLUMNS = [
   text('Owner', 'Owner'),
   choice('OwnerSource', 'Owner Source',
     ['Name field', 'Filename', 'Server credential', 'Email', 'Manual']),
+  // The email Office is licensed to, or one IT typed: employee/detectedEmail.js.
+  // The owner's employee no. is looked up in HR's directory with it.
+  text('DetectedEmail', 'Detected email'),
   text('Department', 'Department'),
   text('Location', 'Location'),
   choice('DeviceType', 'Device Type', ['Laptop', 'Desktop', 'Unknown']),
@@ -182,7 +185,7 @@ export const CHANGE_COLUMNS = [
  */
 export const TRACKED_FIELDS = [
   'computerName', 'location', 'serialNumber', 'status',
-  'owner', 'department', 'deviceType', 'computerModel',
+  'owner', 'detectedEmail', 'department', 'deviceType', 'computerModel',
   'windowsVersion', 'osSupported',
   'cpuModel', 'cpuAgeBand',
   'installedRamGB', 'ramType', 'ramSlotsUsed',

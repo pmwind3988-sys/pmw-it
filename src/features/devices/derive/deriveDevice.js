@@ -10,6 +10,7 @@ import { deriveIdentity } from './deriveIdentity.js';
 import { deriveHealth } from './deriveHealth.js';
 import { riskScore } from './riskScore.js';
 import { enrichFit } from './enrichFit.js';
+import { emailOf } from '../employee/detectedEmail.js';
 import { deriveHardwareIds } from './deriveHardwareIds.js';
 import { deriveLicensing } from './deriveLicensing.js';
 import { deriveSoftware } from './deriveSoftware.js';
@@ -47,6 +48,7 @@ export function deriveDevice({ text, fileName, lastModified, knownLocations }) {
     ...software,
     ...scanInfo,
 
+    detectedEmail: emailOf(licensing.officeLicensedTo),
     computerModel: firstOrNull(fields['Computer Model']),
     motherboardVendor: motherboard?.left ?? null,
     motherboardModel: motherboard?.right ?? null,

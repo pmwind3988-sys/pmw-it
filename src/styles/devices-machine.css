@@ -466,3 +466,7 @@
 .wp-paste textarea { font-size: 16px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: inherit; }
 .wp-paste-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .wp-paste-ok { font-size: 13px; color: var(--text-secondary); }
+
+/* Employee no. (ui/EmployeeFill.jsx). */
+.mh-say-bad { color: var(--it-ink); font-weight: 600; }
+.mh-pencil:disabled, .mh-add:disabled { opacity: .5; cursor: default; }

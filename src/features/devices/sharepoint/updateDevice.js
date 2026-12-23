@@ -8,6 +8,7 @@ import { cleanLocation } from '../map/locations.js';
 import { provisionDeviceColumns } from './provisionLists.js';
 import { withPreviousName } from '../previousNames.js';
 import { planRentalWrite, RENTAL_FIELDS } from '../rental.js';
+import { DETECTED_EMAIL, emailOf } from '../employee/detectedEmail.js';
 
 /**
  * The only fields the register lets somebody retype. They are exactly the ones
@@ -15,13 +16,19 @@ import { planRentalWrite, RENTAL_FIELDS } from '../rental.js';
  * file verbatim, and editing it here would put the register out of step with
  * the report that produced it.
  */
-export const EDITABLE_FIELDS = ['owner', 'department', 'deviceType', 'location'];
+export const EDITABLE_FIELDS = ['owner', 'department', 'deviceType', 'location', DETECTED_EMAIL];
 
-const COLUMN_FOR = { owner: 'Owner', department: 'Department', deviceType: 'DeviceType', location: 'Location' };
+const COLUMN_FOR = {
+  owner: 'Owner', department: 'Department', deviceType: 'DeviceType', location: 'Location', detectedEmail: 'DetectedEmail',
+};
 
 const asText = (value) => (value === null || value === undefined ? '' : String(value));
 // Locations are stored as upper-case codes, however they were typed.
-const editedText = (field, value) => (field === 'location' ? asText(cleanLocation(value)) : asText(value));
+const editedText = (field, value) => {
+  if (field === 'location') return asText(cleanLocation(value));
+  if (field === DETECTED_EMAIL) return asText(value).trim().toLowerCase();
+  return asText(value);
+};
 
 /**
  * Pure: what an edit changes, and what the row's manual list becomes.
@@ -30,6 +37,9 @@ const editedText = (field, value) => (field === 'location' ? asText(cleanLocatio
  * field is cleared. Blanking a value is how somebody hands it back to the scan
  * file — without that there would be no way to undo a correction, and the
  * field would stay frozen against every future import for good.
+ *
+ * The email is the exception: blank means IT removed it, and it stays removed
+ * (see employee/detectedEmail.js).
  */
 export function planEdit(existing, edits) {
   const changes = [];
@@ -48,7 +58,7 @@ export function planEdit(existing, edits) {
 
     changes.push({ fieldName: field, oldValue: before, newValue: after, changeType });
 
-    if (after) manual.add(field);
+    if (after || field === DETECTED_EMAIL) manual.add(field);
     else manual.delete(field);
   }
 
@@ -101,6 +111,10 @@ export async function updateDevice({
   siteUrl, token, existing, edits, changedBy,
 }) {
   if (!existing?.id) throw new Error('That row has no id, so it cannot be updated');
+
+  if (asText(edits[DETECTED_EMAIL]).trim() && !emailOf(edits[DETECTED_EMAIL])) {
+    throw new Error(`“${edits[DETECTED_EMAIL]}” is not an email address.`);
+  }
 
   const { changes, manualFields } = planEdit(existing, edits);
   if (!changes.length) return { changes: [] };

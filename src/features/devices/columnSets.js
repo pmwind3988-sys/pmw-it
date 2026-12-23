@@ -18,6 +18,8 @@ import { officeWarningOf, memoryPartsOf, driveSerialsOf } from './fleetFacts.js'
  * read -- so the table has to name them itself.
  */
 const CALCULATED_COLUMNS = [
+  // Live from HR's directory, joined on in useDevices (employee/employeeDirectory.js).
+  { key: 'employeeNo', label: 'Employee no.' },
   { key: 'personaLabel', label: 'Workload Profile' },
   { key: 'gradeCpu', label: 'CPU Grade' },
   { key: 'gradeRam', label: 'RAM Grade' },
@@ -52,7 +54,7 @@ const LABEL_OVERRIDES = { riskLevel: 'Security risk' };
 
 /** The columns worth seeing first, in this order. */
 const LEAD_KEYS = [
-  'computerName', 'status', 'owner', 'location', 'department', 'personaLabel', 'gradeCpu', 'gradeRam', 'gradeStorage', 'gradeGraphics', 'gradeWindows', 'actionRequired',
+  'computerName', 'status', 'owner', 'employeeNo', 'detectedEmail', 'location', 'department', 'personaLabel', 'gradeCpu', 'gradeRam', 'gradeStorage', 'gradeGraphics', 'gradeWindows', 'actionRequired',
   'suggestedFormFactor', 'deviceType', 'licenseStatus', 'computerModel', 'cpuModel',
   'installedRamGB', 'storageTotalGB', 'storageType', 'windowsVersion',
   'antivirusStatus', 'riskScore', 'riskLevel',
@@ -95,7 +97,7 @@ export const DEFAULT_SET = 'essentials';
 export const COLUMN_SETS = {
   essentials: {
     label: 'Essentials',
-    keys: [...IDENTITY, ...GRADES],
+    keys: ['status', 'owner', 'employeeNo', 'detectedEmail', 'location', 'department', ...GRADES],
   },
   hardware: {
     label: 'Hardware',

@@ -205,6 +205,8 @@ pmw-it/
 | A masterlist spreadsheet as rough entries (no scan), and the (i) that marks them | `src/features/devices/masterlist/readMasterlist.js`, `importFiles.js`, `ui/RoughMark.jsx`; matching rules in `lifecycle/matchIncoming.js` (`roughMatch`) |
 | The portal font | `@fontsource-variable/inter` and `jetbrains-mono`, imported in `src/main.jsx` and `src/public/checklist.jsx`; `--font-family` / `--font-mono` in `src/index.css` |
 | Warranty: maker + check page per serial, main warranty, Expired / Expires soon (90 days) / In warranty / Not checked | `src/features/devices/warranty/warranty.js`, `sharepoint/warrantyStore.js` (`IT Device Warranties`, one row per DeviceId, its OWN list so an import never blanks it), `useWarranties.js` (joined in `useDevices`), `ui/WarrantyPanel.jsx` (machine page, Specs tab), `ui/WarrantyCell.jsx` (List; "Warranty" column set, `?warranty=`, sort "Warranty ending first"). No automatic lookup: Dell/HP pages block bots and their APIs need a key the user chose not to sign up for (2026-12-18), so IT opens the page and either types the dates or copies the whole page (Ctrl+A, Ctrl+C) into "Paste from page", which `warranty/readPastedPage.js` reads in the browser (names, optional start, end; start/purchase/ship dates are never an end; nothing found = says so, never guesses) |
+| Employee no. of a machine's owner: read LIVE from HR's `Approval Directory` (HR site) by the machine's `DetectedEmail`, never by name; no copy on the IT site | `src/features/devices/employee/employeeDirectory.js` (lookup, `planEmployeeNo`), `sharepoint/employeeDirectoryStore.js`, `useEmployeeDirectory.js` (joined in `useDevices`), `ui/EmployeeFill.jsx` (machine page, with the warning), `ui/EmployeeCell.jsx`; `?employee=` |
+| Detected email: the address Office is licensed to, or one IT typed | `src/features/devices/employee/detectedEmail.js` |
 | Rental machines: ticked in the List → "Mark as rental" / "Not rental" (anyone, not admin-only), `Rental` boolean on the device row (imports never write it), the "Rental" column set (serial 2nd, brand DELL/HP/OTHERS 3rd), `?rental=yes\|no`, the "Rental" highlight switch (`deviceHighlightRental`) | `src/features/devices/rental.js`, `setRental` in `sharepoint/updateDevice.js`, `ui/DeviceTable.jsx` |
 | A rental's order no. (one order = many machines), company (`RentalCompany`, hand-only, shown on the order heading), contract start / end and Period date: ticked rows → "Rental details…", set in bulk (a field the ticked machines disagree on is left alone unless typed into; saving marks them rental). Hand-only columns `RentalOrder` (in `HAND_ONLY`, so an import never blanks it), `RentalStart`, `RentalEnd`, `RentalPeriod`; dates at local noon; `?rentalOrder=` filter; shown in the Rental column set; the "Rental only" filter (`?rental=yes`) GROUPS the List by order no. (a heading row per order, the oldest earliest contract start first, the List's sort kept inside, machines with no order no. but a Period date grouped by that date and placed by it, Unassigned last; orders folded until clicked, Unassigned open) and shows how many are DELL / HP / OTHERS above the table and on each order heading (`brandCounts`); its default status also takes in the IT Stash (`defaultStatusOf` in `deviceFilters.js`) | `groupByOrder`, `RENTAL_FIELDS` / `planRentalWrite` in `src/features/devices/rental.js`, `setRentalDetails` in `sharepoint/updateDevice.js`, `ui/RentalDialog.jsx` |
 | Find a machine (name, owner, serial, AnyDesk) | `src/features/devices/finder.js`, `ui/DeviceFinder.jsx` |
@@ -531,13 +533,23 @@ generic `^Word:` split reads `Total Slots: 2 | Used Slots: 2` and
 belong to. An unknown label owns the lines beneath it, so a field the scan script
 adds later surfaces in review rather than contaminating its predecessor.
 
-**A hand-edited device field outranks the scan file.** The register lets four
-fields be retyped: owner, department, device type and location. It records
+**A hand-edited device field outranks the scan file.** The register lets five
+fields be retyped: owner, department, device type, location and detected email. It records
 which ones in `ManualFields`. `applyManualOverrides` in `syncDevices.js` then
 holds those back on re-import — from the diff AND from the body, or updating
 anything else would overwrite them as a side effect. Clearing a field is how
 somebody hands it back to the scan file; without that it would stay frozen
 against every future import for good.
+
+**The employee no. is HR's, and changing it here changes HR's record.** HR's forms
+route approvals on `Approval Directory` and match no-sign-in forms to people by
+`EmployeeId`, so every write asks first, touches that one column, re-reads the row,
+and refuses a number somebody else has. Remove blanks it, never deletes the
+person. A person added from here is `Confirmed: false`, `Source: 'auto'`, which
+HR's portal holds for review. A list that did not open reads `HR not read`, never
+"Not in HR". `DetectedEmail` is the one manual field where BLANK is a decision:
+a new owner, the stash and Retire clear it, and it stays clear until Office is
+licensed to a different address, or the last owner's email would come back.
 
 **A tick in the register cannot reach off screen.** The register removes several
 machines at once, and `selection.js` holds the one rule that makes that safe:

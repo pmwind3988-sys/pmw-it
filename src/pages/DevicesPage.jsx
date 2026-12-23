@@ -19,6 +19,7 @@ import StandardsPage from '../features/devices/ui/StandardsPage';
 import { importFiles, mergeImports } from '../features/devices/importFiles';
 import { issuesFor, sortForReview } from '../features/devices/reviewIssues';
 import { useDevices } from '../features/devices/useDevices';
+import { emailOf } from '../features/devices/employee/detectedEmail';
 import { useDeviceAdmin } from '../features/devices/useDeviceAdmin';
 import { syncDevices } from '../features/devices/sharepoint/syncDevices';
 import {
@@ -49,7 +50,7 @@ const FILTER_KEYS = [
   'risk', 'attention', 'type', 'department', 'os', 'av',
   'storage', 'ram', 'cpu', 'windows', 'stale', 'q',
   'part', 'critical', 'persona', 'license', 'server', 'formfit', 'status', 'location', 'work',
-  'winlicence', 'winact', 'officelic', 'officewarn', 'joined', 'software', 'scan', 'warranty', 'rental', 'rentalOrder',
+  'winlicence', 'winact', 'officelic', 'officewarn', 'joined', 'software', 'scan', 'warranty', 'rental', 'rentalOrder', 'employee',
 ];
 
 /** The two views a person switches between (the To do view was removed 2026-12-01). The URL keys are the old tab keys. */
@@ -65,7 +66,7 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 export default function DevicesPage() {
   const getToken = useSharePointToken();
   const [params, setParams] = useSearchParams();
-  const { devices: saved, loading, error, reload, standards } = useDevices();
+  const { devices: saved, loading, error, reload, standards, directory } = useDevices();
   // Removing a machine is for admins (owners of the IT helpdesk site) only.
   const isAdmin = useDeviceAdmin();
 
@@ -325,6 +326,11 @@ export default function DevicesPage() {
       return trimmed(edits[key]).toUpperCase() !== trimmed(device[key]).toUpperCase();
     });
     const owner = trimmed('owner' in edits ? edits.owner : device.owner);
+    const emailEdited = 'detectedEmail' in edits
+      && trimmed(edits.detectedEmail).toLowerCase() !== trimmed(device.detectedEmail);
+    if (emailEdited && trimmed(edits.detectedEmail) && !emailOf(edits.detectedEmail)) {
+      throw new Error(`“${edits.detectedEmail}” is not an email address.`);
+    }
     let existing = device;
     let rest = edits;
     // logFailed is deliberately not an error here: the move happened.
@@ -341,6 +347,8 @@ export default function DevicesPage() {
           owner,
           location: 'location' in edits ? edits.location : device.location,
           department: 'department' in edits ? edits.department : device.department,
+          // Only an email typed in this edit; an untouched one is the old owner's.
+          ...(emailEdited ? { email: edits.detectedEmail } : {}),
         },
         expectedStatus: statusOf(device),
         recordedBy: tokenRes.account?.username ?? '',
@@ -348,7 +356,7 @@ export default function DevicesPage() {
       // The remaining edit must start from the manual list the change just
       // wrote, or saving the device type would drop owner from it again.
       existing = { ...device, ...plan.fields };
-      rest = Object.fromEntries(Object.entries(edits).filter(([key]) => !OWNERSHIP.includes(key)));
+      rest = Object.fromEntries(Object.entries(edits).filter(([key]) => !OWNERSHIP.includes(key) && key !== 'detectedEmail'));
       if (pendingStints.length) {
         throw new Error('The owner changed, but its history could not be written. Open the machine to retry.');
       }
@@ -566,6 +574,7 @@ export default function DevicesPage() {
 
         {view === 'register' && (
           <>
+            {directory.error && <p className="dv-standard-note" role="status">{directory.error} Employee numbers are not shown.</p>}
             {rowError && <ErrorBanner message={rowError} onRetry={() => setRowError('')} />}
             <DeviceTable
               devices={saved}

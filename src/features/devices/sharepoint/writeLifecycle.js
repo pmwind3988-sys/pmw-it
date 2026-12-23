@@ -16,6 +16,7 @@ const MERGE = { 'X-HTTP-Method': 'MERGE', 'IF-MATCH': '*' };
 
 const TEXT_COLUMN = {
   owner: 'Owner', location: 'Location', department: 'Department', ownerSource: 'OwnerSource', status: 'Status',
+  detectedEmail: 'DetectedEmail',
 };
 
 /** A PARTIAL write: only the columns the action changed. Never toListItem. */

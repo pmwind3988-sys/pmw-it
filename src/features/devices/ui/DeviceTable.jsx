@@ -14,6 +14,7 @@ import ValueCell from './ValueCell';
 import RoughMark from './RoughMark';
 import GradeLadder from './GradeLadder';
 import WarrantyCell from './WarrantyCell';
+import EmployeeCell from './EmployeeCell';
 import { STATUS_ORDER, WARRANTY_KEYS } from '../warranty/warranty';
 import { readShowGrades, writeShowGrades } from '../gradeToggle';
 import {
@@ -497,8 +498,8 @@ export default function DeviceTable({
         <input
           type="search"
           value={filters.q ?? ''}
-          placeholder="Search name, owner, serial or AnyDesk ID"
-          aria-label="Search name, owner, serial or AnyDesk ID"
+          placeholder="Search name, owner, employee no., email, serial or AnyDesk ID"
+          aria-label="Search name, owner, employee no., email, serial or AnyDesk ID"
           onChange={(event) => onFilterChange('q', event.target.value)}
         />
       </div>
@@ -856,7 +857,7 @@ export default function DeviceTable({
                                 <input
                                   type="text"
                                   value={draft[column.key] ?? ''}
-                                  placeholder="blank = use the scan"
+                                  placeholder={column.key === 'detectedEmail' ? 'blank = no email' : 'blank = use the scan'}
                                   aria-label={`${column.label} for ${device.computerName}`}
                                   onChange={(e) => setDraft((d) => ({ ...d, [column.key]: e.target.value }))}
                                 />
@@ -868,6 +869,8 @@ export default function DeviceTable({
                         let content;
                         if (GRADE_KEYS.has(column.key)) {
                           content = <GradeLadder grade={device[column.key]} />;
+                        } else if (column.key === 'employeeNo') {
+                          content = <EmployeeCell device={device} />;
                         } else if (WARRANTY_KEYS.has(column.key)) {
                           content = <WarrantyCell device={device} field={column.key} />;
                         } else if (RENTAL_DATE_KEYS.has(column.key)) {

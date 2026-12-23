@@ -3,6 +3,7 @@ import { GRADES, PARTS } from './standards/defaultStandard';
 import { IN_FLEET, NOT_RETIRED, labelOf, ramBucket, UNASSIGNED } from './deviceFilters';
 import { securityRiskOf } from './health';
 import { SCAN_LABELS } from './fleetFacts.js';
+import { EMPLOYEE_STATUSES } from './employee/employeeDirectory.js';
 import { STATUS_ORDER } from './warranty/warranty.js';
 
 /**
@@ -34,7 +35,7 @@ const FILTER_LABELS = {
   attention: 'Needs attention', windows: 'Windows',
   winlicence: 'Windows licence', winact: 'Windows activation', officelic: 'Office copy',
   joined: 'Joined to', software: 'Has software', scan: 'Scan', warranty: 'Warranty',
-  rental: 'Rental', rentalOrder: 'Order',
+  rental: 'Rental', rentalOrder: 'Order', employee: 'Employee no.',
 };
 
 /** Flags carry no value worth reading, so their chip is the label alone. */
@@ -95,6 +96,7 @@ export function buildFilterGroups(devices, locationOptions = []) {
         ...locations.map((l) => option('location', l)),
         ...sortedUnique(devices.map((d) => labelOf(d.department)))
           .map((d) => option('department', d)),
+        ...EMPLOYEE_STATUSES.map((status) => option('employee', status)),
         option('status', IN_FLEET, STATUS_LABELS[IN_FLEET]),
         option('status', NOT_RETIRED, STATUS_LABELS[NOT_RETIRED]),
         option('status', 'In use'),

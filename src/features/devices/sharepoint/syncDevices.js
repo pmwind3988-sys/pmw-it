@@ -17,6 +17,7 @@ import { inFleet, IN_USE } from '../lifecycle/status.js';
 import { cleanLocation } from '../map/locations.js';
 import { scanRank } from '../derive/deriveScanInfo.js';
 import { withPreviousName } from '../previousNames.js';
+import { resolveDetectedEmail } from '../employee/detectedEmail.js';
 
 /**
  * A field somebody corrected by hand outranks what the scan file says about
@@ -131,7 +132,7 @@ export function planImport(incoming, existing, {
       location: device.location ?? row.location ?? null,
       serialNumber: device.serialNumber ?? row.serialNumber ?? null,
     };
-    const resolved = applyManualOverrides(carryV2Fields(carried, row), row);
+    let resolved = applyManualOverrides(carryV2Fields(carried, row), row);
     // A report never knows the names a machine had; the row does. A serial
     // match under a new Windows name is a rename too, and keeps the old one.
     resolved.previousNames = withPreviousName(row.previousNames, row.computerName, resolved.computerName);
@@ -150,6 +151,9 @@ export function planImport(incoming, existing, {
       resolved.status = wasActive ? (row.status ?? null) : IN_USE;
       if (!wasActive) resolved.statusChangedOn = on;
     }
+
+    // After the owner is settled: a new owner drops an email typed for the old one.
+    resolved = resolveDetectedEmail(resolved, row);
 
     const changes = diffDevice(row, resolved);
     const updateKey = changes.length ? `update:${row.id}` : null;

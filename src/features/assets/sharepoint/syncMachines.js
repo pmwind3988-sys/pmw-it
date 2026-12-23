@@ -40,7 +40,8 @@ export async function syncMachines({
         token,
         deviceId: link.device.id,
         action: move.action,
-        input: { ...move.input, note: note || null },
+        // The register knows whose it is by email, which is what HR's directory is read with.
+        input: { ...move.input, note: note || null, ...(move.holder?.email ? { email: move.holder.email } : {}) },
         expectedStatus: move.expectedStatus,
         recordedBy,
       });

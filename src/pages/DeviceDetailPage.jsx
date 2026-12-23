@@ -35,6 +35,7 @@ import WarrantyPanel from '../features/devices/ui/WarrantyPanel';
 import SoftwarePanel from '../features/devices/ui/SoftwarePanel';
 import { scanBadgeOf } from '../features/devices/licenceView';
 import PlaceFill from '../features/devices/ui/PlaceFill';
+import EmployeeFill from '../features/devices/ui/EmployeeFill';
 import { updateDevice, deleteDevice, renameDevice } from '../features/devices/sharepoint/updateDevice';
 import RenameDialog from '../features/devices/ui/RenameDialog';
 import { useDeviceAdmin } from '../features/devices/useDeviceAdmin';
@@ -129,7 +130,7 @@ function SerialValue({ serial }) {
 /** One machine: its health, its owner and place, and everything the scan read. */
 export default function DeviceDetailPage() {
   const { id } = useParams();
-  const { devices, loading, error, reload, standards, warranties } = useDevices();
+  const { devices, loading, error, reload, standards, warranties, directory } = useDevices();
   // The asset-register row that is this same machine, if there is one.
   const { assets } = useAssets();
   const [params, setParams] = useSearchParams();
@@ -413,6 +414,10 @@ export default function DeviceDetailPage() {
                     key={`${device.id}|${device.owner ?? ''}|${device.location ?? ''}|${device.department ?? ''}`}
                     device={device} owners={owners} locations={locations} departments={departments}
                     onSave={fillPlace} busy={placing} />
+                  <EmployeeFill
+                    key={`${device.id}|${device.detectedEmail ?? ''}`}
+                    device={device} directoryError={directory.error} ask={ask} busy={placing}
+                    onSaveEmail={(email) => fillPlace({ detectedEmail: email })} onSaveNumber={directory.save} />
                   {device.serialNumber && <SerialValue serial={device.serialNumber} />}
                   {Number.isFinite(scanned) && (
                     <div className="mh-def">

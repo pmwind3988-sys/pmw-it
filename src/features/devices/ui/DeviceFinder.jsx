@@ -92,7 +92,7 @@ export default function DeviceFinder({ devices }) {
           aria-activedescendant={open && results[index] ? `${listId}-${index}` : undefined}
           autoComplete="off"
           spellCheck={false}
-          placeholder="Find a machine — name, owner, serial or AnyDesk ID"
+          placeholder="Find a machine — name, owner, employee no., serial or AnyDesk ID"
           value={query}
           onChange={(event) => { setQuery(event.target.value); setActive(0); }}
           onFocus={() => setFocused(true)}

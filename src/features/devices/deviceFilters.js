@@ -1,6 +1,7 @@
 import { statusOf, inFleet, RETIRED } from './lifecycle/status.js';
 import { cleanLocation } from './map/locations.js';
 import { needsWork, securityRiskOf } from './health.js';
+import { numberKey } from './employee/employeeDirectory.js';
 import { hasSoftware, isOldScan, scanKindOf } from './fleetFacts.js';
 
 const STALE_MS = 180 * 86_400_000;
@@ -86,11 +87,15 @@ const MATCHERS = {
   software: (device, value) => hasSoftware(device, value),
   scan: (device, value) => scanKindOf(device.scanVersion) === value,
   warranty: (device, value) => device.warrantyStatus === value,
+  employee: (device, value) => device.employeeStatus === value,
   rentalOrder: (device, value) => String(device.rentalOrder ?? '').trim() === value,
   rental: (device, value) => (value === 'no' ? device.rental !== true : device.rental === true),
   q: (device, value) => {
     const needle = value.toLowerCase();
-    return `${device.computerName ?? ''} ${(device.previousNames ?? []).join(' ')} ${device.owner ?? ''} ${device.serialNumber ?? ''} ${device.anydeskId ?? ''} ${device.rentalOrder ?? ''} ${device.rentalCompany ?? ''}`
+    // Typed with or without its space: `PC 069`, `pc069`.
+    const number = numberKey(value);
+    if (number && numberKey(device.employeeNo).includes(number)) return true;
+    return `${device.computerName ?? ''} ${(device.previousNames ?? []).join(' ')} ${device.owner ?? ''} ${device.detectedEmail ?? ''} ${device.serialNumber ?? ''} ${device.anydeskId ?? ''} ${device.rentalOrder ?? ''} ${device.rentalCompany ?? ''}`
       .toLowerCase().includes(needle);
   },
 };

@@ -544,3 +544,8 @@
 @media (max-width: 640px) {
   .dl-brands .dl-brands-total { padding-left: 0; border-left: 0; }
 }
+
+/* Employee no., from HR's directory (ui/EmployeeCell.jsx). */
+.ec { display: inline-flex; flex-direction: column; gap: 2px; }
+.ec-no { font-family: var(--font-mono); white-space: nowrap; }
+.ec-sub { font-size: 12px; color: var(--it-ink-soft); }

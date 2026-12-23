@@ -3,6 +3,7 @@ import {
 } from './status.js';
 import { currentStint } from './stints.js';
 import { cleanLocation } from '../map/locations.js';
+import { DETECTED_EMAIL, emailOf } from '../employee/detectedEmail.js';
 
 /**
  * What one action on one machine writes. Pure: the caller re-reads the
@@ -75,7 +76,17 @@ export function planLifecycle({
     if (!owner) return null;
     return { owner, location: cleanLocation(input.location), department: text(input.department) || null };
   };
+  // The old owner's email never reaches the next one: the Office licence may
+  // still be theirs. Marked as decided by hand so a re-read cannot restore it.
+  const setEmail = (email) => {
+    if (!email && !device.detectedEmail && !device.officeLicensedTo) return;
+    set(DETECTED_EMAIL, email);
+    if (!(DETECTED_EMAIL in fields)) fields[DETECTED_EMAIL] = email;
+    manual.add(DETECTED_EMAIL);
+  };
   const take = (who) => {
+    if (input.email !== undefined) setEmail(emailOf(input.email));
+    else if (action === ACTIONS.ASSIGN || !same(who.owner, device.owner)) setEmail(null);
     set('owner', who.owner);
     set('location', who.location);
     set('department', who.department);
@@ -83,6 +94,7 @@ export function planLifecycle({
     ['owner', 'location', 'department'].forEach((key) => manual.add(key));
   };
   const release = () => {
+    setEmail(null);
     set('owner', null);
     set('department', null);
     // Blank and handed back to the scan: a later scan naming somebody is how a

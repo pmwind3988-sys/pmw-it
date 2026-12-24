@@ -143,6 +143,10 @@ export function createGraph({
       });
     },
 
+    async createLink(fields) {
+      await call(await itemsPath(LINKS_LIST_NAME), { method: 'POST', body: { fields } });
+    },
+
     async createChecklist(fields) {
       const response = await call(await itemsPath(CHECKLIST_LIST_NAME), {
         method: 'POST',

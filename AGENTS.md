@@ -62,6 +62,7 @@ pmw-it/
 ├── api/c/[code].js           # Vercel function: open / submit a shared checklist link
 ├── server/                   # what that function does (Graph, rules, a fake for tests)
 ├── checklist.html            # second HTML entry, for /c/<code>
+├── openchecklist.html        # /asset-checklist: public form, or the portal when signed in
 ├── public/                   # Static assets
 ├── vite.config.js
 ├── eslint.config.js
@@ -80,6 +81,7 @@ pmw-it/
 | `/list` | Legacy alias, redirects to `/requests` (keeps the query) |
 | `/it-boarding-form` | HR/manager raises an onboarding or offboarding event; several employees per submission, `?edit=<id>` opens a record |
 | `/asset-checklist` | The EMPLOYEE's own signed record of what they received or handed back — IN / OUT / INDIVIDUAL REQUEST, following the supplied reference form |
+| `/asset-checklist` (not signed in) | **Public, no sign-in.** The same address without a portal sign-in is the form alone (`openchecklist.html`), as often as anybody likes; `?form=1` shows it to IT too. IT's page has Show form QR: print, copy, open, pause |
 | `/asset-checklist/share` | IT pre-fills a checklist, chooses per field what the employee may change, and copies a short link |
 | `/asset-checklist/links` | Every shared link: waiting / signed / expired / cancelled; copy, open, change expiry, expire now, cancel, reopen, delete. Drawn as a timeline grouped by day, with a detail panel (a bottom sheet on a phone). Every choice is in the query string: `?show=waiting\|signed\|closed`, `from=till\|share`, `kind=handout\|return`, `q=` (name, item or serial), `open=<id>`; the rules are `links/linkFilter.js`. The till's "Signed checklists" button opens it at `?from=till` |
 | `/asset-checklist/links/:id` | IT correcting a SIGNED checklist; the record then says "Edited by … after signing" |
@@ -134,6 +136,9 @@ pmw-it/
 | Items the checklist does not list (a Wi-Fi adapter): named by hand on IN/OUT ("Add item") or as "Other (type it)" on a request, kept by the server (cleaned, max 80 chars, 10 others) | `cleanItemName` / `orderChecked` / `listedName` in `src/features/forms/checklistForm.js`, `components/checklist/ItemChoices.jsx`, `cleanSubmission` in `links/linkRules.js` |
 | What an employee may change on a shared link, and what the server believes | `src/features/forms/links/linkRules.js` |
 | The link code | `src/features/forms/links/linkCode.js` |
+| The open checklist at `/asset-checklist`: portal or public form, the page, the server, its setting, IT's QR dialog | `src/public/checklistEntry.jsx`, `OpenChecklist.jsx` + `checklistParts.jsx`, `server/openChecklistApi.js`, `links/openForm.js`, `links/ui/OpenFormDialog.jsx` |
+| A public form's QR, copy, open and printed page (server log and checklist) | `src/components/QrShare.jsx`; print CSS in `serverlog.css` |
+| Reading and saving one value in `IT Portal Settings` | `src/features/forms/sharepoint/settingsRow.js` |
 | The shared-link list's columns | `src/features/forms/links/linkSchema.js` |
 | Creating / listing / cancelling links (portal side) | `src/features/forms/sharepoint/checklistLinks.js` |
 | Opening and submitting a link (server side) | `server/checklistLinkApi.js`, `server/graph.js`, `api/c/[code].js` |
@@ -1035,6 +1040,17 @@ The signed row goes to `Asset Checklist Form` through the same
 provisioned by the PORTAL when IT creates a link, because the server's
 identity is granted write on the site and nothing more.
 
+**The checklist is also open to anybody, at `/asset-checklist` itself** (the
+user's call, 2026-12-24, knowing the address can be guessed and not replaced).
+`checklistEntry.jsx` picks what to draw: a browser with a remembered portal user
+loads the portal, any other the form alone, with no menu, link or sign-in button.
+Keep it that way. A submission makes its OWN link row (`CreatedByName` "Public
+form", `fromPublicForm`) and is signed through `createLinkApi`, so there is one
+path that writes a signed checklist. The code comes from the browser and is kept
+between tries, which is what makes a form sent twice one checklist. Its setting
+(`openChecklist`: `paused`, and the Entity / Department snapshot) is refreshed
+each time IT opens Show form QR; nothing saved means open. Names are unverified.
+
 **A link carries its own Entity and Department choices.** The checklist reads
 them live from HR's `Companies` / `Departments` lists on the HR site, which
 neither the anonymous visitor nor the server's site-scoped identity can read.
@@ -1190,6 +1206,8 @@ nothing is broken today, but the same code on a fresh site would fail.
 No icon package is installed — add a glyph there rather than a dependency.
 
 ## ANTI-PATTERNS (THIS PROJECT)
+- Don't name two files apart only by capitals (`openChecklist.jsx` beside
+  `OpenChecklist.jsx`). On Windows they are one file and the second overwrites the first.
 - Don't use `navigate()` in useEffect — causes infinite loops
 - Don't put a printout's margin on `@page`. "Margins: None" in the print dialog
   (which Chrome remembers) overrides it and the PDF comes out edge to edge. Use

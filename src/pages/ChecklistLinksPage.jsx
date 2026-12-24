@@ -16,6 +16,7 @@ import { useConfirm } from '../components/ui/useConfirm';
 import { useSharePointToken } from '../hooks/useRequests';
 import { modeLabel } from '../features/forms/checklistForm';
 import { linkState } from '../features/forms/links/linkRules';
+import { fromPublicForm } from '../features/forms/links/openForm';
 import { linkActions, endOfDay, dayOf } from '../features/forms/links/linkChanges';
 import {
   filterLinks, countLinks, readFilter, fromTill, linkMachines, linkItems, linkSerials, linkSteps,
@@ -71,8 +72,9 @@ const ORBS = [
 ];
 
 const SOURCE_OPTIONS = [
-  { value: 'any', label: 'Both' },
+  { value: 'any', label: 'All' },
   { value: 'till', label: 'From the till' },
+  { value: 'public', label: 'Public form' },
   { value: 'share', label: 'Shared by hand' },
 ];
 
@@ -436,7 +438,7 @@ export default function ChecklistLinksPage() {
         <span className="cl-trow-main">
           <span className="cl-trow-name">{name}</span>
           <span className="cl-trow-meta">
-            {modeLabel(link.formMode)}{tillLink ? ' · From the till' : ''}
+            {modeLabel(link.formMode)}{tillLink ? ' · From the till' : ''}{fromPublicForm(link) ? ' · Public form' : ''}
           </span>
           {items.length > 0 && (
             <span className="cl-chips">
@@ -484,7 +486,7 @@ export default function ChecklistLinksPage() {
             <div className="cl-dhead-text">
               <h2 className="cl-dhead-name">{name}</h2>
               <p className="cl-dhead-sub">
-                {modeLabel(link.formMode)} · {tillLink ? 'from the till' : 'shared by hand'}
+                {modeLabel(link.formMode)} · {fromPublicForm(link) ? 'public form' : tillLink ? 'from the till' : 'shared by hand'}
               </p>
             </div>
             <button type="button" className="cl-round cl-round-light" aria-label="Close" onClick={() => choose(null)}>

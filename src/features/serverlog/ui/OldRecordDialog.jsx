@@ -5,7 +5,7 @@ import { TextInput, TextArea } from '../../../components/form/Inputs';
 import { Check, Pencil, Plus } from '../../../components/ui/Icons';
 import { checkOldRecord, toForm, toTimeInput, shownTime, MAX_NAME, MAX_PURPOSE } from '../logRules';
 import { newLinkCode } from '../../forms/links/linkCode';
-import Dialog from './Dialog';
+import Dialog from '../../../components/ui/Dialog';
 
 /**
  * Old records typed in one after another. It stays open after each one and

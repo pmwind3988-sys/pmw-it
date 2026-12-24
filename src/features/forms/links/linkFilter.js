@@ -1,5 +1,6 @@
 import { linkState } from './linkRules.js';
 import { OUT, modeLabel } from '../checklistForm.js';
+import { fromPublicForm } from './openForm.js';
 
 /**
  * What the shared-checklists page shows, and how its timeline is arranged,
@@ -8,13 +9,14 @@ import { OUT, modeLabel } from '../checklistForm.js';
  * The query string carries the choices, so a link to a filtered view survives
  * a reload and the till can point straight at its own checklists:
  *   show  all | waiting | signed | closed   (closed = expired or cancelled)
- *   from  any | till | share               (till = made for a handover or return)
+ *   from  any | till | share | public      (till = made for a handover or return,
+ *                                          public = filled in on the open form)
  *   kind  any | handout | return           (return = a form in the OUT mode)
  *   q     free text over name, form type, items and serials
  */
 
 export const SHOW = ['all', 'waiting', 'signed', 'closed'];
-export const SOURCES = ['any', 'till', 'share'];
+export const SOURCES = ['any', 'till', 'share', 'public'];
 export const KINDS = ['any', 'handout', 'return'];
 
 // Only the till writes `Handovers`. A receipt of stash machines alone has no
@@ -106,7 +108,8 @@ export function filterLinks(links, filter = {}, now = Date.now()) {
 
   return (links ?? []).filter((link) => {
     if (source === 'till' && !fromTill(link)) return false;
-    if (source === 'share' && fromTill(link)) return false;
+    if (source === 'share' && (fromTill(link) || fromPublicForm(link))) return false;
+    if (source === 'public' && !fromPublicForm(link)) return false;
     if (kind === 'return' && link.formMode !== OUT) return false;
     if (kind === 'handout' && link.formMode === OUT) return false;
     if (!matchesQuery(link, q)) return false;
@@ -177,7 +180,8 @@ const finiteOrNull = (value) => {
 /** The story of one link, from sent to where it stands now. */
 export function linkSteps(link, now = Date.now()) {
   const sent = finiteOrNull(link.created);
-  const steps = [{ label: 'Sent', when: sent, done: true }];
+  // Nobody sent the open form: its story starts with the signature.
+  const steps = fromPublicForm(link) ? [] : [{ label: 'Sent', when: sent, done: true }];
   if (fromTill(link)) steps.push({ label: 'Handed over', when: sent, done: true });
 
   const state = linkState(link, now);

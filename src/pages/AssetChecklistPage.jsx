@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import Button from '../components/ui/Button';
 import { Card, ErrorBanner } from '../components/ui/Surfaces';
-import { Check, AlertTriangle, Link2, ClipboardList } from '../components/ui/Icons';
+import { Check, AlertTriangle, Link2, ClipboardList, QrCode } from '../components/ui/Icons';
 import { MODE_ICONS } from '../components/checklist/modeIcons';
 import Field from '../components/form/Field';
 import { RadioCards } from '../components/form/Choices';
@@ -19,6 +19,7 @@ import { validateChecklist, hasErrors } from '../features/forms/validate';
 import { submitChecklist } from '../features/forms/sharepoint/submitChecklist';
 import { useOrgDirectory } from '../hooks/useOrgDirectory';
 import { snapshotOptions, withEntity } from '../features/forms/formOptions';
+import OpenFormDialog from '../features/forms/links/ui/OpenFormDialog';
 
 const SHAREPOINT_SITE_URL =
   import.meta.env.VITE_SHAREPOINT_SITE_URL || 'https://pmwgroupcom.sharepoint.com/sites/IThelpdesk';
@@ -49,7 +50,8 @@ export default function AssetChecklistPage() {
   // Null until they arrive, and null if they cannot be read — then the form
   // offers the built-in entities and a typed department rather than refusing
   // to open.
-  const options = snapshotOptions(useOrgDirectory());
+  const directory = useOrgDirectory();
+  const options = snapshotOptions(directory);
 
   const [values, setValues] = useState(emptyChecklist);
   const [step, setStep] = useState(0);
@@ -57,6 +59,7 @@ export default function AssetChecklistPage() {
   const [phase, setPhase] = useState(null);
   const [failure, setFailure] = useState('');
   const [done, setDone] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
     document.title = 'PMW IT — Asset checklist';
@@ -145,6 +148,9 @@ export default function AssetChecklistPage() {
       title="IT asset tracking form"
       actions={(
         <>
+          <Button variant="ghost" icon={QrCode} onClick={() => setSharing(true)}>
+            Show form QR
+          </Button>
           <Button variant="ghost" icon={ClipboardList} onClick={() => navigate('/asset-checklist/links')}>
             Shared checklists
           </Button>
@@ -157,6 +163,15 @@ export default function AssetChecklistPage() {
         ? 'What is this checklist for?'
         : `${modeLabel(values.formMode)} — your details and what you are signing for`}
     >
+      {sharing && (
+        <OpenFormDialog
+          siteUrl={SHAREPOINT_SITE_URL}
+          getToken={getToken}
+          directory={directory}
+          onClose={() => setSharing(false)}
+        />
+      )}
+
       {failure && <ErrorBanner message={failure} onRetry={submit} />}
 
       {phase && (

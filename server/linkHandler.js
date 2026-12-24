@@ -2,6 +2,7 @@ import { createGraph } from './graph.js';
 import { createLinkApi } from './checklistLinkApi.js';
 import { createChecklistMailer } from './checklistMailer.js';
 import { createServerLogApi } from './serverLogApi.js';
+import { createOpenChecklistApi } from './openChecklistApi.js';
 
 /**
  * HTTP around `createLinkApi`, written against Node's plain request and
@@ -58,8 +59,9 @@ export function servicesFromEnv(env = process.env) {
   }
   const graph = createGraph(config);
   const mailer = createChecklistMailer({ graph, from: config.mailFrom });
+  const api = createLinkApi({ graph, mailer });
   shared = {
-    config, graph, mailer, api: createLinkApi({ graph, mailer }), log: createServerLogApi({ graph }),
+    config, graph, mailer, api, open: createOpenChecklistApi({ graph, api }), log: createServerLogApi({ graph }),
   };
   return shared;
 }
@@ -105,15 +107,15 @@ export async function readBody(req) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
 }
 
-export async function handleLinkRequest(req, res, code, { api = apiFromEnv(), env = process.env } = {}) {
-  if (!api) {
+async function answer(req, res, target, env) {
+  if (!target) {
     send(res, 503, { error: 'This form cannot be opened right now. Please let IT know.' });
     return;
   }
 
   try {
     if (req.method === 'GET') {
-      const { status, body } = await api.get(code);
+      const { status, body } = await target.get();
       send(res, status, body);
       return;
     }
@@ -126,8 +128,8 @@ export async function handleLinkRequest(req, res, code, { api = apiFromEnv(), en
         send(res, 400, { error: 'The form could not be read. Please try again.' });
         return;
       }
-      const { status, body: answer } = await api.submit(code, body, { origin: portalOrigin(req, env) });
-      send(res, status, answer);
+      const { status, body: reply } = await target.submit(body, { origin: portalOrigin(req, env) });
+      send(res, status, reply);
       return;
     }
 
@@ -137,4 +139,17 @@ export async function handleLinkRequest(req, res, code, { api = apiFromEnv(), en
     console.error('[checklist-link] request failed', error);
     send(res, 502, { error: 'This form cannot be reached right now. Please try again in a moment.' });
   }
+}
+
+export function handleLinkRequest(req, res, code, { api = apiFromEnv(), env = process.env } = {}) {
+  return answer(req, res, api && {
+    get: () => api.get(code),
+    submit: (body, options) => api.submit(code, body, options),
+  }, env);
+}
+
+/** `/api/checklist`: the form anybody can fill in, with no link made first. */
+export function handleOpenChecklist(req, res, { services, env = process.env } = {}) {
+  const open = (services ?? servicesFromEnv(env))?.open;
+  return answer(req, res, open && { get: open.open, submit: open.submit }, env);
 }

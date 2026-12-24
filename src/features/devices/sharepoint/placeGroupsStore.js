@@ -2,7 +2,7 @@ import { spFetch, listPath, ITEM_ACCEPT } from '../../sharepoint/spClient.js';
 import { provisionSchema } from '../../sharepoint/provision.js';
 import { withRetry } from '../../sharepoint/writePool.js';
 import { SETTINGS_LIST_NAME } from '../../forms/links/emailSettings.js';
-import { SETTINGS_COLUMNS } from '../../forms/sharepoint/emailSettings.js';
+import { SETTINGS_COLUMNS } from '../../forms/sharepoint/settingsRow.js';
 import { normaliseGroups } from '../map/groups.js';
 
 /**

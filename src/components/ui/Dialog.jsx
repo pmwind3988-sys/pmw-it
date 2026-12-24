@@ -1,6 +1,6 @@
 import { useEffect, useId } from 'react';
 
-/** The app's dialog frame, for the two that belong to the server log. */
+/** The app's dialog frame: a title, a body, Escape and the backdrop close it. */
 export default function Dialog({ title, icon: Icon, onClose, locked = false, children }) {
   const id = useId();
   useEffect(() => {

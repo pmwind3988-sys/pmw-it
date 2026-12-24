@@ -2,6 +2,7 @@ import { createFakeGraph } from './fakeGraph.js';
 import { createLinkApi } from './checklistLinkApi.js';
 import { createChecklistMailer } from './checklistMailer.js';
 import { createServerLogApi } from './serverLogApi.js';
+import { createOpenChecklistApi } from './openChecklistApi.js';
 import { toLinkItem, fromLinkItem } from '../src/features/forms/links/linkSchema.js';
 import { reopenFields } from '../src/features/forms/links/linkChanges.js';
 import { IN, OUT, INDIVIDUAL } from '../src/features/forms/checklistForm.js';
@@ -17,6 +18,7 @@ import { IN, OUT, INDIVIDUAL } from '../src/features/forms/checklistForm.js';
  *   /c/DemoReopen   signed, then REOPENED by IT: the signature can be kept
  *   /c/DemoEdited   signed, then EDITED by IT: the copy says so
  *   /log/DemoSrvLog the server log's public form
+ *   /asset-checklist the open checklist (add ?form=1 in a browser signed in to the portal)
  */
 
 // A small drawn stroke, so a kept signature is visible on the demo copy.
@@ -71,6 +73,7 @@ export async function createDevServices() {
     settings: {
       checklistEmail: { enabled: true, to: ['it-assets@example.test'] },
       serverLogLink: { code: 'DemoSrvLog' },
+      openChecklist: { options: OPTIONS },
     },
   });
   const realSend = graph.sendMail;
@@ -103,7 +106,7 @@ export async function createDevServices() {
   }, { name: 'IT Support (demo)' });
 
   return {
-    api, log, graph, mailer, config: { tenantId: 'demo', portalClientId: 'demo' },
+    api, open: createOpenChecklistApi({ graph, api }), log, graph, mailer, config: { tenantId: 'demo', portalClientId: 'demo' },
   };
 }
 

@@ -50,6 +50,16 @@ function checklistLinks(env) {
           return
         }
 
+        if (path === '/api/checklist') {
+          try {
+            const { handleOpenChecklist } = await server.ssrLoadModule('/server/linkHandler.js')
+            await handleOpenChecklist(req, res, { services: await services(server), env })
+          } catch (error) {
+            next(error)
+          }
+          return
+        }
+
         if (path === '/api/checklist-email') {
           try {
             const { handleMailRequest } = await server.ssrLoadModule('/server/mailHandler.js')
@@ -94,6 +104,7 @@ function checklistLinks(env) {
 
         if (/^\/c\/[^/]+\/?$/.test(path)) req.url = '/checklist.html'
         if (/^\/log\/[^/]+\/?$/.test(path)) req.url = '/serverlog.html'
+        if (/^\/asset-checklist\/?$/.test(path)) req.url = '/openchecklist.html'
         next()
       })
     },
@@ -136,6 +147,8 @@ export default defineConfig(({ command, mode }) => {
           main: here('./index.html'),
           checklist: here('./checklist.html'),
           serverlog: here('./serverlog.html'),
+          // `/asset-checklist`: the form alone, or the portal in a browser signed in to it.
+          openchecklist: here('./openchecklist.html'),
         },
       },
     },
@@ -145,7 +158,7 @@ export default defineConfig(({ command, mode }) => {
     // `export default "/assets/index-….html"` and no bundle at all. Nothing in
     // src imports an .html file, so the option had nothing to do.
     optimizeDeps: {
-      entries: ['src/main.jsx', 'src/public/checklist.jsx', 'src/public/serverLog.jsx'],
+      entries: ['src/main.jsx', 'src/public/checklist.jsx', 'src/public/checklistEntry.jsx', 'src/public/serverLog.jsx'],
     },
     test: {
       environment: 'node',

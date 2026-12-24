@@ -56,6 +56,10 @@ export function createFakeGraph({
       store(Number(id), { ...row.fields, ...fields });
     },
 
+    async createLink(fields) {
+      store(Math.max(0, ...rows.keys()) + 1, { Created: new Date().toISOString(), ...fields });
+    },
+
     async createChecklist(fields) {
       if (fail.createChecklist) throw new Error('createChecklist failed');
       nextChecklistId += 1;

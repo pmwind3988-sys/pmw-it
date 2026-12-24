@@ -4,7 +4,7 @@ import { runPool, withRetry } from '../../sharepoint/writePool.js';
 import { SIGNATURE_LIBRARY_NAME } from '../../forms/sharepoint/checklistSchema.js';
 import { dataUrlToBytes, signatureFolder, uploadSignatureFile } from '../../forms/sharepoint/submitChecklist.js';
 import { SETTINGS_LIST_NAME } from '../../forms/links/emailSettings.js';
-import { SETTINGS_COLUMNS } from '../../forms/sharepoint/emailSettings.js';
+import { SETTINGS_COLUMNS } from '../../forms/sharepoint/settingsRow.js';
 import { PowerAppError, readPowerAppRecords, readUserSignature } from './dataverse.js';
 import { planRefresh } from './planRefresh.js';
 import { readCopies, saveLastRefresh } from './readRecords.js';

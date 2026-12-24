@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { formatMYT } from '../../../utils/malaysiaTime';
 
 const pct = (share) => `${(share * 100).toFixed(1)}%`;
@@ -5,7 +6,7 @@ const pct = (share) => `${(share * 100).toFixed(1)}%`;
 /**
  * The Groups view as a printable report, for "Save as PDF": the summary, then
  * each group's pieces under its own heading. Hidden on screen; when printing,
- * the page shows this and nothing else (`body.pl-printing` in devices-places.css).
+ * the page shows this and nothing else, so it sits directly under <body> (`body.pl-printing` in devices-places.css).
  */
 export default function GroupsPrint({ exported }) {
   const blocks = exported.summary.map((s) => ({
@@ -17,7 +18,7 @@ export default function GroupsPrint({ exported }) {
     estimated: t.estimated + s.estimated, total: t.total + s.total,
   }), { laptops: 0, pcs: 0, machines: 0, estimated: 0, total: 0 });
 
-  return (
+  return createPortal(
     <div className="pl-print" aria-hidden="true">
       <h1>{exported.title}</h1>
       <p className="pl-print-sub">
@@ -64,6 +65,7 @@ export default function GroupsPrint({ exported }) {
           </table>
         </section>
       ))}
-    </div>
+    </div>,
+    document.body,
   );
 }

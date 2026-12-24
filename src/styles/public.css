@@ -195,12 +195,18 @@ body { background: var(--it-canvas, var(--bg)); color: var(--text-primary); }
 
 /* --- print: the signed copy alone, on A4 --------------------------------- */
 
-@page { size: A4; margin: 14mm; }
+/* The margin is the document's own padding, not @page's: "Margins: None" in the
+   print dialog (which Chrome remembers) overrides @page and printed the copy
+   edge to edge. `clone` repeats the padding on every page of a long one. */
+@page { size: A4 portrait; margin: 0; }
 
 @media print {
-  html, body, .pc-page { background: #fff !important; }
+  html, body, #root, .pc-page { display: block; height: auto; min-height: 0; background: #fff !important; }
   .pc-bar, .pc-foot, .pc-signed-bar { display: none !important; }
-  .pc-main { max-width: none; padding: 0; }
+  .pc-main {
+    max-width: none; padding: 14mm;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
   .cr-doc { border: 0; box-shadow: none; padding: 0; border-radius: 0; }
   .cr-grid, .cr-sign, .cr-section { break-inside: avoid; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

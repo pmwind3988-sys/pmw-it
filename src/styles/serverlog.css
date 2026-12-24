@@ -60,13 +60,15 @@
 
 .sl-poster { display: none; }
 
-@page sl-poster { size: A4 portrait; margin: 18mm; }
+/* The margin is the poster's own padding: "Margins: None" in the print dialog
+   overrides @page's. */
+@page sl-poster { size: A4 portrait; margin: 0; }
 
 @media print {
   body.sl-printing > *:not(.sl-poster) { display: none !important; }
-  body.sl-printing { background: #fff !important; }
+  body.sl-printing { height: auto; min-height: 0; background: #fff !important; }
   body.sl-printing .sl-poster {
-    page: sl-poster; display: flex; flex-direction: column; align-items: center; text-align: center;
+    page: sl-poster; padding: 18mm; display: flex; flex-direction: column; align-items: center; text-align: center;
     font-family: var(--font-family); color: #101828; background: #fff; break-inside: avoid;
   }
   .sl-poster h1 { margin: 10mm 0 3mm; font-size: 34pt; line-height: 1.1; color: #101828; }

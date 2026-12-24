@@ -174,11 +174,15 @@ a.pl-seg:hover { filter: brightness(1.1); }
 .pl-export-menu .la-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
 .pl-export-menu .la-item span { font-size: 12px; font-weight: 400; color: var(--it-ink-soft); }
 .pl-print { display: none; }
+/* Named, so only this report is landscape. The margin is the report's own
+   padding: "Margins: None" in the print dialog overrides @page's. */
+@page pl-report { size: A4 landscape; margin: 0; }
 @media print {
-  body.pl-printing * { visibility: hidden; }
-  body.pl-printing .pl-print, body.pl-printing .pl-print * { visibility: visible; }
+  body.pl-printing > *:not(.pl-print) { display: none !important; }
+  body.pl-printing { height: auto; min-height: 0; background: #fff !important; }
   body.pl-printing .pl-print {
-    display: block; position: absolute; left: 0; top: 0; width: 100%;
+    page: pl-report; display: block; padding: 12mm;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
     font-family: var(--font-family); color: #101828; background: #fff; font-size: 10pt;
   }
   .pl-print h1 { margin: 0 0 2pt; font-size: 18pt; }
@@ -193,5 +197,4 @@ a.pl-seg:hover { filter: brightness(1.1); }
   .pl-print tr { break-inside: avoid; }
   .pl-print-group { break-inside: avoid-page; }
   .pl-print small { color: #566479; }
-  @page { size: A4 landscape; margin: 12mm; }
 }

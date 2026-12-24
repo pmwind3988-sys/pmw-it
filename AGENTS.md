@@ -1191,6 +1191,11 @@ No icon package is installed — add a glyph there rather than a dependency.
 
 ## ANTI-PATTERNS (THIS PROJECT)
 - Don't use `navigate()` in useEffect — causes infinite loops
+- Don't put a printout's margin on `@page`. "Margins: None" in the print dialog
+  (which Chrome remembers) overrides it and the PDF comes out edge to edge. Use
+  `margin: 0` there and padding with `box-decoration-break: clone` on the printed
+  element, as `public.css`, `devices-places.css` and `serverlog.css` do. In the
+  portal, NAME the `@page`: an unnamed one applies to every other printout.
 - Don't patch a Semantic Analysis profile's `columns` without re-running
   `retopProfile`. `topMeasure` and `primaryTemporal` are derived from the
   roles, and a profile patched by hand goes on naming a column that has since

@@ -67,9 +67,12 @@ export default function GroupExportMenu({ devices, groups, estimates }) {
     // The report is drawn first, then the print dialog opens on it; "Save as PDF" is in that dialog.
     flushSync(() => setPrinting(build()));
     document.body.classList.add('pl-printing');
+    // Taken down when printing ends: on a phone `print()` returns before it has started.
+    window.addEventListener('afterprint', () => {
+      document.body.classList.remove('pl-printing');
+      setPrinting(null);
+    }, { once: true });
     window.print();
-    document.body.classList.remove('pl-printing');
-    setPrinting(null);
   };
 
   return (

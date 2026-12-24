@@ -1054,7 +1054,11 @@ it is saved as its own small file in `Server Log Access - waiting`, then
 `settle()` moves it in, on that visit, the next one, or the next time IT opens
 the page. A waiting file is deleted only when its `Ref` is SEEN in the workbook
 on a later read, which is also what makes two simultaneous saves safe. Keep the
-`Ref` column. Columns and sheets people add are carried across; a file whose
+`Ref` column. Edit and Remove (anyone who can edit the
+site; Remove asks Yes / No) are the exception: `change()` does them in the workbook
+or not at all, so while the file is open they are refused and nothing changes. An
+edited record says so in "Recorded by". `withRefs` gives a line typed or copied in
+Excel its own `Ref`, or removing one would take its twin. Columns and sheets people add are carried across; a file whose
 headings are gone is refused, never overwritten. Only the server touches the
 file. `/api/server-log` takes the person's SHAREPOINT token and asks SharePoint
 what they may do on the site (read: open it; add: edit items). The one public

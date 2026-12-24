@@ -6,10 +6,11 @@ import Button from '../components/ui/Button';
 import Pager from '../components/ui/Pager';
 import { paginate } from '../components/ui/paginate';
 import { EmptyState, ErrorBanner } from '../components/ui/Surfaces';
-import { ExternalLink, Plus, QrCode, RefreshCw, Search } from '../components/ui/Icons';
+import { useConfirm } from '../components/ui/useConfirm';
+import { ChevronDown, ExternalLink, Pencil, Plus, QrCode, RefreshCw, Search, Trash2 } from '../components/ui/Icons';
 import ExportMenu from '../features/devices/ui/ExportMenu';
 import { SHAREPOINT_SITE_URL, useSharePointToken } from '../hooks/useRequests';
-import { fetchLog, addOldRecord } from '../features/serverlog/logApi';
+import { fetchLog, addOldRecord, editRecord, removeRecord } from '../features/serverlog/logApi';
 import { readLogLink, makeLogLink } from '../features/serverlog/logLink';
 import { logTable } from '../features/serverlog/logFile';
 import { filterLog, shownTime, BY_VISITOR } from '../features/serverlog/logRules';
@@ -31,6 +32,10 @@ export default function ServerLogPage() {
   const [error, setError] = useState('');
   const [nonce, setNonce] = useState(0);
   const [open, setOpen] = useState('');
+  const [editing, setEditing] = useState(null);
+  const [removing, setRemoving] = useState('');
+  const [problem, setProblem] = useState('');
+  const { ask, dialog: confirmDialog } = useConfirm();
   const [size, setSize] = useState(25);
   const [at, setAt] = useState({ of: '', page: 1 });
 
@@ -38,12 +43,14 @@ export default function ServerLogPage() {
   const [from, setFrom] = useState(() => params.get('from') || '');
   const [to, setTo] = useState(() => params.get('to') || '');
 
+  const [oldest, setOldest] = useState(() => params.get('sort') === 'oldest');
+
   useEffect(() => { document.title = 'PMW IT — Server Log Access'; }, []);
 
   useEffect(() => {
-    const next = new URLSearchParams(Object.entries({ q, from, to }).filter(([, value]) => value));
+    const next = new URLSearchParams(Object.entries({ q, from, to, sort: oldest ? 'oldest' : '' }).filter(([, value]) => value));
     setParams(next, { replace: true });
-  }, [q, from, to, setParams]);
+  }, [q, from, to, oldest, setParams]);
 
   useEffect(() => {
     if (!isAuthenticated) return undefined;
@@ -55,13 +62,39 @@ export default function ServerLogPage() {
     return () => { live = false; };
   }, [isAuthenticated, getToken, nonce]);
 
-  const reload = useCallback(() => { setLoading(true); setNonce((n) => n + 1); }, []);
+  const reload = useCallback(() => { setLoading(true); setProblem(''); setNonce((n) => n + 1); }, []);
 
   const add = async (values) => {
     const { record } = await addOldRecord(await getToken(), values);
     // Shown at once; the list is read again when the dialog closes.
     setLog((current) => ({ ...current, records: [...current.records, record] }));
     return record;
+  };
+
+  const saveEdit = async (values) => {
+    const { record } = await editRecord(await getToken(), values);
+    setLog((current) => ({ ...current, records: current.records.map((one) => (one.ref === record.ref ? record : one)) }));
+    return record;
+  };
+
+  const remove = async (record) => {
+    const yes = await ask({
+      title: 'Remove this record?',
+      body: `${record.name || 'No name'}, ${shownTime(record)}. It is taken out of the Excel file too.`,
+      confirmLabel: 'Yes, remove',
+      cancelLabel: 'No',
+    });
+    if (!yes) return;
+    setRemoving(record.ref);
+    setProblem('');
+    try {
+      await removeRecord(await getToken(), record.ref);
+      setLog((current) => ({ ...current, records: current.records.filter((one) => one.ref !== record.ref) }));
+    } catch (failure) {
+      setProblem(failure.message);
+    } finally {
+      setRemoving('');
+    }
   };
 
   const loadLink = useCallback(async () => {
@@ -74,9 +107,9 @@ export default function ServerLogPage() {
     [getToken],
   );
 
-  const shown = useMemo(() => filterLog(log.records, { q, from, to }), [log.records, q, from, to]);
+  const shown = useMemo(() => filterLog(log.records, { q, from, to, oldest }), [log.records, q, from, to, oldest]);
   const filtered = Boolean(q || from || to);
-  const listKey = `${q}|${from}|${to}`;
+  const listKey = `${q}|${from}|${to}|${oldest}`;
   const page = paginate(shown, at.of === listKey ? at.page : 1, size);
   const clear = () => { setQ(''); setFrom(''); setTo(''); };
 
@@ -110,6 +143,7 @@ export default function ServerLogPage() {
       )}
     >
       {error && <ErrorBanner message={error} onRetry={reload} busy={loading} />}
+      {problem && <ErrorBanner message={problem} onRetry={reload} busy={loading} />}
       {log.waiting > 0 && (
         <p className="sl-waiting" role="status">
           {log.waiting === 1 ? '1 record is' : `${log.waiting} records are`} shown here but not in the Excel file yet,
@@ -147,7 +181,19 @@ export default function ServerLogPage() {
         <>
           <div className="list-table sl-table">
             <table>
-              <thead><tr><th>Date time in</th><th>Name</th><th>Purpose of visit</th></tr></thead>
+              <thead>
+                <tr>
+                  <th aria-sort={oldest ? 'ascending' : 'descending'}>
+                    <button type="button" className={`sl-sort${oldest ? ' is-oldest' : ''}`}
+                      title={oldest ? 'Show newest first' : 'Show oldest first'} onClick={() => setOldest(!oldest)}>
+                      Date time in <ChevronDown size={14} /> <small>{oldest ? 'Oldest first' : 'Newest first'}</small>
+                    </button>
+                  </th>
+                  <th>Name</th>
+                  <th>Purpose of visit</th>
+                  {log.canAdd && <th aria-label="Manage" />}
+                </tr>
+              </thead>
               <tbody>
                 {page.rows.map((record, index) => (
                   <tr key={record.ref || `${page.from + index}`}>
@@ -157,6 +203,19 @@ export default function ServerLogPage() {
                       {record.recordedBy && record.recordedBy !== BY_VISITOR && <small>{record.recordedBy}</small>}
                     </td>
                     <td className="sl-why">{record.purpose || '—'}</td>
+                    {log.canAdd && (
+                      <td className="sl-manage">
+                        {record.ref && (
+                          <div>
+                            <Button variant="ghost" size="sm" icon={Pencil} disabled={Boolean(removing)}
+                              aria-label={`Edit ${record.name}`} onClick={() => setEditing(record)}>Edit</Button>
+                            <Button variant="danger" size="sm" icon={Trash2} disabled={Boolean(removing)}
+                              loading={removing === record.ref}
+                              aria-label={`Remove ${record.name}`} onClick={() => remove(record)}>Remove</Button>
+                          </div>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -166,7 +225,9 @@ export default function ServerLogPage() {
         </>
       )}
 
-      {open === 'old' && <OldRecordDialog onAdd={add} onClose={() => { setOpen(''); reload(); }} />}
+      {open === 'old' && <OldRecordDialog onSave={add} onClose={() => { setOpen(''); reload(); }} />}
+      {editing && <OldRecordDialog record={editing} onSave={saveEdit} onClose={() => setEditing(null)} />}
+      {confirmDialog}
       {open === 'form' && (
         <FormLinkDialog load={loadLink} replace={replaceLink} canReplace={log.canAdd} onClose={() => setOpen('')} />
       )}

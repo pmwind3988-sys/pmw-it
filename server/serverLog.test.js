@@ -1,9 +1,13 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { createFakeGraph } from './fakeGraph.js';
 import { createGraph } from './graph.js';
 import { ConflictError, LockedError } from './errors.js';
+import { readLogFile, writeLogFile } from '../src/features/serverlog/logFile.js';
 import { createServerLogApi, LOG_FILE, WAITING_FOLDER } from './serverLogApi.js';
 import { createSiteCaller, handleLogRecords } from './serverLogHandler.js';
+
+// Loading the Excel library can outlast a test's own time limit on a busy machine.
+beforeAll(() => import('exceljs'), 60000);
 
 const CODE = 'abcDEF1234';
 const NOW = Date.parse('2026-12-24T02:42:00Z');
@@ -91,6 +95,78 @@ describe('keeping records', () => {
   });
 });
 
+describe('editing and removing', () => {
+  const mei = { name: 'Mei' };
+  const seeded = async () => {
+    const all = setup();
+    await all.api.submit(CODE, visit({ ref: 'AAAAAAAAAA', name: 'Ali' }));
+    await all.api.submit(CODE, visit({ ref: 'BBBBBBBBBB', name: 'Siti' }));
+    return all;
+  };
+  const names = async (api) => (await api.list()).body.records.map((r) => r.name).sort();
+  const correction = (over) => ({ ref: 'AAAAAAAAAA', timeIn: '2026-12-24T10:42', name: 'Ali Hassan', purpose: 'Battery', ...over });
+
+  it('corrects one record in the Excel file and says who did', async () => {
+    const { api } = await seeded();
+    expect((await api.edit(correction(), mei)).status).toBe(200);
+    await api.edit(correction({ timeIn: '2026-12-24T09:00' }), { name: 'Tan' });
+    const { records } = (await api.list()).body;
+    expect(records).toHaveLength(2);
+    expect(records[0]).toMatchObject({
+      name: 'Ali Hassan', purpose: 'Battery', timeIn: '2026-12-24T01:00:00.000Z', recordedBy: 'Visitor (form) · Edited by IT: Tan',
+    });
+    expect((await api.edit(correction({ name: '' }), mei)).status).toBe(422);
+  });
+
+  it('keeps the seconds of a time nobody touched', async () => {
+    const { api } = setup();
+    const graph = createFakeGraph({ settings: { serverLogLink: { code: CODE } } });
+    const late = createServerLogApi({ graph, now: () => NOW + 37000 });
+    await late.submit(CODE, visit({ ref: 'AAAAAAAAAA' }));
+    expect((await late.edit(correction(), mei)).body.record.timeIn).toBe('2026-12-24T02:42:37.000Z');
+    expect((await api.edit(correction(), mei)).status).toBe(404);
+  });
+
+  it('removes one record for good, waiting copy included', async () => {
+    const { api, graph } = await seeded();
+    expect(await graph.listDocuments(WAITING_FOLDER)).toContain('BBBBBBBBBB.json');
+    expect((await api.remove({ ref: 'BBBBBBBBBB' })).status).toBe(200);
+    expect(await names(api)).toEqual(['Ali']);
+    expect((await api.remove({ ref: 'BBBBBBBBBB' })).status).toBe(404);
+    await api.remove({ ref: 'AAAAAAAAAA' });
+    expect(await names(api)).toEqual([]);
+    await api.submit(CODE, visit({ name: 'Next' }));
+    expect(await names(api)).toEqual(['Next']);
+  });
+
+  it('changes nothing while the file is open, and says so', async () => {
+    const { api, fail } = await seeded();
+    fail.locked = true;
+    expect((await api.remove({ ref: 'AAAAAAAAAA' })).status).toBe(423);
+    expect((await api.edit(correction(), mei)).body.error).toMatch(/Excel file open/);
+    fail.locked = false;
+    expect(await names(api)).toEqual(['Ali', 'Siti']);
+  });
+
+  it('loses nobody who signs in while a record is being removed', async () => {
+    const { api } = await seeded();
+    await Promise.all([api.remove({ ref: 'AAAAAAAAAA' }), ...['C', 'D'].map((name) => api.submit(CODE, visit({ name })))]);
+    expect(await names(api)).toEqual(['C', 'D', 'Siti']);
+  });
+
+  it('gives a line typed or copied in Excel a ref of its own, so it can be managed alone', async () => {
+    const { api, graph } = await seeded();
+    const from = await readLogFile(graph.documents.get(LOG_FILE).bytes);
+    const [first] = from.records;
+    const bytes = await writeLogFile([...from.records, { ...first, name: 'Copied' }, { ...first, ref: '', name: 'Typed' }], { from });
+    graph.documents.set(LOG_FILE, { ...graph.documents.get(LOG_FILE), bytes });
+    const { records } = (await api.list()).body;
+    expect(new Set(records.map((r) => r.ref)).size).toBe(4);
+    await api.remove({ ref: records.find((r) => r.name === 'Copied').ref });
+    expect(await names(api)).toEqual(['Ali', 'Siti', 'Typed']);
+  });
+});
+
 describe('who may use the portal side', () => {
   const config = { tenantId: 't', portalClientId: 'app', siteUrl: 'https://x.sharepoint.com/sites/IT' };
   const token = (over) => `h.${Buffer.from(JSON.stringify({
@@ -113,9 +189,9 @@ describe('who may use the portal side', () => {
 
   it('answers nothing without a sign-in, and no adding without edit rights', async () => {
     const { api } = setup();
-    const run = async (method, caller) => {
+    const run = async (method, caller, over) => {
       const res = { setHeader() {}, end(text) { this.body = JSON.parse(text); } };
-      await handleLogRecords({ method, headers: {}, body: visit({ timeIn: '2025-01-01T10:00' }) }, res, {
+      await handleLogRecords({ method, headers: {}, body: visit({ timeIn: '2025-01-01T10:00', ...over }) }, res, {
         services: { log: api, config }, verifyCaller: async () => caller,
       });
       return res;
@@ -123,7 +199,15 @@ describe('who may use the portal side', () => {
     expect((await run('GET', null)).statusCode).toBe(401);
     expect((await run('GET', null)).body.records).toBeUndefined();
     expect((await run('POST', { name: 'V', canAdd: false })).statusCode).toBe(403);
-    expect((await run('POST', { name: 'V', canAdd: true })).statusCode).toBe(200);
+    for (const action of ['edit', 'remove']) {
+      expect((await run('POST', { name: 'V', canAdd: false }, { action })).statusCode).toBe(403);
+    }
+    const added = await run('POST', { name: 'V', canAdd: true });
+    expect(added.statusCode).toBe(200);
+    expect((await run('POST', { name: 'V', canAdd: true }, { action: 'other' })).statusCode).toBe(400);
+    const { ref } = added.body.record;
+    expect((await run('POST', { name: 'V', canAdd: true }, { action: 'remove', ref })).statusCode).toBe(200);
+    expect((await api.list()).body.records).toEqual([]);
   });
 });
 

@@ -16,6 +16,10 @@ export const MAX_PURPOSE = 500;
 export const BY_VISITOR = 'Visitor (form)';
 export const byIt = (name) => `Added by IT: ${name}`;
 
+const EDITED = ' · Edited by IT: ';
+/** Who recorded a visit, with who last corrected it. Only the latest editor is kept. */
+export const editedBy = (recordedBy, name) => `${String(recordedBy ?? '').split(EDITED)[0]}${EDITED}${name}`.replace(/^ · /, '');
+
 const OFFSET_MS = MYT_OFFSET_MIN * 60000;
 // A clock a little ahead of the server's is not a visit in the future.
 const CLOCK_SLACK_MS = 5 * 60000;
@@ -64,6 +68,13 @@ export function checkOldRecord(input, now = Date.now()) {
   return { ...visit, epoch };
 }
 
+/** A record as the edit form shows it. A time nobody can read starts blank. */
+export const toForm = (record) => ({
+  timeIn: record.timeIn ? toTimeInput(Date.parse(record.timeIn)) : '',
+  name: record.name,
+  purpose: record.purpose,
+});
+
 const instant = (record) => (record.timeIn ? Date.parse(record.timeIn) : NaN);
 
 /** Oldest first, as a log reads. A line with no readable time goes last. */
@@ -73,14 +84,21 @@ export function byTimeIn(a, b) {
   return Number.isNaN(y) ? -1 : x - y;
 }
 
+/** Newest first, as the page lists them. A line with no readable time still goes last. */
+export function newestFirst(records) {
+  const sorted = [...records].sort(byTimeIn).reverse();
+  const timed = (record) => !Number.isNaN(instant(record));
+  return [...sorted.filter(timed), ...sorted.filter((record) => !timed(record))];
+}
+
 export const shownTime = (record) => (
   record.timeIn ? formatMYT(instant(record), 'datetime12') : record.timeText || '—'
 );
 
-/** What the page shows: newest first, cut down by words and by Malaysian day. */
-export function filterLog(records, { q = '', from = '', to = '' } = {}) {
+/** What the page shows: newest first unless `oldest`, cut down by words and by Malaysian day. */
+export function filterLog(records, { q = '', from = '', to = '', oldest = false } = {}) {
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return [...records].sort(byTimeIn).reverse().filter((record) => {
+  return (oldest ? [...records].sort(byTimeIn) : newestFirst(records)).filter((record) => {
     const text = `${record.name} ${record.purpose} ${shownTime(record)}`.toLowerCase();
     if (!words.every((word) => text.includes(word))) return false;
     if (!from && !to) return true;

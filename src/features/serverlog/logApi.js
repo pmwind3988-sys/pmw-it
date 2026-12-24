@@ -24,4 +24,6 @@ async function call(token, body) {
 }
 
 export const fetchLog = (token) => call(token);
-export const addOldRecord = (token, record) => call(token, record);
+export const addOldRecord = (token, record) => call(token, { ...record, action: 'add' });
+export const editRecord = (token, record) => call(token, { ...record, action: 'edit' });
+export const removeRecord = (token, ref) => call(token, { ref, action: 'remove' });

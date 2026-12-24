@@ -34,7 +34,7 @@ describe('log rules', () => {
     const old = record({ name: 'Old', timeIn: '2025-01-01T02:00:00.000Z' });
     const odd = record({ name: 'Odd', timeIn: null, timeText: 'last week' });
     const all = [old, odd, record(), late];
-    expect(filterLog(all).map((r) => r.name)).toEqual(['Odd', 'Ali', 'Night', 'Old']);
+    expect(filterLog(all).map((r) => r.name)).toEqual(['Ali', 'Night', 'Old', 'Odd']);
     expect(filterLog(all, { from: '2026-12-24', to: '2026-12-24' }).map((r) => r.name)).toEqual(['Ali', 'Night']);
     expect(filterLog(all, { q: 'ups ali' }).map((r) => r.name)).toEqual(['Ali']);
   });
@@ -116,5 +116,20 @@ describe('the token the page sends', () => {
     const page = readFileSync('src/pages/ServerLogPage.jsx', 'utf8');
     expect(page.match(/useSharePointToken\(\)/g)).toHaveLength(1);
     expect(page).toContain('(await acquire()).accessToken');
+  });
+});
+
+describe('the order of the list', () => {
+  const at = (name, timeIn) => record({ name, timeIn, timeText: timeIn ? '' : 'last week' });
+
+  it('is newest to oldest by time in, whatever order the records come in', () => {
+    const mixed = [
+      at('2025', '2025-11-03T01:20:00.000Z'), at('unreadable', null), at('today', '2026-12-24T02:42:00.000Z'),
+      at('2024', '2024-05-06T06:30:00.000Z'), at('this morning', '2026-12-24T01:00:00.000Z'),
+    ];
+    const order = ['today', 'this morning', '2025', '2024', 'unreadable'];
+    expect(filterLog(mixed).map((one) => one.name)).toEqual(order);
+    expect(filterLog(mixed, { oldest: true }).map((one) => one.name)).toEqual(['2024', '2025', 'this morning', 'today', 'unreadable']);
+    expect(filterLog(mixed.reverse()).map((one) => one.name)).toEqual(order);
   });
 });

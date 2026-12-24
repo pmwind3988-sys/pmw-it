@@ -7,10 +7,11 @@ import { claimsOf, bearer } from './mailHandler.js';
  * `/api/log/<code>` is the public form: no sign-in, it can check the link and
  * add one visit, and it never answers with a record.
  *
- * `/api/server-log` is the portal's: reading the log and adding old records.
+ * `/api/server-log` is the portal's: reading the log, and adding, editing
+ * and removing records (`action` in a POST; none means add).
  * It needs the person's SHAREPOINT token, and SharePoint itself says what they
  * may do on the IT helpdesk site: whoever can open the site may read the log,
- * whoever can edit it may add to it. The server's own identity can do both for
+ * whoever can edit it may change it. The server's own identity can do both for
  * anybody, so without this check any sign-in in the company could.
  */
 
@@ -100,8 +101,12 @@ export function handleLogRecords(req, res, { services, verifyCaller, env = proce
       const { status, body } = await ready.log.list();
       return { status, body: { ...body, canAdd: caller.canAdd } };
     }),
-    POST: asCaller((caller, input) => (caller.canAdd
-      ? ready.log.add(input, caller)
-      : { status: 403, body: { error: 'You need edit rights on the IT helpdesk site to add records.' } })),
+    POST: asCaller((caller, input) => {
+      if (!caller.canAdd) {
+        return { status: 403, body: { error: 'You need edit rights on the IT helpdesk site to change the log.' } };
+      }
+      const act = { add: ready.log.add, edit: ready.log.edit, remove: ready.log.remove }[input?.action ?? 'add'];
+      return act ? act(input, caller) : { status: 400, body: { error: 'Unknown action' } };
+    }),
   });
 }

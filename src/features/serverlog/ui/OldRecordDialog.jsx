@@ -2,17 +2,21 @@ import { useRef, useState } from 'react';
 import Button from '../../../components/ui/Button';
 import Field from '../../../components/form/Field';
 import { TextInput, TextArea } from '../../../components/form/Inputs';
-import { Plus } from '../../../components/ui/Icons';
-import { checkOldRecord, toTimeInput, shownTime, MAX_NAME, MAX_PURPOSE } from '../logRules';
+import { Check, Pencil, Plus } from '../../../components/ui/Icons';
+import { checkOldRecord, toForm, toTimeInput, shownTime, MAX_NAME, MAX_PURPOSE } from '../logRules';
 import { newLinkCode } from '../../forms/links/linkCode';
 import Dialog from './Dialog';
 
 /**
  * Old records typed in one after another. It stays open after each one and
  * keeps the date, because a page of an old logbook is mostly one day.
+ *
+ * Given a `record` it corrects that one instead, and closes when it is saved.
  */
-export default function OldRecordDialog({ onAdd, onClose }) {
-  const [values, setValues] = useState({ timeIn: '', name: '', purpose: '', ref: newLinkCode() });
+export default function OldRecordDialog({ record: editing, onSave, onClose }) {
+  const [values, setValues] = useState(() => (editing
+    ? { ...toForm(editing), ref: editing.ref }
+    : { timeIn: '', name: '', purpose: '', ref: newLinkCode() }));
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState('');
@@ -35,7 +39,11 @@ export default function OldRecordDialog({ onAdd, onClose }) {
     setBusy(true);
     setFailure('');
     try {
-      const record = await onAdd(values);
+      const record = await onSave(values);
+      if (editing) {
+        onClose();
+        return;
+      }
       setAdded((list) => [record, ...list]);
       setValues({ timeIn: values.timeIn, name: '', purpose: '', ref: newLinkCode() });
       firstRef.current?.querySelector('input')?.focus();
@@ -48,7 +56,7 @@ export default function OldRecordDialog({ onAdd, onClose }) {
   };
 
   return (
-    <Dialog title="Add old record" icon={Plus} onClose={onClose} locked={busy}>
+    <Dialog title={editing ? 'Edit record' : 'Add old record'} icon={editing ? Pencil : Plus} onClose={onClose} locked={busy}>
       <form onSubmit={submit} noValidate ref={firstRef}>
         <Field label="Date and time in" htmlFor="old-time" required error={errors.timeIn}>
           <TextInput id="old-time" type="datetime-local" max={latest} value={values.timeIn}
@@ -72,7 +80,7 @@ export default function OldRecordDialog({ onAdd, onClose }) {
           <Button variant="secondary" type="button" onClick={onClose} disabled={busy}>
             {added.length ? 'Done' : 'Cancel'}
           </Button>
-          <Button type="submit" icon={Plus} loading={busy}>Add record</Button>
+          <Button type="submit" icon={editing ? Check : Plus} loading={busy}>{editing ? 'Save changes' : 'Add record'}</Button>
         </div>
       </form>
     </Dialog>

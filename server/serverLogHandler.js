@@ -35,7 +35,10 @@ export function createSiteCaller({
       `${siteUrl.replace(/\/$/, '')}/_api/web?$select=EffectiveBasePermissions,CurrentUser/Title&$expand=CurrentUser`,
       { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json;odata=nometadata' } },
     ).catch(() => null);
-    if (!response?.ok) return null;
+    if (!response?.ok) {
+      console.warn(`[server-log] SharePoint refused the caller's token (${response?.status ?? 'no answer'})`);
+      return null;
+    }
     const web = await response.json();
     return {
       name: web.CurrentUser?.Title || claims.name || 'IT',

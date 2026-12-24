@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import ExcelJS from 'exceljs';
 import {
   checkVisit, checkOldRecord, parseMalaysianTime, toTimeInput, filterLog, linkCodeOf,
 } from './logRules.js';
+import { fetchLog } from './logApi.js';
 import { readLogFile, writeLogFile, logTable, SHEET_NAME } from './logFile.js';
 import { deviceCsv } from '../devices/export/deviceExport.js';
 
@@ -90,5 +92,29 @@ describe('the Excel file', () => {
     expect(csv).toContain('24/12/2026 10:42');
     expect(csv).toContain("'=cmd()");
     expect(csv).not.toContain('AAAAAAAAAA');
+  });
+});
+
+describe('the token the page sends', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('goes out as the bearer string', async () => {
+    const fetchMock = vi.fn(async () => new Response('{"records":[]}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await fetchLog('abc.def.ghi');
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer abc.def.ghi');
+  });
+
+  it('is refused before sending when it is the whole sign-in answer', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(fetchLog({ accessToken: 'abc' })).rejects.toThrow(/access token itself/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('is unwrapped once by the page, which never passes the raw answer on', () => {
+    const page = readFileSync('src/pages/ServerLogPage.jsx', 'utf8');
+    expect(page.match(/useSharePointToken\(\)/g)).toHaveLength(1);
+    expect(page).toContain('(await acquire()).accessToken');
   });
 });

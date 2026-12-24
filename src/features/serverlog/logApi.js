@@ -3,6 +3,8 @@
  * SharePoint token only proves who is asking (`server/serverLogHandler.js`).
  */
 async function call(token, body) {
+  // MSAL's whole answer sent by mistake reads "[object Object]" and is refused as if the person had no access.
+  if (typeof token !== 'string' || !token) throw new TypeError('The server log needs the access token itself.');
   let response;
   try {
     response = await fetch('/api/server-log', {

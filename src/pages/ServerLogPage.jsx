@@ -22,7 +22,9 @@ const EMPTY = { records: [], waiting: 0, fileUrl: null, canAdd: false };
 /** Who entered the server room, when and why. The records live in an Excel file on SharePoint. */
 export default function ServerLogPage() {
   const isAuthenticated = useIsAuthenticated();
-  const getToken = useSharePointToken();
+  const acquire = useSharePointToken();
+  // MSAL answers with an object; everything here wants the token string in it.
+  const getToken = useCallback(async () => (await acquire()).accessToken, [acquire]);
   const [params, setParams] = useSearchParams();
   const [log, setLog] = useState(EMPTY);
   const [loading, setLoading] = useState(true);

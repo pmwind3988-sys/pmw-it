@@ -9,10 +9,16 @@ describe('rental', () => {
     expect(isRental({ rental: null })).toBe(false);
     expect(isRental({})).toBe(false);
   });
-  it('reads the brand as DELL, HP or OTHERS', () => {
+  it('names the brand, whatever it is, and says OTHERS only when no maker was read', () => {
     expect(rentalBrandOf({ manufacturer: 'Dell Inc.' })).toBe('DELL');
     expect(rentalBrandOf({ manufacturer: 'HP', computerModel: 'HP ProBook 440' })).toBe('HP');
-    expect(rentalBrandOf({ manufacturer: 'LENOVO' })).toBe('OTHERS');
+    expect(rentalBrandOf({ manufacturer: 'LENOVO' })).toBe('LENOVO');
+    expect(rentalBrandOf({ manufacturer: 'ASUSTeK COMPUTER INC.' })).toBe('ASUS');
+    expect(rentalBrandOf({ manufacturer: 'Micro-Star International Co., Ltd.' })).toBe('MSI');
+    expect(rentalBrandOf({ manufacturer: 'Dynabook Inc.' })).toBe('DYNABOOK');
+    expect(rentalBrandOf({ manufacturer: 'Illegear Co., Ltd.' })).toBe('ILLEGEAR');
+    expect(rentalBrandOf({ manufacturer: 'System manufacturer', motherboardVendor: 'ASUSTeK COMPUTER INC.' })).toBe('ASUS');
+    expect(rentalBrandOf({ manufacturer: 'To Be Filled By O.E.M.' })).toBe('OTHERS');
     expect(rentalBrandOf({})).toBe('OTHERS');
   });
 });
@@ -77,11 +83,13 @@ describe('groupByOrder', () => {
 });
 
 describe('brandCounts', () => {
-  it('counts each brand, Dell then HP then the rest, and leaves out a brand with none', () => {
+  it('counts each brand, Dell then HP then the rest by count, unknown last, and leaves out a brand with none', () => {
     const dell = { manufacturer: 'Dell Inc.' };
     const hp = { manufacturer: 'HP' };
-    expect(brandCounts([hp, dell, hp, { manufacturer: 'LENOVO' }, {}])).toEqual([
-      { brand: 'DELL', count: 1 }, { brand: 'HP', count: 2 }, { brand: 'OTHERS', count: 2 },
+    const lenovo = { manufacturer: 'LENOVO' };
+    expect(brandCounts([{}, { manufacturer: 'Acer' }, lenovo, hp, dell, hp, lenovo])).toEqual([
+      { brand: 'DELL', count: 1 }, { brand: 'HP', count: 2 }, { brand: 'LENOVO', count: 2 },
+      { brand: 'ACER', count: 1 }, { brand: 'OTHERS', count: 1 },
     ]);
     expect(brandCounts([hp])).toEqual([{ brand: 'HP', count: 1 }]);
     expect(brandCounts([])).toEqual([]);

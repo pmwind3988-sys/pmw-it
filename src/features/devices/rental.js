@@ -1,3 +1,5 @@
+import { brandOf } from './brandLogo.js';
+import { cleanValue } from './parse/placeholders.js';
 import { vendorOf } from './warranty/warranty.js';
 
 /**
@@ -17,23 +19,46 @@ export function writeHighlightRental(on) {
   try { window.localStorage.setItem(RENTAL_HIGHLIGHT_KEY, on ? 'on' : 'off'); } catch { /* this visit only */ }
 }
 
-export const RENTAL_BRANDS = ['DELL', 'HP', 'OTHERS'];
-
 export const isRental = (device) => device?.rental === true;
 
-/** DELL, HP or OTHERS, from the maker and model the scan read. */
-export function rentalBrandOf(device) {
-  const vendor = vendorOf(device);
-  if (vendor === 'dell') return 'DELL';
-  if (vendor === 'hp') return 'HP';
-  return 'OTHERS';
+/** No maker the scan could read. */
+const UNKNOWN_BRAND = 'OTHERS';
+const FILLER_MAKER = /^(system manufacturer|o\.?e\.?m\.?)$/i;
+const COMPANY_ENDING = /[\s,]+(inc|ltd|limited|corp|corporation|co|company|llc|gmbh)\.?$/i;
+
+/** A maker the known list does not have, as the scan wrote it, less "Co., Ltd." and the like. */
+function plainMaker(value) {
+  let text = cleanValue(value) ?? '';
+  if (FILLER_MAKER.test(text)) return '';
+  while (COMPANY_ENDING.test(text)) text = text.replace(COMPANY_ENDING, '');
+  return text;
 }
 
-/** How many of these machines are each brand, in RENTAL_BRANDS order; a brand with none is left out. */
+/**
+ * The machine's brand in capitals: DELL, HP, or whatever else it is (LENOVO,
+ * ASUS, a maker nobody listed). OTHERS only when the scan names no maker.
+ */
+export function rentalBrandOf(device) {
+  const vendor = vendorOf(device);
+  if (vendor) return vendor.toUpperCase();
+  const name = brandOf(device?.manufacturer)?.name
+    || plainMaker(device?.manufacturer)
+    || brandOf(device?.computerModel, device?.motherboardVendor)?.name
+    || plainMaker(device?.motherboardVendor);
+  return name ? name.toUpperCase() : UNKNOWN_BRAND;
+}
+
+/** How many of these machines are each brand: DELL, HP, then the rest by count, OTHERS (maker not known) last. */
 export function brandCounts(devices) {
-  return RENTAL_BRANDS
-    .map((brand) => ({ brand, count: devices.filter((device) => rentalBrandOf(device) === brand).length }))
-    .filter((entry) => entry.count > 0);
+  const counts = new Map();
+  for (const device of devices) {
+    const brand = rentalBrandOf(device);
+    counts.set(brand, (counts.get(brand) ?? 0) + 1);
+  }
+  const place = (brand) => ({ DELL: 0, HP: 1, [UNKNOWN_BRAND]: 3 }[brand] ?? 2);
+  return [...counts]
+    .map(([brand, count]) => ({ brand, count }))
+    .sort((a, b) => place(a.brand) - place(b.brand) || b.count - a.count || a.brand.localeCompare(b.brand));
 }
 
 /**

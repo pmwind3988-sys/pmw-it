@@ -50,15 +50,12 @@ export function heightOf(values, columns, widths) {
   return Math.min(lines * LINE_HEIGHT, MAX_ROW_HEIGHT);
 }
 
-export async function deviceWorkbook(exported) {
-  const { default: ExcelJS } = await import('exceljs');
+/** Adds one list to a workbook as a sheet of its own. The server log's file is written with it too. */
+export function addListSheet(wb, exported) {
   const { columns, sheet = 'Devices', frozenColumns = 1 } = exported;
   const firstFree = `${String.fromCharCode(65 + frozenColumns)}${HEADER_ROW + 1}`;
   const rows = exported.rows.map((row) => row.map(excelValue));
 
-  const wb = new ExcelJS.Workbook();
-  wb.creator = 'PMW IT Service Portal';
-  wb.created = exported.madeOn;
   const ws = wb.addWorksheet(sheet, {
     views: [{ state: 'frozen', xSplit: frozenColumns, ySplit: HEADER_ROW, topLeftCell: firstFree, activeCell: firstFree }],
     pageSetup: {
@@ -99,6 +96,15 @@ export async function deviceWorkbook(exported) {
     row.height = heightOf(values, columns, widths);
   });
   ws.getRow(HEADER_ROW).alignment = { vertical: 'middle' };
+  return ws;
+}
+
+export async function deviceWorkbook(exported) {
+  const { default: ExcelJS } = await import('exceljs');
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'PMW IT Service Portal';
+  wb.created = exported.madeOn;
+  addListSheet(wb, exported);
 
   return new Blob([await wb.xlsx.writeBuffer()], { type: XLSX_TYPE });
 }

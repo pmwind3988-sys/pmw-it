@@ -15,7 +15,7 @@ import { servicesFromEnv, portalOrigin, send, readBody } from './linkHandler.js'
 
 const GRAPH_AUDIENCES = new Set(['00000003-0000-0000-c000-000000000000', 'https://graph.microsoft.com']);
 
-function claimsOf(token) {
+export function claimsOf(token) {
   try {
     const [, payload] = String(token).split('.');
     return JSON.parse(Buffer.from(payload.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
@@ -57,7 +57,7 @@ export function createCallerCheck({ tenantId, portalClientId, fetchImpl = global
   };
 }
 
-const bearer = (req) => {
+export const bearer = (req) => {
   const header = req.headers?.authorization ?? req.headers?.Authorization ?? '';
   const match = /^Bearer\s+(.+)$/i.exec(String(header));
   return match ? match[1].trim() : '';

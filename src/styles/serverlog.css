@@ -1,0 +1,60 @@
+/* Server Log Access: the list, its two dialogs, and the printed QR page. */
+
+.sl-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 16px; }
+.sl-filters label:not(.sl-find) { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 500; color: var(--it-ink-soft); }
+.sl-filters .ff-input { width: auto; }
+.sl-find { align-items: center; gap: 8px; flex: 1 1 100%; color: var(--it-ink-soft); }
+.sl-filters .sl-find .ff-input { flex: 1; min-width: 0; }
+
+.sl-waiting {
+  margin: 0 0 16px; padding: 10px 14px; border-radius: 10px; font-size: 14px; line-height: 1.5;
+  border: 1px solid var(--it-line); background: var(--it-brand-wash); color: var(--it-ink);
+}
+
+.shell-body .sl-table table { min-width: 0; }
+.sl-table td { vertical-align: top; }
+.sl-when { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sl-name { font-weight: 600; overflow-wrap: anywhere; }
+.sl-name small { display: block; font-weight: 400; font-size: 12px; color: var(--it-ink-soft); }
+.sl-why { white-space: pre-line; overflow-wrap: anywhere; }
+
+/* On a phone each record is a block, so the purpose is read without scrolling sideways. */
+@media (max-width: 640px) {
+  .sl-filters label:not(.sl-find) { flex: 1 1 0; min-width: 0; }
+  .sl-filters .ff-input { width: 100%; min-width: 0; }
+  .sl-table thead { display: none; }
+  .sl-table table, .sl-table tbody, .sl-table tr, .sl-table td { display: block; }
+  .sl-table tr { padding: 12px 14px; border-bottom: 1px solid var(--it-line); }
+  .sl-table tr:last-child { border-bottom: 0; }
+  .shell-body .sl-table td { padding: 0; border: 0; }
+  .sl-table .sl-when { font-size: 13px; color: var(--it-ink-soft); }
+  .shell-body .sl-table .sl-why { padding-top: 4px; }
+}
+
+.sl-box { width: min(460px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; }
+.sl-box .ui-confirm-title { color: var(--it-ink); margin-bottom: 14px; }
+.sl-box .ff-field { margin-bottom: 16px; }
+.sl-added { margin: 0 0 16px; font-size: 13px; color: var(--it-good); }
+.sl-loading { display: flex; align-items: center; gap: 10px; }
+.sl-qr { display: grid; place-items: center; min-height: 240px; margin-bottom: 12px; }
+.sl-qr img { width: 240px; height: 240px; border-radius: 10px; background: #fff; padding: 8px; border: 1px solid var(--it-line); }
+.sl-url { font-family: var(--font-mono); text-overflow: ellipsis; }
+.sl-link-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 18px; }
+
+.sl-poster { display: none; }
+
+@page sl-poster { size: A4 portrait; margin: 18mm; }
+
+@media print {
+  body.sl-printing > *:not(.sl-poster) { display: none !important; }
+  body.sl-printing { background: #fff !important; }
+  body.sl-printing .sl-poster {
+    page: sl-poster; display: flex; flex-direction: column; align-items: center; text-align: center;
+    font-family: var(--font-family); color: #101828; background: #fff; break-inside: avoid;
+  }
+  .sl-poster h1 { margin: 10mm 0 3mm; font-size: 34pt; line-height: 1.1; color: #101828; }
+  .sl-poster p { margin: 0; font-size: 16pt; line-height: 1.4; max-width: 130mm; }
+  .sl-poster > img:not(:first-child) { width: 110mm; height: 110mm; margin: 10mm 0 6mm; }
+  .sl-poster .sl-poster-url { font-family: var(--font-mono); font-size: 11pt; max-width: none; }
+  .sl-poster .sl-poster-foot { margin-top: 8mm; font-size: 11pt; color: #566479; }
+}

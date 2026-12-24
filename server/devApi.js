@@ -1,6 +1,7 @@
 import { createFakeGraph } from './fakeGraph.js';
 import { createLinkApi } from './checklistLinkApi.js';
 import { createChecklistMailer } from './checklistMailer.js';
+import { createServerLogApi } from './serverLogApi.js';
 import { toLinkItem, fromLinkItem } from '../src/features/forms/links/linkSchema.js';
 import { reopenFields } from '../src/features/forms/links/linkChanges.js';
 import { IN, OUT, INDIVIDUAL } from '../src/features/forms/checklistForm.js';
@@ -15,6 +16,7 @@ import { IN, OUT, INDIVIDUAL } from '../src/features/forms/checklistForm.js';
  *   /c/DemoReqLnk   INDIVIDUAL REQUEST, items left for the employee
  *   /c/DemoReopen   signed, then REOPENED by IT: the signature can be kept
  *   /c/DemoEdited   signed, then EDITED by IT: the copy says so
+ *   /log/DemoSrvLog the server log's public form
  */
 
 // A small drawn stroke, so a kept signature is visible on the demo copy.
@@ -66,7 +68,10 @@ export async function createDevServices() {
       link('DemoReopen', IN, { employeeName: 'Lee Wei', employeeNo: 'E-3301', entity: 'PMW', checkedItems: ['Laptop'] }),
       link('DemoEdited', OUT, { employeeName: 'Nur Aisyah', employeeNo: 'E-4120', entity: 'PCI', checkedItems: ['Laptop', 'Mouse'] }),
     ],
-    settings: { checklistEmail: { enabled: true, to: ['it-assets@example.test'] } },
+    settings: {
+      checklistEmail: { enabled: true, to: ['it-assets@example.test'] },
+      serverLogLink: { code: 'DemoSrvLog' },
+    },
   });
   const realSend = graph.sendMail;
   graph.sendMail = async (mail) => {
@@ -92,8 +97,13 @@ export async function createDevServices() {
   const edited = await rowFor('DemoEdited');
   await graph.updateLink(edited.id, { EditedBy: 'IT Support (demo)', EditedOn: new Date().toISOString() });
 
+  const log = createServerLogApi({ graph });
+  await log.add({
+    name: 'Ravi Kumar', purpose: 'Replaced a failed disk in the file server', timeIn: '2025-11-03T09:20',
+  }, { name: 'IT Support (demo)' });
+
   return {
-    api, graph, mailer, config: { tenantId: 'demo', portalClientId: 'demo' },
+    api, log, graph, mailer, config: { tenantId: 'demo', portalClientId: 'demo' },
   };
 }
 

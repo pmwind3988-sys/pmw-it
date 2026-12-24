@@ -12,7 +12,7 @@ import UpdateCheckButton from './UpdateCheckButton';
 import {
   LayoutDashboard,
   ScanLine,
-  ClipboardList,
+  Server,
   CheckSquare,
   Menu,
   X,
@@ -32,14 +32,14 @@ import {
  * width. On a desktop it used to be a permanent column; it is now opened when
  * wanted, so the page gets the whole width the rest of the time.
  *
- * "New request" is not in the list: it is reached from the Requests screen,
- * and that entry stays highlighted while a request is open. The asset
- * checklist is a button in the bar at the top instead of a nav entry.
+ * Requests is hidden, not removed: `/requests` and `/it-boarding-form` still
+ * open by address. The asset checklist is a button in the bar at the top
+ * instead of a nav entry.
  */
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/requests', label: 'Requests', icon: ClipboardList, also: ['/it-boarding-form'] },
+  { to: '/server-log', label: 'Server Log Access', icon: Server },
   { to: '/devices', label: 'Device list', icon: Laptop },
   { to: '/assets/till', label: 'Till', icon: ScanLine },
   { to: '/assets', label: 'Asset inventory', icon: Package },
@@ -148,7 +148,7 @@ export default function AppShell({
   const isActive = (item) => onPath(item.to) || (item.also || []).some(onPath);
 
   // Without a `search` prop the bar still carries a box, and it takes you to the
-  // records with the query applied — the same box on every screen, one job.
+  // server log with the query applied — the same box on every screen, one job.
   const searchValue = search ? search.value : headerQuery;
   const onSearchChange = (value) => {
     if (search) search.onChange(value);
@@ -156,7 +156,7 @@ export default function AppShell({
   };
   const onSearchSubmit = (e) => {
     e.preventDefault();
-    if (!search && headerQuery.trim()) navigate(`/requests?q=${encodeURIComponent(headerQuery.trim())}`);
+    if (!search && headerQuery.trim()) navigate(`/server-log?q=${encodeURIComponent(headerQuery.trim())}`);
   };
 
   return (
@@ -251,8 +251,8 @@ export default function AppShell({
               <input
                 value={searchValue}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder={search?.placeholder || 'Search requests…'}
-                aria-label="Search requests"
+                placeholder={search?.placeholder || 'Search server log…'}
+                aria-label={search?.placeholder || 'Search server log'}
               />
             </form>
 

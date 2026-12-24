@@ -219,6 +219,30 @@ export const Copy = make('Copy', (
   </>
 ));
 
+export const ExternalLink = make('ExternalLink', (
+  <>
+    <path d="M14 4h6v6M20 4l-9 9" />
+    <path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" />
+  </>
+));
+
+export const QrCode = make('QrCode', (
+  <>
+    <rect x="4" y="4" width="6" height="6" rx="1" />
+    <rect x="14" y="4" width="6" height="6" rx="1" />
+    <rect x="4" y="14" width="6" height="6" rx="1" />
+    <path d="M14 14h2v2M20 14v2M14 20h2M20 20h-1M18 17h.01" />
+  </>
+));
+
+export const Server = make('Server', (
+  <>
+    <rect x="3" y="4" width="18" height="7" rx="2" />
+    <rect x="3" y="13" width="18" height="7" rx="2" />
+    <path d="M7 7.5h.01M7 16.5h.01" />
+  </>
+));
+
 export const Download = make('Download', (
   <>
     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />

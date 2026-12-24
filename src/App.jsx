@@ -9,6 +9,7 @@ import ChecklistLinksPage from './pages/ChecklistLinksPage';
 import ChecklistLinkEditPage from './pages/ChecklistLinkEditPage';
 import LoginPage from './pages/LoginPage';
 import ListPage from './pages/ListPage';
+import ServerLogPage from './pages/ServerLogPage';
 import DevicesPage from './pages/DevicesPage';
 import DeviceDetailPage from './pages/DeviceDetailPage';
 import AssetsPage from './pages/AssetsPage';
@@ -41,6 +42,8 @@ function App() {
         <Route path="/" element={<Homepage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/server-log" element={<ServerLogPage />} />
+        {/* Hidden from the menu since 2026-12-24; still opens by address. */}
         <Route path="/requests" element={<ListPage />} />
         <Route path="/list" element={<LegacyListRedirect />} />
         <Route path="/it-boarding-form" element={<FormPage />} />

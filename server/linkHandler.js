@@ -1,6 +1,7 @@
 import { createGraph } from './graph.js';
 import { createLinkApi } from './checklistLinkApi.js';
 import { createChecklistMailer } from './checklistMailer.js';
+import { createServerLogApi } from './serverLogApi.js';
 
 /**
  * HTTP around `createLinkApi`, written against Node's plain request and
@@ -58,7 +59,7 @@ export function servicesFromEnv(env = process.env) {
   const graph = createGraph(config);
   const mailer = createChecklistMailer({ graph, from: config.mailFrom });
   shared = {
-    config, graph, mailer, api: createLinkApi({ graph, mailer }),
+    config, graph, mailer, api: createLinkApi({ graph, mailer }), log: createServerLogApi({ graph }),
   };
   return shared;
 }

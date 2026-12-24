@@ -34,6 +34,7 @@ import './styles/assets.css';
 import './styles/records.css';
 import './styles/till.css';
 import './styles/forms.css';
+import './styles/serverlog.css';
 
 // MSAL request timeout (30 seconds)
 const MSAL_TIMEOUT_MS = 30000;

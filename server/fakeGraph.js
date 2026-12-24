@@ -7,7 +7,7 @@
  * two submissions cannot both claim one link.
  */
 
-import { ConflictError } from './errors.js';
+import { ConflictError, LockedError } from './errors.js';
 
 export { ConflictError };
 
@@ -19,6 +19,8 @@ export function createFakeGraph({
   const rows = new Map();
   const checklists = [];
   const files = new Map();
+  // The document library: path -> { eTag, bytes, webUrl }.
+  const documents = new Map();
   // Every email "sent": { from, to, subject, html, attachments }.
   const sent = [];
   const settingRows = new Map(Object.entries(settings));
@@ -36,6 +38,7 @@ export function createFakeGraph({
     rows,
     checklists,
     files,
+    documents,
     handoverRows,
     sent,
     settingRows,
@@ -96,6 +99,27 @@ export function createFakeGraph({
     async sendMail(mail) {
       if (fail.sendMail) throw new Error('sendMail failed (403): ErrorAccessDenied');
       sent.push(structuredClone(mail));
+    },
+
+    async readDocument(path) {
+      const file = documents.get(path);
+      return file ? { ...file } : null;
+    },
+
+    async writeDocument(path, bytes, { eTag } = {}) {
+      if (fail.locked && path.endsWith('.xlsx')) throw new LockedError();
+      if ((documents.get(path)?.eTag) !== eTag) throw new ConflictError();
+      version += 1;
+      documents.set(path, { eTag: `"v${version}"`, bytes, webUrl: `https://example.test/${encodeURI(path)}` });
+    },
+
+    async listDocuments(folder) {
+      return [...documents.keys()]
+        .filter((path) => path.startsWith(`${folder}/`)).map((path) => path.slice(folder.length + 1));
+    },
+
+    async deleteDocument(path) {
+      documents.delete(path);
     },
 
     async readSignature(fileName) {

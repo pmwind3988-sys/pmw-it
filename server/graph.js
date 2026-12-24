@@ -1,4 +1,4 @@
-import { ConflictError } from './errors.js';
+import { ConflictError, LockedError } from './errors.js';
 import { LINKS_LIST_NAME } from '../src/features/forms/links/linkSchema.js';
 import {
   CHECKLIST_LIST_NAME, SIGNATURE_LIBRARY_NAME,
@@ -69,10 +69,26 @@ export function createGraph({
 
     if (response.status === 412) throw new ConflictError();
     if (!response.ok) {
-      throw new Error(`Graph ${method} ${path} failed (${response.status}): ${await response.text()}`);
+      const error = new Error(`Graph ${method} ${path} failed (${response.status}): ${await response.text()}`);
+      error.status = response.status;
+      throw error;
     }
     return response;
   }
+
+  /** The site's own document library, addressed by a path inside it. */
+  const docPath = async (path) => (
+    `/sites/${await siteId()}/drive/root:/${path.split('/').map(encodeURIComponent).join('/')}:`
+  );
+
+  const orMissing = async (load, missing) => {
+    try {
+      return await load();
+    } catch (error) {
+      if (error.status === 404) return missing;
+      throw error;
+    }
+  };
 
   const once = (key, load) => {
     if (!cache.has(key)) {
@@ -223,6 +239,64 @@ export function createGraph({
           saveToSentItems: true,
         },
       });
+    },
+
+    /** `{ eTag, bytes, webUrl }` of a file in the document library, or null. */
+    async readDocument(path) {
+      return orMissing(async () => {
+        const base = await docPath(path);
+        // The eTag first: if the file changes before its content is read, the
+        // save that follows is refused and tried again, never blindly kept.
+        const meta = await (await call(`${base}?$select=eTag,webUrl`)).json();
+        const content = await call(`${base}/content`);
+        return { eTag: meta.eTag, webUrl: meta.webUrl, bytes: new Uint8Array(await content.arrayBuffer()) };
+      }, null);
+    },
+
+    /**
+     * Saves a file, making its folders. With an `eTag` it replaces exactly
+     * that version; without one the file must not exist yet. Either way a
+     * mismatch is a ConflictError, and a file open in Excel a LockedError.
+     * Through an upload session, because that is the upload Graph documents
+     * `If-Match` for.
+     */
+    async writeDocument(path, bytes, { eTag } = {}) {
+      const refused = (status) => {
+        if (status === 409 || status === 412) return new ConflictError('The file changed while it was being saved');
+        if (status === 423) return new LockedError();
+        return null;
+      };
+      let session;
+      try {
+        session = await (await call(`${await docPath(path)}/createUploadSession`, {
+          method: 'POST',
+          body: { item: { '@microsoft.graph.conflictBehavior': eTag ? 'replace' : 'fail' } },
+          headers: eTag ? { 'If-Match': eTag } : {},
+        })).json();
+      } catch (error) {
+        throw refused(error.status) ?? error;
+      }
+      // The upload address carries its own permission; a token must not be sent to it.
+      const response = await fetchImpl(session.uploadUrl, {
+        method: 'PUT',
+        headers: { 'Content-Range': `bytes 0-${bytes.length - 1}/${bytes.length}` },
+        body: bytes,
+      });
+      if (!response.ok) {
+        throw refused(response.status) ?? new Error(`Saving ${path} failed (${response.status}): ${await response.text()}`);
+      }
+    },
+
+    /** File names in a folder of the document library; none when it does not exist. */
+    async listDocuments(folder) {
+      return orMissing(async () => {
+        const response = await call(`${await docPath(folder)}/children?$select=name&$top=200`);
+        return (await response.json()).value.map((file) => file.name);
+      }, []);
+    },
+
+    async deleteDocument(path) {
+      await orMissing(async () => { await call((await docPath(path)).slice(0, -1), { method: 'DELETE' }); });
     },
 
     async readSignature(fileName) {

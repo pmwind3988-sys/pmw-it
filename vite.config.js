@@ -17,6 +17,15 @@ function checklistLinks(env) {
   let devApi = null
   let devServices = null
 
+  const services = async (server) => {
+    if (env.CHECKLIST_FAKE === '1' && !devServices) {
+      const { createDevServices } = await server.ssrLoadModule('/server/devApi.js')
+      devServices = await createDevServices()
+      devApi = devServices.api
+    }
+    return devServices ?? undefined
+  }
+
   return {
     name: 'checklist-links',
     configureServer(server) {
@@ -63,7 +72,28 @@ function checklistLinks(env) {
           return
         }
 
+        // The server log: its public form, and the portal's side of it.
+        const log = /^\/api\/log\/([^/]+)$/.exec(path)
+        if (log || path === '/api/server-log') {
+          try {
+            const { handleLogForm, handleLogRecords } = await server.ssrLoadModule('/server/serverLogHandler.js')
+            const fake = await services(server)
+            if (log) await handleLogForm(req, res, decodeURIComponent(log[1]), { services: fake, env })
+            else {
+              await handleLogRecords(req, res, {
+                services: fake,
+                env,
+                verifyCaller: fake ? async () => ({ name: 'IT Support (demo)', canAdd: true }) : undefined,
+              })
+            }
+          } catch (error) {
+            next(error)
+          }
+          return
+        }
+
         if (/^\/c\/[^/]+\/?$/.test(path)) req.url = '/checklist.html'
+        if (/^\/log\/[^/]+\/?$/.test(path)) req.url = '/serverlog.html'
         next()
       })
     },
@@ -99,12 +129,13 @@ export default defineConfig(({ command, mode }) => {
     build: {
       outDir: 'dist', // ← Vercel uses this
       rollupOptions: {
-        // Two pages: the portal, and the page a shared checklist link opens.
-        // The second carries the form kit and nothing else — no sign-in, no
+        // The portal, the page a shared checklist link opens, and the server
+        // log's public form. The last two carry the form kit and nothing else — no sign-in, no
         // portal routes — so a link cannot be walked back into the portal.
         input: {
           main: here('./index.html'),
           checklist: here('./checklist.html'),
+          serverlog: here('./serverlog.html'),
         },
       },
     },
@@ -114,7 +145,7 @@ export default defineConfig(({ command, mode }) => {
     // `export default "/assets/index-….html"` and no bundle at all. Nothing in
     // src imports an .html file, so the option had nothing to do.
     optimizeDeps: {
-      entries: ['src/main.jsx', 'src/public/checklist.jsx'],
+      entries: ['src/main.jsx', 'src/public/checklist.jsx', 'src/public/serverLog.jsx'],
     },
     test: {
       environment: 'node',

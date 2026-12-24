@@ -75,6 +75,8 @@ pmw-it/
 | `/login` | Sign-in poster + card |
 | `/dashboard` | Stat cards, charts, latest requests |
 | `/requests` | The records table; filters live in the query string |
+| `/server-log` | Server Log Access: who entered the server room, when and why (`?q=`, `from`, `to`). Show form QR (copy link, print the QR page, replace the link), Add old record, Export (Excel / CSV), Open Excel file. Took the place of Requests in the menu on 2026-12-24; `/requests` and `/it-boarding-form` still open by address |
+| `/log/:code` | **Public, no sign-in.** Its own page (`serverlog.html`): name and purpose; the server stamps the time in. Never shows a record |
 | `/list` | Legacy alias, redirects to `/requests` (keeps the query) |
 | `/it-boarding-form` | HR/manager raises an onboarding or offboarding event; several employees per submission, `?edit=<id>` opens a record |
 | `/asset-checklist` | The EMPLOYEE's own signed record of what they received or handed back — IN / OUT / INDIVIDUAL REQUEST, following the supplied reference form |
@@ -98,6 +100,10 @@ pmw-it/
 ## WHERE TO LOOK
 | Task | Location |
 |------|----------|
+| What a server log record is, and the rules for one | `src/features/serverlog/logRules.js` |
+| The server log's Excel file: reading, writing, the export's columns | `src/features/serverlog/logFile.js` |
+| Saving a visit, the "waiting" folder, the link check | `server/serverLogApi.js`; who may read or add, `server/serverLogHandler.js` |
+| The server log's page, dialogs, printed QR page | `src/pages/ServerLogPage.jsx`, `src/features/serverlog/ui/`, `src/public/PublicServerLog.jsx`, `src/styles/serverlog.css` |
 | Auth logic | `src/main.jsx` (MSAL init), `src/authConfig.js` |
 | Auth gate for a page | `src/components/AppShell.jsx` — pages do not gate themselves |
 | Timed-out session / auto sign-in | `src/context/SessionContext.jsx` |
@@ -1039,6 +1045,21 @@ merges every snapshot entity into the checklist's `Entity` choice column when
 the link is created, because the server has no right to add a choice later.
 Whoever may change the entity may change the department, and a department is
 always read against the entity that STANDS — IT's if IT fixed it.
+
+**The server log is an Excel file, not a list** (the user's call, 2026-12-24):
+`IT Portal/Server Log Access.xlsx` in the helpdesk site's document library, one
+real table, oldest first, rewritten whole on each save. SharePoint refuses a
+save while somebody has the file open, so a visit is NEVER written there first:
+it is saved as its own small file in `Server Log Access - waiting`, then
+`settle()` moves it in, on that visit, the next one, or the next time IT opens
+the page. A waiting file is deleted only when its `Ref` is SEEN in the workbook
+on a later read, which is also what makes two simultaneous saves safe. Keep the
+`Ref` column. Columns and sheets people add are carried across; a file whose
+headings are gone is refused, never overwritten. Only the server touches the
+file. `/api/server-log` takes the person's SHAREPOINT token and asks SharePoint
+what they may do on the site (read: open it; add: edit items). The one public
+link is `serverLogLink` in `IT Portal Settings`; replacing it stops the old QR.
+It needs the same server app as the checklist links and nothing more.
 
 **After sharing, IT can change a link — and nothing it changes is silent.**
 `linkChanges.js` (pure, tested) decides what each state offers and what each

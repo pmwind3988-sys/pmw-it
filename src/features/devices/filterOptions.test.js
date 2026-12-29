@@ -18,15 +18,46 @@ describe('buildFilterGroups', () => {
   ];
 
   it('offers each distinct department, with a blank one as Unassigned', () => {
-    const labels = find(buildFilterGroups(devices, ['F1']), 'place').items
+    const labels = find(buildFilterGroups(devices), 'place').items
       .filter((o) => o.filter === 'department').map((o) => o.value);
     expect(labels).toEqual(['HR', 'Unassigned']);
   });
 
-  it('adds Unassigned to the location choices from the prop', () => {
-    const locations = find(buildFilterGroups(devices, ['F3', 'F1']), 'place').items
+  it('offers only the locations machines are at, and Unassigned only when one has none', () => {
+    const locationsOf = (list) => find(buildFilterGroups(list), 'place').items
       .filter((o) => o.filter === 'location').map((o) => o.value);
-    expect(locations).toEqual(['F1', 'F3', 'Unassigned']);
+    expect(locationsOf(devices)).toEqual(['F1']);
+    expect(locationsOf([...devices, machine({ location: ' winabumi ' }), machine({ location: '' })]))
+      .toEqual(['F1', 'Unassigned', 'WINABUMI']);
+  });
+
+  it('drops a department once no machine carries it', () => {
+    const renamed = devices.map((d) => ({ ...d, department: 'Human Resources' }));
+    const values = find(buildFilterGroups(renamed), 'place').items
+      .filter((o) => o.filter === 'department').map((o) => o.value);
+    expect(values).toEqual(['Human Resources']);
+  });
+
+  it('adds a tag as soon as a machine carries a new value', () => {
+    const added = machine({ id: 3, department: 'Marketing', location: 'KL', scanVersion: 'masterlist', status: 'In repair' });
+    const tags = (list) => buildFilterGroups(list).flatMap((g) => g.items).map((o) => `${o.filter}:${o.value}`);
+    const wanted = ['department:Marketing', 'location:KL', 'scan:rough', 'status:In repair'];
+    expect(tags(devices).filter((t) => wanted.includes(t))).toEqual([]);
+    expect(tags([...devices, added])).toEqual(expect.arrayContaining(wanted));
+  });
+
+  it('never offers a choice that finds nothing, apart from the wide statuses', () => {
+    const items = buildFilterGroups(devices).flatMap((group) => group.items);
+    const dead = items.filter((o) => o.value !== 'All'
+      && applyFilters(devices, { [o.filter]: o.value }).length === 0);
+    expect(dead).toEqual([]);
+    expect(items.some((o) => o.value === 'In repair')).toBe(false);
+  });
+
+  it('keeps the wide statuses, and no empty group, when there are no machines', () => {
+    const groups = buildFilterGroups([]);
+    expect(groups.map((g) => g.id)).toEqual(['place']);
+    expect(groups[0].items.map((o) => o.value)).toEqual([IN_FLEET, 'Not retired', 'All']);
   });
 
   it('lists the RAM sizes numerically, not as text', () => {
@@ -43,7 +74,7 @@ describe('buildFilterGroups', () => {
   });
 
   it('every option the menu offers is a filter key applyFilters understands', () => {
-    const keys = buildFilterGroups(devices, ['F1'])
+    const keys = buildFilterGroups(devices)
       .flatMap((group) => group.items.map((item) => item.filter));
     for (const key of new Set(keys)) {
       // An unknown key matches everything; a known one can match fewer.
@@ -80,14 +111,14 @@ describe('chipLabel', () => {
 
 describe('licence, software and scan options', () => {
   const devices = [
-    machine({ id: 1, scanVersion: '2', windowsActivation: 'Not activated', deviceJoin: 'Not joined', officeLicenseType: 'Microsoft 365' }),
+    machine({ id: 1, scanVersion: '2', windowsActivation: 'Not activated', deviceJoin: 'Not joined', officeLicenseType: 'Microsoft 365', officePersonal: true }),
     machine({ id: 2, scanVersion: '1', windowsActivation: null, deviceJoin: null }),
   ];
-  const groups = buildFilterGroups(devices, []);
+  const groups = buildFilterGroups(devices);
   const items = groups.flatMap((g) => g.items);
 
-  it('offers the three scan kinds and the personal Office flag', () => {
-    expect(items.filter((i) => i.filter === 'scan').map((i) => i.value)).toEqual(['new', 'basic', 'old']);
+  it('offers the scan kinds machines have and the personal Office flag', () => {
+    expect(items.filter((i) => i.filter === 'scan').map((i) => i.value)).toEqual(['new', 'old']);
     expect(items.some((i) => i.filter === 'officewarn' && i.value === 'yes')).toBe(true);
   });
 

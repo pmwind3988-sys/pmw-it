@@ -50,7 +50,6 @@ const NAME_COLUMN = ALL_COLUMNS.find((column) => column.key === NAME_KEY);
 const CELL_ENTRIES = 2;
 
 const TYPE_OPTIONS = ['Laptop', 'Desktop', 'Unknown'];
-const NO_LOCATIONS = [];
 
 const GRADE_KEYS = new Set(['gradeCpu', 'gradeRam', 'gradeStorage', 'gradeGraphics', 'gradeWindows']);
 
@@ -128,7 +127,6 @@ const byName = (a, b) =>
 
 export default function DeviceTable({
   devices, filters, onFilterChange, onSave, onDelete, onDeleteMany, onRename, onMarkRental, onSetRentalDetails, busy,
-  locationOptions = NO_LOCATIONS,
 }) {
   // Removing is admin-only: without the handlers there are no ticks, no
   // Remove in the row menu and no bulk bar, rather than controls that fail.
@@ -194,8 +192,8 @@ export default function DeviceTable({
   }), [filters]);
 
   const groups = useMemo(
-    () => buildFilterGroups(devices, locationOptions),
-    [devices, locationOptions],
+    () => buildFilterGroups(devices),
+    [devices],
   );
 
   // How many machines the typed program name keeps, under the same status

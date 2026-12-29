@@ -29,7 +29,7 @@ import RenameDialog from '../features/devices/ui/RenameDialog';
 import { provisionLists } from '../features/devices/sharepoint/provisionLists';
 import { matchIncoming, noticeFor } from '../features/devices/lifecycle/matchIncoming';
 import { replacementsFor, unanswered } from '../features/devices/lifecycle/replacements';
-import { locationsIn, cleanLocation } from '../features/devices/map/locations';
+import { cleanLocation } from '../features/devices/map/locations';
 import { fileNameLocations } from '../features/devices/map/fileNameLocations';
 import { inFleet, statusOf, SPARE } from '../features/devices/lifecycle/status';
 import { performLifecycle } from '../features/devices/sharepoint/writeLifecycle';
@@ -150,7 +150,6 @@ export default function DevicesPage() {
     }
     return newest;
   }, [saved]);
-  const locationOptions = useMemo(() => locationsIn(saved), [saved]);
 
   const flagged = merged.filter((device) => issuesFor(device).length > 0).length;
   const included = merged.filter((device) => !excluded.has(device.sourceFileName)).length;
@@ -587,7 +586,6 @@ export default function DevicesPage() {
               onSetRentalDetails={handleRentalDetails}
               onRename={isAdmin ? openRename : undefined}
               busy={rowBusy}
-              locationOptions={locationOptions}
             />
             {renameFor && (
               <RenameDialog device={renameFor} devices={saved} busy={renaming} error={renameError}

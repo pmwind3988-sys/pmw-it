@@ -1,6 +1,7 @@
 import { rentalOrdersOf } from './rental.js';
 import { GRADES, PARTS } from './standards/defaultStandard';
-import { IN_FLEET, NOT_RETIRED, labelOf, ramBucket, UNASSIGNED } from './deviceFilters';
+import { applyFilters, IN_FLEET, NOT_RETIRED, labelOf, ramBucket } from './deviceFilters';
+import { cleanLocation } from './map/locations.js';
 import { securityRiskOf } from './health';
 import { SCAN_LABELS } from './fleetFacts.js';
 import { EMPLOYEE_STATUSES } from './employee/employeeDirectory.js';
@@ -8,8 +9,8 @@ import { STATUS_ORDER } from './warranty/warranty.js';
 
 /**
  * What the List view's "+ Filter" menu offers, and how an active filter reads
- * on its chip. Pure: the menu is built from the machines that exist, so it
- * never offers a department or a licence nobody has.
+ * on its chip. Pure: a choice no machine matches is never offered, whether it
+ * is a renamed department or a fixed choice such as "In repair".
  *
  * Every option is { filter, value, label } and choosing one writes that
  * `filter` key with that `value` -- the same keys `applyFilters` reads.
@@ -75,12 +76,23 @@ export function chipLabel(key, value) {
   return `${FILTER_LABELS[key] ?? key}: ${value}`;
 }
 
+/** The wide statuses, offered even when they match nothing: they are the way back out of a narrow one. */
+const ALWAYS_OFFERED = new Set([IN_FLEET, NOT_RETIRED, 'All']);
 
 /** The menu's groups, each a title and its options, in the order the menu shows them. */
-export function buildFilterGroups(devices, locationOptions = []) {
-  const locations = sortedUnique([...locationOptions, UNASSIGNED]);
+export function buildFilterGroups(devices) {
+  // Asked of the List's own matchers, so a choice offered is one that finds something.
+  const inUse = ({ filter, value }) => (filter === 'status' && ALWAYS_OFFERED.has(value))
+    || applyFilters(devices, { [filter]: value }).length > 0;
 
-  const riskBands = RISK_BANDS.filter((band) => devices.some((d) => securityRiskOf(d.riskLevel) === band));
+  return allFilterGroups(devices)
+    .map((group) => ({ ...group, items: group.items.filter(inUse) }))
+    .filter((group) => group.items.length > 0);
+}
+
+/** Every choice there could be, before the ones nothing matches are dropped. */
+function allFilterGroups(devices) {
+  const locations = sortedUnique(devices.map((d) => labelOf(cleanLocation(d.location))));
 
   const ramValues = sortedUnique(devices.map((d) => ramBucket(d.installedRamGB)))
     .sort((a, b) => ramSize(a) - ramSize(b));
@@ -126,7 +138,7 @@ export function buildFilterGroups(devices, locationOptions = []) {
         pickOnce('av', 'Unprotected', 'No antivirus'),
         ...sortedUnique(devices.map((d) => labelOf(d.licenseStatus)))
           .map((l) => option('license', l)),
-        ...riskBands.map((band) => option('risk', band)),
+        ...RISK_BANDS.map((band) => option('risk', band)),
         ...sortedUnique(devices.map((d) => labelOf(d.windowsLicenseType)))
           .map((w) => option('winlicence', w)),
         ...sortedUnique(devices.map((d) => labelOf(d.windowsActivation)))
@@ -154,6 +166,7 @@ export function buildFilterGroups(devices, locationOptions = []) {
         option('scan', 'new', SCAN_LABELS.new),
         option('scan', 'basic', SCAN_LABELS.basic),
         option('scan', 'old', SCAN_LABELS.old),
+        option('scan', 'rough', SCAN_LABELS.rough),
         ...STATUS_ORDER.map((status) => option('warranty', status)),
         option('rental', 'yes', 'Rental only'),
         option('rental', 'no', 'Not rental'),

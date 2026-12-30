@@ -136,6 +136,7 @@ export async function deviceWorkbook(exported) {
   wb.creator = 'PMW IT Service Portal';
   wb.created = exported.madeOn;
   addListSheet(wb, exported);
+  for (const more of exported.moreSheets ?? []) addListSheet(wb, more);
 
   return new Blob([await wb.xlsx.writeBuffer()], { type: XLSX_TYPE });
 }

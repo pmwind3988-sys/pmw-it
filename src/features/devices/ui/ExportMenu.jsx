@@ -16,8 +16,8 @@ function download(blob, name) {
 /**
  * The Export button and its menu: each scope offered as Excel or CSV.
  *
- * A scope is `{ id, label, detail, empty, title, build }`, where `build()`
- * returns the rows in the shape `deviceWorkbook` and `deviceCsv` read. It is
+ * A scope is `{ id, label, detail, empty, title, build }`, where `build(format)`
+ * returns (or promises) the rows in the shape `deviceWorkbook` and `deviceCsv` read. It is
  * called only when somebody picks a format. Shared with the In / Out records.
  */
 export default function ExportMenu({ scopes, disabled = false }) {
@@ -47,7 +47,7 @@ export default function ExportMenu({ scopes, disabled = false }) {
     setError('');
     setWorking(true);
     try {
-      const exported = scope.build();
+      const exported = await scope.build(format);
       const day = formatMYT(exported.madeOn.getTime(), 'date').split('/').reverse().join('-');
       const name = `${scope.title} ${day}`;
       if (format === 'xlsx') {

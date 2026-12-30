@@ -14,6 +14,8 @@ import ReviewGrid from '../features/devices/ui/ReviewGrid';
 import SaveProgress from '../features/devices/ui/SaveProgress';
 import DeviceTable from '../features/devices/ui/DeviceTable';
 import DeviceMap from '../features/devices/ui/DeviceMap';
+import PrintersView from '../features/devices/ui/PrintersView';
+import { readPrinters } from '../features/devices/sharepoint/printersStore';
 import DeviceFinder from '../features/devices/ui/DeviceFinder';
 import StandardsPage from '../features/devices/ui/StandardsPage';
 import { importFiles, mergeImports } from '../features/devices/importFiles';
@@ -53,9 +55,10 @@ const FILTER_KEYS = [
   'winlicence', 'winact', 'officelic', 'officewarn', 'joined', 'software', 'scan', 'warranty', 'rental', 'rentalOrder', 'employee',
 ];
 
-/** The two views a person switches between (the To do view was removed 2026-12-01). The URL keys are the old tab keys. */
+/** The views a person switches between (the To do view was removed 2026-12-01). The URL keys are the old tab keys. */
 const VIEWS = [
   { key: 'register', label: 'List' },
+  { key: 'printers', label: 'Printers' },
   { key: 'map', label: 'Places' },
 ];
 
@@ -77,6 +80,8 @@ export default function DevicesPage() {
   const [renameFor, setRenameFor] = useState(null);
   const [renaming, setRenaming] = useState(false);
   const [renameError, setRenameError] = useState('');
+  // Bumped by Refresh: the Printers view reads its own list, and starts again.
+  const [printerRead, setPrinterRead] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
   const menuButtonRef = useRef(null);
@@ -437,6 +442,12 @@ export default function DevicesPage() {
       }
     });
 
+  /** Read when "Everything" is exported, so its Printers sheet is never out of date. */
+  const loadPrinters = async () => {
+    const tokenRes = await getToken();
+    return readPrinters(SHAREPOINT_SITE_URL, tokenRes.accessToken);
+  };
+
   const openRename = (device) => {
     setRenameError('');
     setRenameFor(device);
@@ -479,7 +490,7 @@ export default function DevicesPage() {
   );
 
   const stepIndex = { drop: 0, review: 1, save: 2 }[stage] ?? 0;
-  const showFinder = view === 'map' || view === 'register';
+  const showSwitch = VIEWS.some(({ key }) => key === view);
   const settingsNote = standards.note || standards.error;
   const factLine = [
     `${fleet.length} in use`,
@@ -525,7 +536,7 @@ export default function DevicesPage() {
               type="button"
               className="dvp-menu-item"
               disabled={loading}
-              onClick={() => { setMenuOpen(false); reload(); }}
+              onClick={() => { setMenuOpen(false); reload(); setPrinterRead((n) => n + 1); }}
             >
               <RefreshCw size={14} /> Refresh
             </button>
@@ -559,10 +570,10 @@ export default function DevicesPage() {
   return (
     <AppShell title="Devices" subtitle={factLine} actions={actions}>
       <div className="dv-graded dvp-page" style={gradeCssVars(standards.standard.colors)}>
-        {showFinder && (
+        {showSwitch && (
           <div className="dvp-toolbar">
-            {/* The List has its own search over the same fields; two boxes would be one too many. */}
-            {view !== 'register' && <DeviceFinder devices={saved} />}
+            {/* List and Printers have their own search; two boxes would be one too many. */}
+            {view === 'map' && <DeviceFinder devices={saved} />}
             {viewSwitch}
           </div>
         )}
@@ -570,6 +581,8 @@ export default function DevicesPage() {
         {error && <ErrorBanner message={error} onRetry={reload} />}
 
         {view === 'map' && <DeviceMap devices={saved} loading={loading} params={params} standard={standards.standard} />}
+
+        {view === 'printers' && <PrintersView key={printerRead} devices={saved} canRemove={isAdmin} />}
 
         {view === 'register' && (
           <>
@@ -583,6 +596,7 @@ export default function DevicesPage() {
               onDelete={isAdmin ? handleRowDelete : undefined}
               onDeleteMany={isAdmin ? handleRowDeleteMany : undefined}
               onMarkRental={handleMarkRental}
+              loadPrinters={loadPrinters}
               onSetRentalDetails={handleRentalDetails}
               onRename={isAdmin ? openRename : undefined}
               busy={rowBusy}

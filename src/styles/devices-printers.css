@@ -1,0 +1,57 @@
+/* devices-printers — the Printers view under Devices. Loads after devices-list.css,
+   whose search box and count row it reuses. */
+.pr-table { width: 100%; border-collapse: collapse; font-size: 14px; color: var(--it-ink); }
+.pr-table th { padding: 10px 12px; text-align: left; font-size: 13px; font-weight: 600; color: var(--it-ink-soft); background: var(--it-thead); }
+.pr-table td { padding: 10px 12px; border-bottom: 1px solid var(--it-line); vertical-align: middle; overflow-wrap: anywhere; }
+.pr-table tr:last-child td { border-bottom: 0; }
+.pr-name { font-weight: 600; }
+.pr-serial { font-family: var(--font-mono); font-size: 13px; }
+.pr-none { color: var(--it-ink-soft); }
+.pr-actions { text-align: right; white-space: nowrap; }
+.pr-actions .ui-btn + .ui-btn { margin-left: 6px; }
+.pr-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pr-note { display: block; margin: 0; font-size: 13px; color: #92500a; }
+[data-theme='dark'] .pr-note { color: #f0b660; }
+.pr-error { margin: 0; font-size: 14px; color: var(--it-danger); }
+
+.pr-review { list-style: none; margin: 0; padding: 0; }
+.pr-review-row { display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid var(--it-line); }
+.pr-review-row > .dt-tick { flex: none; margin-top: 34px; }
+.pr-fields { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 2.2fr) minmax(0, 1.2fr) minmax(0, 0.9fr); gap: 6px 10px; }
+.pr-fields p { grid-column: 1 / -1; }
+.pr-sheet { margin: 0; font-size: 13px; color: var(--it-ink-soft); }
+.pr-out .pr-fields { opacity: 0.5; }
+
+/* Counts: three short lists side by side, each line a button that narrows the table. */
+.pr-counts { padding: 18px 20px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.pr-counts h2 { margin: 0 0 6px; font-size: 14px; font-weight: 700; color: var(--it-ink); }
+.pr-counts ul { list-style: none; margin: 0; padding: 0; max-height: 264px; overflow-y: auto; }
+.pr-counts button {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px;
+  padding: 6px 10px; border: 0; border-radius: 8px; background: none; color: var(--it-ink); font: inherit; font-size: 14px;
+  text-align: left; cursor: pointer;
+}
+.pr-counts button:hover { background: var(--it-thead); }
+.pr-counts button:focus-visible { outline: 2px solid var(--it-brand); outline-offset: -2px; }
+.pr-counts button[aria-pressed='true'] { background: var(--it-brand-wash); color: var(--it-brand); }
+.pr-counts span { min-width: 0; overflow-wrap: anywhere; }
+.pr-counts small { display: block; font-size: 12px; color: var(--it-ink-soft); }
+
+@media (max-width: 900px) {
+  .pr-counts { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .pr-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* On a phone each printer is a block: its name, then one labelled line per field. */
+@media (max-width: 700px) {
+  .pr-table thead { display: none; }
+  .pr-table, .pr-table tbody, .pr-table tr, .pr-table td { display: block; }
+  .pr-table tr { padding: 12px 0; border-bottom: 1px solid var(--it-line); }
+  .pr-table tr:last-child { border-bottom: 0; }
+  .pr-table td { padding: 3px 0; border: 0; }
+  .pr-table td[data-label]::before { content: attr(data-label); display: inline-block; width: 96px; font-size: 13px; color: var(--it-ink-soft); }
+  .pr-actions { text-align: left; padding-top: 8px; }
+}
+@media (max-width: 480px) {
+  .pr-fields { grid-template-columns: minmax(0, 1fr); }
+}

@@ -28,6 +28,7 @@ import './styles/devices.css';
 import './styles/devices-page.css';
 import './styles/devices-places.css';
 import './styles/devices-list.css';
+import './styles/devices-printers.css';
 import './styles/devices-machine.css';
 import './styles/semantic.css';
 import './styles/assets.css';

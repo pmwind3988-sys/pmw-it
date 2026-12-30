@@ -126,7 +126,7 @@ const byName = (a, b) =>
   String(a.computerName ?? '').localeCompare(String(b.computerName ?? ''));
 
 export default function DeviceTable({
-  devices, filters, onFilterChange, onSave, onDelete, onDeleteMany, onRename, onMarkRental, onSetRentalDetails, busy,
+  devices, filters, onFilterChange, onSave, onDelete, onDeleteMany, onRename, onMarkRental, onSetRentalDetails, loadPrinters, busy,
 }) {
   // Removing is admin-only: without the handlers there are no ticks, no
   // Remove in the row menu and no bulk bar, rather than controls that fail.
@@ -619,6 +619,7 @@ export default function DeviceTable({
           columns={viewedColumns}
           devices={devices}
           filterNote={filterNote}
+          loadPrinters={loadPrinters}
         />
       </div>
 

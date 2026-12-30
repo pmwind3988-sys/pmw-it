@@ -51,6 +51,11 @@ describe('deviceCsv', () => {
       .toMatch(/\r\nPC-1,"Aina, Rahman",Intel UHD; NVIDIA T500,05\/01\/2026,-5\r\n$/);
   });
 
+  it('keeps every machine on one line', () => {
+    const csv = deviceCsv(buildDeviceExport([{ computerName: 'X', remarks: 'one\r\ntwo' }], pick('remarks')));
+    expect(csv).toMatch(/\r\nX,one; two\r\n$/);
+  });
+
   it('starts with a byte-order mark and disarms formulas', () => {
     const csv = deviceCsv(buildDeviceExport([{ computerName: '=1+1' }], pick()));
     expect(csv.charCodeAt(0)).toBe(0xFEFF);
@@ -77,11 +82,32 @@ describe('deviceWorkbook', () => {
     expect(ws.getRow(4).height).toBeLessThan(100);
   });
 
-  it('sizes by the longest line, not the whole text, and stays inside Excel\'s limits', () => {
+  it('shows a long line whole, and grows the row only for real line breaks', () => {
     const note = { header: 'Note', type: 'plain' };
-    expect(widthOf(note, ['a'.repeat(20), 'one\ntwo'])).toBe(22);
-    expect(widthOf(note, ['a'.repeat(200)])).toBe(48);
+    const long = 'a'.repeat(120);
+    const width = widthOf(note, [long, 'one\ntwo']);
+    expect(width).toBeGreaterThan(120);
+    expect(heightOf([long], [note], [width])).toBe(15);
     expect(heightOf(['one\ntwo\nthree'], [note], [20])).toBe(45);
+  });
+
+  it('gives capitals and the header beside its filter arrow enough room', () => {
+    expect(widthOf({ header: 'Location', type: 'plain' }, ['CORPORATE'])).toBeGreaterThanOrEqual(14);
+    expect(widthOf({ header: 'Employee no.', type: 'plain' }, ['05757'])).toBeGreaterThanOrEqual(18);
+  });
+
+  it('stays inside its limits, wrapping what is wider', () => {
+    const note = { header: 'Note', type: 'plain' };
+    expect(widthOf(note, ['a'.repeat(900)])).toBe(200);
+    expect(widthOf(note, ['a'.repeat(900)], 60)).toBe(60);
+    expect(widthOf({ ...note, oneLine: true }, ['a'.repeat(900)])).toBe(48);
+    expect(heightOf(['a'.repeat(900)], [note], [200])).toBeGreaterThanOrEqual(75);
     expect(heightOf(['x\n'.repeat(90)], [note], [20])).toBe(409);
+  });
+
+  it('never breaks a single word across lines', async () => {
+    const ws = await readBack(buildDeviceExport([{ ...PC, location: 'CORPORATE' }], pick('location', 'gpuList')));
+    expect(ws.getCell('B4').alignment?.wrapText).toBeFalsy();
+    expect(ws.getCell('C4').alignment.wrapText).toBe(true);
   });
 });

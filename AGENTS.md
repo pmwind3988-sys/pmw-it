@@ -398,7 +398,9 @@ retired included) and writes `ALL_COLUMNS`. Dates are moved onto the Malaysian
 clock before `exceljs` sees them, because it writes a Date's UTC clock. Headers
 are made unique ignoring capitals ("Drive serials" / "Drive Serials"), or Excel
 "repairs" the file. Installed software and Extra Fields stay on one line; every
-other column wraps and grows its row.
+other column is as wide as its longest line (up to 200; 60 on a sheet of 14 columns
+or fewer, which prints one page wide) and a row grows only for real line breaks.
+A CSV cannot hold widths or heights, so its cells never contain a line break.
 
 **"+ Estimate" adds machines nobody has listed, without inventing rows.** On any
 layer of Places (a region heading, a site, a department, a department's own

@@ -13,7 +13,11 @@ import { XLSX_TYPE } from './groupWorkbook.js';
 const FORMATS = { date: 'dd/mm/yyyy', datetime: 'dd/mm/yyyy hh:mm' };
 const DATE_WIDTH = { date: 12, datetime: 18 };
 const MIN_WIDTH = 8;
-const MAX_WIDTH = 48;
+/** Wide enough that a line is shown whole. Excel itself allows 255. */
+const MAX_WIDTH = 200;
+/** A sheet printed one page wide, and a column kept on one line, stay narrower. */
+const PAGE_MAX_WIDTH = 60;
+const ONE_LINE_WIDTH = 48;
 const LINE_HEIGHT = 15;
 // Excel's own limits: a taller row or a longer cell makes the file need "repair".
 const MAX_ROW_HEIGHT = 409;
@@ -27,25 +31,49 @@ const excelValue = (value) => {
   return typeof value === 'string' ? value.slice(0, MAX_CELL) : value;
 };
 
-/** Wide enough for the longest line, and for the header beside its filter arrow. */
-export function widthOf(column, values) {
-  let longest = column.header.length + 2;
+/**
+ * How much room a line needs, in Excel's unit: the width of one digit. Letters
+ * are not all alike in Calibri, and capitals are wider than digits. The slack is
+ * for a zoomed-out sheet, where Excel draws text wider than the cell shrinks.
+ */
+const SLACK = 1.15;
+const unitsOf = (line) => {
+  let units = 0;
+  for (const ch of line) {
+    if (/[MWmw@%]/.test(ch)) units += 1.7;
+    else if (/[A-Z&#]/.test(ch)) units += 1.2;
+    else if (/[ijlI.,:;'|!()[\] -]/.test(ch)) units += 0.6;
+    else if (ch.codePointAt(0) > 0x2E7F) units += 2;
+    else units += 1.05;
+  }
+  return units * SLACK;
+};
+const PADDING = 2;
+/** The filter arrow keeps its size when the sheet is zoomed out, so it needs extra. */
+const HEADER_EXTRA = 5;
+
+/** Wide enough for the longest line, and for the bold header beside its filter arrow. */
+export function widthOf(column, values, max = MAX_WIDTH) {
+  const header = Math.ceil(unitsOf(column.header)) + HEADER_EXTRA;
+  let longest = 0;
   for (const value of values) {
     if (value === null) continue;
-    if (value instanceof Date) longest = Math.max(longest, DATE_WIDTH[column.type] - 2);
-    else for (const line of String(value).split('\n')) longest = Math.max(longest, line.length);
+    if (value instanceof Date) longest = Math.max(longest, DATE_WIDTH[column.type]);
+    else for (const line of String(value).split('\n')) longest = Math.max(longest, unitsOf(line) + PADDING);
   }
-  return Math.min(Math.max(longest + 2, MIN_WIDTH), MAX_WIDTH);
+  const cap = column.oneLine ? Math.min(max, ONE_LINE_WIDTH) : max;
+  return Math.max(Math.min(Math.ceil(longest), cap), header, MIN_WIDTH);
 }
+
+/** How many lines a cell takes up in a column of this width. */
+const linesIn = (value, width) => value.split('\n')
+  .reduce((sum, line) => sum + Math.max(Math.ceil(unitsOf(line) / Math.max(width - PADDING, 1)), 1), 0);
 
 /** Tall enough for the cell with most lines: Excel does not grow a row by itself on opening. */
 export function heightOf(values, columns, widths) {
   let lines = 1;
   values.forEach((value, i) => {
-    if (typeof value !== 'string' || columns[i].oneLine) return;
-    const room = Math.max(widths[i] - 2, 1);
-    const needed = value.split('\n').reduce((sum, line) => sum + Math.max(Math.ceil(line.length / room), 1), 0);
-    lines = Math.max(lines, needed);
+    if (typeof value === 'string' && !columns[i].oneLine) lines = Math.max(lines, linesIn(value, widths[i]));
   });
   return Math.min(lines * LINE_HEIGHT, MAX_ROW_HEIGHT);
 }
@@ -73,7 +101,8 @@ export function addListSheet(wb, exported) {
   ws.getCell('A2').value = exported.headline;
   ws.getCell('A2').font = { size: 10, color: { argb: 'FF566479' } };
 
-  const widths = columns.map((column, i) => widthOf(column, rows.map((row) => row[i])));
+  const maxWidth = columns.length <= ONE_PAGE_COLUMNS ? PAGE_MAX_WIDTH : MAX_WIDTH;
+  const widths = columns.map((column, i) => widthOf(column, rows.map((row) => row[i]), maxWidth));
   widths.forEach((width, i) => { ws.getColumn(i + 1).width = width; });
 
   ws.addTable({
@@ -91,7 +120,9 @@ export function addListSheet(wb, exported) {
     columns.forEach((column, i) => {
       const cell = row.getCell(i + 1);
       if (FORMATS[column.type]) cell.numFmt = FORMATS[column.type];
-      cell.alignment = { vertical: 'top', wrapText: !column.oneLine };
+      // Wrap only what has more than one line, so a single word is never broken in two.
+      const wrapText = !column.oneLine && typeof values[i] === 'string' && linesIn(values[i], widths[i]) > 1;
+      cell.alignment = { vertical: 'top', wrapText };
     });
     row.height = heightOf(values, columns, widths);
   });

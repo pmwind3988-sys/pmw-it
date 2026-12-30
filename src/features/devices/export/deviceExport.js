@@ -87,7 +87,8 @@ function csvCell(value, type) {
     const day = `${pad(value.getUTCDate())}/${pad(value.getUTCMonth() + 1)}/${value.getUTCFullYear()}`;
     return type === 'date' ? day : `${day} ${pad(value.getUTCHours())}:${pad(value.getUTCMinutes())}`;
   }
-  const text = Array.isArray(value) ? value.join('; ') : value;
+  // One line a machine: a line break inside a cell makes Excel open the row tall.
+  const text = (Array.isArray(value) ? value.join('; ') : value).replace(/\s*[\r\n]+\s*/g, '; ');
   // A leading = + - @ would run as a formula in Excel; quote it as text.
   const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;

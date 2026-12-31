@@ -3,7 +3,7 @@ import Button from '../../../components/ui/Button';
 import Dialog from '../../../components/ui/Dialog';
 import { Printer } from '../../../components/ui/Icons';
 import {
-  COLOUR, guessRegion, MONO, PRINTER_REGIONS, sharedSerials, sharesSerial,
+  chosenRegion, COLOUR, guessRegion, MONO, PRINTER_REGIONS, sharedSerials, sharesSerial,
 } from '../printers/printerSheet';
 
 const FIELDS = [
@@ -17,7 +17,7 @@ const FIELDS = [
 export default function PrinterDialog({ printer, printers, choices, onSave, onClose }) {
   const id = useId();
   const [form, setForm] = useState({
-    id: printer?.id ?? null, name: '', serial: '', colour: '', region: '', location: '', department: '', ...printer,
+    id: printer?.id ?? null, name: '', serial: '', colour: '', region: '', location: '', department: '', ...printer, ...(printer && { region: chosenRegion(printer) }),
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

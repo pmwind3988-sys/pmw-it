@@ -181,23 +181,32 @@ export function planPrinterImport(incoming, saved) {
 }
 
 /** Regions a printer can be in, in the order they are offered. */
-export const PRINTER_REGIONS = ['Perak', 'Winabumi', 'KL', 'Sabah'];
+const EAST = 'Sabah/Sarawak';
+export const PRINTER_REGIONS = ['Perak', 'KL', EAST];
 
 /**
- * The region the place and the sheet's own words point to. A PMW Winabumi
- * printer is Winabumi wherever it stands; anything naming no other region is
- * Perak, as sites are on Places.
+ * The region the place and the sheet's own words point to. It is where the
+ * printer STANDS, never whose it is: a PMW Winabumi printer in Batu Gajah is in
+ * Perak (the user's call, 2026-12-31). Anything naming no other region is Perak.
  */
 export function guessRegion(printer) {
   const text = [printer.location, printer.department, printer.sheetText].map(clean).join(' ');
-  if (/winabumi|\bwbsb\b/i.test(text)) return 'Winabumi';
   if (/\bkl\b|kuala lumpur|shah alam|alam impian|selangor/i.test(text)) return 'KL';
-  if (/sabah|\bkk\b|\bkkip\b|\bkkf\d|kota kinabalu|tuaran/i.test(text)) return 'Sabah';
+  if (/sabah|sarawak|\bkk\b|\bkkip\b|\bkkf\d|kota kinabalu|tuaran|kuching/i.test(text)) return EAST;
   return 'Perak';
 }
 
-/** The region IT chose, or the guess while nobody has chosen one. */
-export const regionOfPrinter = (printer) => clean(printer.region) || guessRegion(printer);
+/**
+ * The region IT chose, or '' while nobody has. "Sabah" was a choice of its own
+ * for a day; "Winabumi" was too, and is no longer one, so it counts as unchosen.
+ */
+export function chosenRegion(printer) {
+  const region = clean(printer.region);
+  if (region === 'Sabah') return EAST;
+  return PRINTER_REGIONS.includes(region) ? region : '';
+}
+
+export const regionOfPrinter = (printer) => chosenRegion(printer) || guessRegion(printer);
 
 /** [{ region, count }] for the regions that have printers. */
 export function printersByRegion(printers) {

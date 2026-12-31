@@ -161,13 +161,19 @@ describe('a printer\'s region', () => {
   const at = (location, sheetText = '') => guessRegion({ location, department: '', sheetText });
 
   it('is read from the place and the sheet, and is Perak when nothing says otherwise', () => {
-    expect(at('Bemban, Batu Gajah', 'PMW Winabumi Sdn Bhd · Finance Dept')).toBe('Winabumi');
-    expect(at('KKF2, KKIP, Tuaran', 'PMW Winabumi Sdn Bhd · KKF2')).toBe('Winabumi');
-    expect(at('KKF1 (Front Office), KKIP, Tuaran', 'Mega Summit Sdn Bhd')).toBe('Sabah');
-    expect(at('Lintas Office, Lintas Square, KK')).toBe('Sabah');
+    expect(at('Bemban, Batu Gajah', 'PMW Winabumi Sdn Bhd · Finance Dept')).toBe('Perak');
+    expect(at('KKF2, KKIP, Tuaran', 'PMW Winabumi Sdn Bhd · KKF2')).toBe('Sabah/Sarawak');
+    expect(at('KKF1 (Front Office), KKIP, Tuaran', 'Mega Summit Sdn Bhd')).toBe('Sabah/Sarawak');
+    expect(at('Lintas Office, Lintas Square, KK')).toBe('Sabah/Sarawak');
+    expect(at('Kuching, Sarawak')).toBe('Sabah/Sarawak');
     expect(at('Alam Impian, Seksyen 35', 'PMW Lighting Sdn Bhd · Shah Alam')).toBe('KL');
     expect(at('Menglembu')).toBe('Perak');
     expect(at('F3')).toBe('Perak');
+  });
+
+  it('still reads a region saved under the earlier names', () => {
+    expect(regionOfPrinter({ location: 'F3', region: 'Sabah' })).toBe('Sabah/Sarawak');
+    expect(regionOfPrinter({ location: 'Bemban', region: 'Winabumi' })).toBe('Perak');
   });
 
   it('is the one IT chose, when they chose one', () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  countPrinters, pickPrinters, planPrinterImport, readColour, readPrinterSheets, readSerial, searchPrinters, sharedSerials, splitPlace,
+  countPrinters, filterOptions, guessRegion, pickPrinters, printersByRegion, regionOfPrinter, planPrinterImport, readColour, readPrinterSheets, readSerial, searchPrinters, sharedSerials, splitPlace,
 } from './printerSheet.js';
 
 const HEADER = ['No', 'Printer Name', 'Type', 'Company', 'Location / Dept', 'Serial No', 'Aug 2026 (RM)'];
@@ -136,7 +136,7 @@ describe('counting printers', () => {
 
   it('counts each value, most first and blanks last', () => {
     expect(countPrinters(list, 'department')).toEqual([
-      { value: 'Finance', count: 2, colour: 1, mono: 1 }, { value: '', count: 1, colour: 0, mono: 0 },
+      { value: 'Finance', count: 2 }, { value: '', count: 1 },
     ]);
     expect(countPrinters(list, 'location').map((g) => [g.value, g.count])).toEqual([['F1', 2], ['F3', 1]]);
   });
@@ -146,5 +146,34 @@ describe('counting printers', () => {
     expect(pickPrinters(list, { department: '' })).toEqual([list[2]]);
     expect(pickPrinters(list, { department: 'Finance', location: 'F1' })).toEqual([list[1]]);
     expect(pickPrinters(list, {})).toHaveLength(3);
+  });
+
+  it('offers only what the other filters leave, and always the value already picked', () => {
+    expect(filterOptions(list, { location: 'F3' }, 'department')).toEqual([{ value: 'Finance', count: 1 }]);
+    expect(filterOptions(list, { location: 'F3' }, 'location')).toHaveLength(2);
+    expect(filterOptions(list, { location: 'F3', department: '' }, 'department')).toEqual([
+      { value: 'Finance', count: 1 }, { value: '', count: 0 },
+    ]);
+  });
+});
+
+describe('a printer\'s region', () => {
+  const at = (location, sheetText = '') => guessRegion({ location, department: '', sheetText });
+
+  it('is read from the place and the sheet, and is Perak when nothing says otherwise', () => {
+    expect(at('Bemban, Batu Gajah', 'PMW Winabumi Sdn Bhd · Finance Dept')).toBe('Winabumi');
+    expect(at('KKF2, KKIP, Tuaran', 'PMW Winabumi Sdn Bhd · KKF2')).toBe('Winabumi');
+    expect(at('KKF1 (Front Office), KKIP, Tuaran', 'Mega Summit Sdn Bhd')).toBe('Sabah');
+    expect(at('Lintas Office, Lintas Square, KK')).toBe('Sabah');
+    expect(at('Alam Impian, Seksyen 35', 'PMW Lighting Sdn Bhd · Shah Alam')).toBe('KL');
+    expect(at('Menglembu')).toBe('Perak');
+    expect(at('F3')).toBe('Perak');
+  });
+
+  it('is the one IT chose, when they chose one', () => {
+    const list = [{ location: 'F3', region: 'KL' }, { location: 'F3', region: '' }];
+    expect(list.map(regionOfPrinter)).toEqual(['KL', 'Perak']);
+    expect(printersByRegion(list)).toEqual([{ region: 'Perak', count: 1 }, { region: 'KL', count: 1 }]);
+    expect(pickPrinters(list, { region: 'KL' })).toEqual([list[0]]);
   });
 });

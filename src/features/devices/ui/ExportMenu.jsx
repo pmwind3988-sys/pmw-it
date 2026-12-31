@@ -17,10 +17,10 @@ function download(blob, name) {
  * The Export button and its menu: each scope offered as Excel or CSV.
  *
  * A scope is `{ id, label, detail, empty, title, build }`, where `build(format)`
- * returns (or promises) the rows in the shape `deviceWorkbook` and `deviceCsv` read. It is
+ * returns (or promises) the rows, or null when the person cancelled, in the shape `deviceWorkbook` and `deviceCsv` read. It is
  * called only when somebody picks a format. Shared with the In / Out records.
  */
-export default function ExportMenu({ scopes, disabled = false }) {
+export default function ExportMenu({ scopes, disabled = false, footnote = '' }) {
   const [open, setOpen] = useState(false);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState('');
@@ -48,6 +48,7 @@ export default function ExportMenu({ scopes, disabled = false }) {
     setWorking(true);
     try {
       const exported = await scope.build(format);
+      if (!exported) return;
       const day = formatMYT(exported.madeOn.getTime(), 'date').split('/').reverse().join('-');
       const name = `${scope.title} ${day}`;
       if (format === 'xlsx') {
@@ -85,6 +86,7 @@ export default function ExportMenu({ scopes, disabled = false }) {
               </div>
             </div>
           ))}
+          {footnote && <span className="dx-foot">{footnote}</span>}
         </div>
       )}
       {error && <p className="pl-note pl-note-warn" role="alert">{error}</p>}

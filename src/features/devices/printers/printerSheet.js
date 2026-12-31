@@ -180,31 +180,54 @@ export function planPrinterImport(incoming, saved) {
   return { toAdd: incoming.filter((p) => !isListed(p)), listed: incoming.filter(isListed) };
 }
 
+/** Regions a printer can be in, in the order they are offered. */
+export const PRINTER_REGIONS = ['Perak', 'Winabumi', 'KL', 'Sabah'];
+
+/**
+ * The region the place and the sheet's own words point to. A PMW Winabumi
+ * printer is Winabumi wherever it stands; anything naming no other region is
+ * Perak, as sites are on Places.
+ */
+export function guessRegion(printer) {
+  const text = [printer.location, printer.department, printer.sheetText].map(clean).join(' ');
+  if (/winabumi|\bwbsb\b/i.test(text)) return 'Winabumi';
+  if (/\bkl\b|kuala lumpur|shah alam|alam impian|selangor/i.test(text)) return 'KL';
+  if (/sabah|\bkk\b|\bkkip\b|\bkkf\d|kota kinabalu|tuaran/i.test(text)) return 'Sabah';
+  return 'Perak';
+}
+
+/** The region IT chose, or the guess while nobody has chosen one. */
+export const regionOfPrinter = (printer) => clean(printer.region) || guessRegion(printer);
+
+/** [{ region, count }] for the regions that have printers. */
+export function printersByRegion(printers) {
+  return PRINTER_REGIONS
+    .map((region) => ({ region, count: printers.filter((p) => regionOfPrinter(p) === region).length }))
+    .filter(({ count }) => count > 0);
+}
+
 /** The printers a search shows, ordered by location, then department, then name. */
 export function searchPrinters(printers, query) {
   const words = lower(query).split(' ').filter(Boolean);
   return printers
     .filter((p) => {
-      const text = lower([p.name, p.serial, p.colour, p.location, p.department].join(' '));
+      const text = lower([p.name, p.serial, p.colour, regionOfPrinter(p), p.location, p.department].join(' '));
       return words.every((word) => text.includes(word));
     })
     .sort((a, b) => a.location.localeCompare(b.location, undefined, { numeric: true })
       || a.department.localeCompare(b.department) || a.name.localeCompare(b.name));
 }
 
-/**
- * How many printers share each value of a field, most first, blanks last:
- * [{ value, count, colour, mono }].
- */
+const fieldOf = (printer, field) => (field === 'region' ? regionOfPrinter(printer) : clean(printer[field]));
+
+/** How many printers share each value of a field, most first, blanks last: [{ value, count }]. */
 export function countPrinters(printers, field) {
   const groups = new Map();
   for (const printer of printers) {
-    const value = clean(printer[field]);
+    const value = fieldOf(printer, field);
     // "Finance" and "finance" are one department; the first spelling is shown.
-    const group = groups.get(lower(value)) ?? { value, count: 0, colour: 0, mono: 0 };
+    const group = groups.get(lower(value)) ?? { value, count: 0 };
     group.count += 1;
-    if (printer.colour === COLOUR) group.colour += 1;
-    if (printer.colour === MONO) group.mono += 1;
     groups.set(lower(value), group);
   }
   return [...groups.values()].sort((a, b) => (a.value === '') - (b.value === '')
@@ -213,5 +236,17 @@ export function countPrinters(printers, field) {
 
 /** The printers holding every picked value; `{ location: '' }` picks the ones with none. */
 export function pickPrinters(printers, picked) {
-  return printers.filter((p) => Object.entries(picked).every(([field, value]) => lower(p[field]) === lower(value)));
+  return printers.filter((p) => Object.entries(picked).every(([field, value]) => lower(fieldOf(p, field)) === lower(value)));
+}
+
+/**
+ * What one dropdown offers: the values still there under the OTHER filters,
+ * each with its count, so no choice leads to an empty list. The value already
+ * picked always stays, or the dropdown could not show it.
+ */
+export function filterOptions(printers, picked, field) {
+  const { [field]: own, ...others } = picked;
+  const options = countPrinters(pickPrinters(printers, others), field);
+  if (own !== undefined && !options.some(({ value }) => lower(value) === lower(own))) options.push({ value: own, count: 0 });
+  return options;
 }

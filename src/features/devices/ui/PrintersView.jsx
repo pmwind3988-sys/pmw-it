@@ -6,10 +6,11 @@ import { useConfirm } from '../../../components/ui/useConfirm';
 import { plural } from '../../../utils/plural';
 import { locationsIn } from '../map/locations';
 import {
-  MONO, pickPrinters, readPrinterSheets, searchPrinters, sharedSerials, sharesSerial,
+  MONO, pickPrinters, readPrinterSheets, regionOfPrinter, searchPrinters, sharedSerials, sharesSerial,
 } from '../printers/printerSheet';
 import { usePrinters } from '../usePrinters';
-import PrinterCounts from './PrinterCounts';
+import PrinterFilters from './PrinterFilters';
+import PrinterExportMenu from './PrinterExportMenu';
 import PrinterDialog from './PrinterDialog';
 import PrinterImport from './PrinterImport';
 
@@ -25,14 +26,14 @@ async function readFile(file) {
 const distinct = (values) => [...new Set(values.map((v) => String(v ?? '').trim()).filter(Boolean))].sort();
 
 /**
- * Printers: name, serial no., colour or B&W, location and department. They are
+ * Printers: name, serial no., colour or B&W, region, location and department. They are
  * not machines, so they appear in no device count, grade or Places bar.
  * `devices` only offers its locations and departments while typing.
  */
 export function PrinterList({ store, devices, canRemove }) {
   const { printers, loading, error, reload, save, remove } = store;
   const [query, setQuery] = useState('');
-  const [picked, setPicked] = useState({}); // { location, department, colour } narrowed to
+  const [picked, setPicked] = useState({}); // { region, location, department, colour } narrowed to
   const [editing, setEditing] = useState(null); // { printer } while the dialog is open
   const [sheet, setSheet] = useState(null);
   const [reading, setReading] = useState(false);
@@ -90,13 +91,13 @@ export function PrinterList({ store, devices, canRemove }) {
     <>
       {error && <ErrorBanner message={error} onRetry={reload} />}
       {problem && <ErrorBanner message={problem} onRetry={() => setProblem('')} />}
-      {printers.length > 0 && <PrinterCounts printers={printers} picked={picked} onPick={setPicked} />}
       <Card className="rg-card dl-card">
         <div className="dl-search">
           <Search size={16} />
           <input type="search" value={query} placeholder="Search name, serial, location or department"
             aria-label="Search printers" onChange={(event) => setQuery(event.target.value)} />
         </div>
+        {printers.length > 0 && <PrinterFilters printers={printers} picked={picked} onPick={setPicked} />}
         <div className="dl-filterbar">
           <strong className="dl-count">
             {plural(shown.length, 'printer')}{shown.length !== printers.length && <span> of {printers.length}</span>}
@@ -105,6 +106,7 @@ export function PrinterList({ store, devices, canRemove }) {
             <button type="button" className="dl-clear" onClick={() => setPicked({})}>Show all</button>
           )}
           <span className="dl-spacer" />
+          <PrinterExportMenu shown={shown} printers={printers} picked={picked} query={query} />
           <Button variant="secondary" size="sm" loading={reading} disabled={notReady} onClick={() => fileRef.current?.click()}>
             Add from spreadsheet
           </Button>
@@ -127,7 +129,7 @@ export function PrinterList({ store, devices, canRemove }) {
         ) : (
           <table className="pr-table">
             <thead>
-              <tr><th>Name</th><th>Serial no.</th><th>Prints</th><th>Location</th><th>Department</th><th><span className="pr-hidden">Actions</span></th></tr>
+              <tr><th>Name</th><th>Serial no.</th><th>Prints</th><th>Region</th><th>Location</th><th>Department</th><th><span className="pr-hidden">Actions</span></th></tr>
             </thead>
             <tbody>
               {shown.map((printer) => (
@@ -140,6 +142,7 @@ export function PrinterList({ store, devices, canRemove }) {
                   <td data-label="Prints">
                     {printer.colour === MONO ? 'B&W only' : printer.colour || <span className="pr-none">Not recorded</span>}
                   </td>
+                  <td data-label="Region">{regionOfPrinter(printer)}</td>
                   <td data-label="Location">{printer.location || <span className="pr-none">Not recorded</span>}</td>
                   <td data-label="Department">{printer.department || <span className="pr-none">Not recorded</span>}</td>
                   <td className="pr-actions">

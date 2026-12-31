@@ -14,6 +14,8 @@ export const PRINTER_COLUMNS = [
   { StaticName: 'SerialNumber', Title: 'Serial No', kind: 'text' },
   // 'Colour' or 'B&W'; blank when nobody has said.
   { StaticName: 'PrintsIn', Title: 'Colour or B&W', kind: 'text' },
+  // Blank until IT chooses one: the portal then works it out from the place.
+  { StaticName: 'Region', Title: 'Region', kind: 'text' },
   { StaticName: 'Location', Title: 'Location', kind: 'text' },
   { StaticName: 'Department', Title: 'Department', kind: 'text' },
   // The spreadsheet's own words, so importing it again recognises the row.
@@ -30,7 +32,7 @@ const SCHEMA = {
     list: PRINTERS_LIST_NAME,
     isDefault: true,
     title: 'All Items',
-    fields: ['LinkTitle', 'SerialNumber', 'PrintsIn', 'Location', 'Department'],
+    fields: ['LinkTitle', 'SerialNumber', 'PrintsIn', 'Region', 'Location', 'Department'],
   }],
 };
 
@@ -42,6 +44,7 @@ export function toPrinterItem(printer) {
     Title: text(printer.name),
     SerialNumber: text(printer.serial),
     PrintsIn: text(printer.colour),
+    Region: text(printer.region),
     Location: text(printer.location),
     Department: text(printer.department),
     ...(printer.sheetText === undefined ? {} : { SheetText: text(printer.sheetText) }),
@@ -54,6 +57,7 @@ export function fromPrinterItem(row) {
     name: row.Title ?? '',
     serial: row.SerialNumber ?? '',
     colour: row.PrintsIn ?? '',
+    region: row.Region ?? '',
     location: row.Location ?? '',
     department: row.Department ?? '',
     sheetText: row.SheetText ?? '',

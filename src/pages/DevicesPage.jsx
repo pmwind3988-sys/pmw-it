@@ -442,7 +442,7 @@ export default function DevicesPage() {
       }
     });
 
-  /** Read when "Everything" is exported, so its Printers sheet is never out of date. */
+  /** Read when the List is exported to Excel, so its Printers sheet is never out of date. */
   const loadPrinters = async () => {
     const tokenRes = await getToken();
     return readPrinters(SHAREPOINT_SITE_URL, tokenRes.accessToken);

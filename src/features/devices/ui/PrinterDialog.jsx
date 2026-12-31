@@ -2,7 +2,9 @@ import { useId, useState } from 'react';
 import Button from '../../../components/ui/Button';
 import Dialog from '../../../components/ui/Dialog';
 import { Printer } from '../../../components/ui/Icons';
-import { COLOUR, MONO, sharedSerials, sharesSerial } from '../printers/printerSheet';
+import {
+  COLOUR, guessRegion, MONO, PRINTER_REGIONS, sharedSerials, sharesSerial,
+} from '../printers/printerSheet';
 
 const FIELDS = [
   { key: 'name', label: 'Name', hint: 'for example Ricoh MPC3504' },
@@ -15,7 +17,7 @@ const FIELDS = [
 export default function PrinterDialog({ printer, printers, choices, onSave, onClose }) {
   const id = useId();
   const [form, setForm] = useState({
-    id: printer?.id ?? null, name: '', serial: '', colour: '', location: '', department: '', ...printer,
+    id: printer?.id ?? null, name: '', serial: '', colour: '', region: '', location: '', department: '', ...printer,
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -48,6 +50,14 @@ export default function PrinterDialog({ printer, printers, choices, onSave, onCl
               onChange={(event) => setForm((f) => ({ ...f, [key]: event.target.value }))} />
           </label>
         ))}
+        <label className="es-field" htmlFor={`${id}-region`}>
+          Region
+          <select id={`${id}-region`} className="es-input" value={form.region}
+            onChange={(event) => setForm((f) => ({ ...f, region: event.target.value }))}>
+            <option value="">From the location ({guessRegion(form)})</option>
+            {PRINTER_REGIONS.map((region) => <option key={region} value={region}>{region}</option>)}
+          </select>
+        </label>
         <label className="es-field" htmlFor={`${id}-colour`}>
           Prints
           <select id={`${id}-colour`} className="es-input" value={form.colour}

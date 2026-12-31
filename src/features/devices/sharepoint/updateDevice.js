@@ -186,7 +186,7 @@ export function planRename(existing, newName, devices = []) {
   };
 }
 
-/** Admin only, by the page. Throws with planRename's reason when it refuses. */
+/** Open to anyone SharePoint lets edit the list. Throws with planRename's reason when it refuses. */
 export async function renameDevice({
   siteUrl, token, existing, newName, devices, changedBy,
 }) {

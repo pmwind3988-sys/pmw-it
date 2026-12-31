@@ -792,7 +792,7 @@ export default function DeviceTable({
                                   <Pencil size={14} />
                                   Edit details
                                 </button>
-                                {/* Admin only, like Remove; a row with no id cannot be written to. */}
+                                {/* Open to everyone, unlike Remove; a row with no id cannot be written to. */}
                                 {onRename && device.id != null && (
                                   <button
                                     type="button"

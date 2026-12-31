@@ -76,7 +76,7 @@ export default function DevicesPage() {
   // An old link to the removed To do view (`dashboard`) lands on the List.
   const asked = params.get('view') ?? 'register';
   const view = asked === 'dashboard' ? 'register' : asked;
-  // The machine whose Rename dialog is open from the List (admin only).
+  // The machine whose Rename dialog is open from the List.
   const [renameFor, setRenameFor] = useState(null);
   const [renaming, setRenaming] = useState(false);
   const [renameError, setRenameError] = useState('');
@@ -598,7 +598,7 @@ export default function DevicesPage() {
               onMarkRental={handleMarkRental}
               loadPrinters={loadPrinters}
               onSetRentalDetails={handleRentalDetails}
-              onRename={isAdmin ? openRename : undefined}
+              onRename={openRename}
               busy={rowBusy}
             />
             {renameFor && (

@@ -303,7 +303,7 @@ export default function DeviceDetailPage() {
     }
   };
 
-  // Admin only. The old name stays in the History tab as a "Renamed" line.
+  // Anyone who can edit the list. The old name stays in the History tab as a "Renamed" line.
   const rename = async (name) => {
     setRenaming(true);
     setRenameError('');
@@ -345,7 +345,7 @@ export default function DeviceDetailPage() {
           <Button variant="secondary" size="sm" icon={RefreshCw} onClick={reload} loading={loading}>
             Refresh
           </Button>
-          {isAdmin && device && (
+          {device && (
             <Button variant="secondary" size="sm" icon={Pencil}
               onClick={() => { setRenameError(''); setRenameOpen(true); }}>
               Rename
